@@ -24,8 +24,8 @@ scheme = "build_date"
 [[installed.allow]]
 region = "PRC"
 suffix = "C"
-max = "2026-11-03"
-label = "2026-11-03 (10.076.261103C)"
+max = "2026-11-25"
+label = "2026-11-25 (10.107.261125C)"
 
 [[installed.allow]]
 region = "ROW"
