@@ -54,6 +54,9 @@ enum Activity {
     Archive,
     Run,
 }
+/// The EDL loader picker offers what LTBox's does: a stock `.melf` loader or
+/// a plaintext/encrypted Sahara manifest, which the EDL session decrypts.
+const LOADER_EXTENSIONS: &[&str] = &["melf", "xml", "x"];
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 enum RunKind {
     Convert,
@@ -1258,7 +1261,7 @@ impl App {
                                 dialog.pick_folder().await.map(|f| f.path().to_owned())
                             }
                             Picker::Loader => dialog
-                                .add_filter("Firehose loader", &["melf", "elf", "mbn"])
+                                .add_filter("Firehose loader", LOADER_EXTENSIONS)
                                 .pick_file()
                                 .await
                                 .map(|f| f.path().to_owned()),
