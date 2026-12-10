@@ -453,11 +453,21 @@ impl App {
                 )
             )
     }
-    fn poll_device(&mut self, passive: bool) {
+    /// A run owns USB from start to end, as in LTBox: even listing devices
+    /// mid-transfer can drop an EDL link on some USB controllers. The badge
+    /// shows the run instead of a mode, and a finished run probes at once.
+    fn device_poll_due(&self) -> bool {
+        !matches!(self.activity, Some(Activity::Install | Activity::Run))
+            && !self.adb_killing
+            && !self.fix.closing
+            && self.deferred.is_none()
+            && std::time::Instant::now() >= self.device.next
+    }
+    fn poll_device(&mut self) {
         if !self.demo
             && let Some(id) = self.device.begin()
         {
-            worker::device(self.tx.clone(), id, passive);
+            worker::device(self.tx.clone(), id);
         }
     }
     fn conversion_steps_visible(&self) -> bool {
@@ -798,13 +808,8 @@ impl App {
                 }
                 let monitor_task = self.poll_software_fix();
                 self.queued.push(monitor_task);
-                if self.activity != Some(Activity::Install)
-                    && !self.adb_killing
-                    && !self.fix.closing
-                    && self.deferred.is_none()
-                    && std::time::Instant::now() >= self.device.next
-                {
-                    self.poll_device(self.activity == Some(Activity::Run));
+                if self.device_poll_due() {
+                    self.poll_device();
                 }
                 self.refresh_wait_stop();
                 if self.demo
@@ -2456,6 +2461,28 @@ mod tests {
         app.device.checked = Some(std::time::Instant::now());
         app.driver_status = Some(ltbox_device::driver::DriverStatus::KernelDriverMissing);
         assert!(!app.can_start());
+    }
+    #[test]
+    fn a_run_stops_device_polling_and_shows_working_until_it_ends() {
+        let mut app = App::base(true);
+        app.seed_preview("confirm");
+        app.device.next = std::time::Instant::now();
+        assert!(app.device_poll_due());
+        assert_eq!(super::dashboard_view::status(&app), "ADB");
+        app.activity = Some(Activity::Run);
+        app.device.next = std::time::Instant::now() - crate::device::INTERVAL;
+        assert!(!app.device_poll_due());
+        assert_eq!(
+            super::dashboard_view::status(&app),
+            app.tr("dashboard_working")
+        );
+        app.device.next = std::time::Instant::now() + crate::device::INTERVAL;
+        app.event(Event::Finished(Ok(vec![])));
+        assert!(app.device_poll_due());
+        assert_ne!(
+            super::dashboard_view::status(&app),
+            app.tr("dashboard_working")
+        );
     }
     #[test]
     fn start_revalidates_after_probe_releases_usb_and_disconnect_cancels_it() {

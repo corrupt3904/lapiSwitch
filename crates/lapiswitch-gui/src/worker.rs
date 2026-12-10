@@ -170,9 +170,9 @@ pub fn drivers(tx: Sender<Event>) {
     });
 }
 
-pub fn device(tx: Sender<Event>, id: u64, passive: bool) {
+pub fn device(tx: Sender<Event>, id: u64) {
     std::thread::spawn(move || {
-        let result = std::panic::catch_unwind(|| crate::device::probe(passive))
+        let result = std::panic::catch_unwind(crate::device::probe)
             .unwrap_or_else(|_| Err(lapiswitch_core::msg!("run_device_probe_crashed")));
         // The probe has returned and dropped every USB handle before replay.
         let _ = tx.send(Event::Device(id, result));

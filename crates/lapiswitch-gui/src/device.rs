@@ -1,7 +1,6 @@
-//! LTBox dashboard probes. Detailed probes own USB only while the workflow is
-//! idle; passive probes enumerate descriptors without opening/claiming a port.
+//! LTBox dashboard probes. They own USB only while no run is in progress;
+//! a run stops polling until it ends, as LTBox pauses it during an operation.
 use ltbox_device::{adb::AdbManager, edl, fastboot::FastbootDevice};
-use nusb::MaybeFuture;
 use std::time::{Duration, Instant};
 
 pub const INTERVAL: Duration = Duration::from_secs(3);
@@ -19,7 +18,6 @@ pub enum Mode {
     Fastboot,
     Fastbootd,
     Edl,
-    Usb,
 }
 impl Mode {
     pub fn reachable(self) -> bool {
@@ -145,10 +143,7 @@ impl Monitor {
     }
 }
 
-pub fn probe(passive: bool) -> Result<Snapshot, String> {
-    if passive {
-        return passive_probe();
-    }
+pub fn probe() -> Result<Snapshot, String> {
     ltbox_device::selection::ensure_single_usb_target().map_err(|e| e.to_string())?;
     let mut adb = AdbManager::new();
     // LTBox falls through to Fastboot/EDL for offline/inaccessible ADB.
@@ -261,47 +256,6 @@ fn trim_build(value: &str) -> String {
         .unwrap_or_else(|| value.into())
 }
 
-fn passive_probe() -> Result<Snapshot, String> {
-    let devices = nusb::list_devices().wait().map_err(|e| e.to_string())?;
-    let mut modes = vec![];
-    for device in devices {
-        let mode = if device.vendor_id() == 0x05c6 && device.product_id() == 0x9008 {
-            Some(Mode::Edl)
-        } else if device
-            .interfaces()
-            .any(|i| i.class() == 0xff && i.subclass() == 0x42 && i.protocol() == 3)
-        {
-            Some(Mode::Fastboot)
-        } else if device
-            .interfaces()
-            .any(|i| i.class() == 0xff && i.subclass() == 0x42 && i.protocol() == 1)
-        {
-            Some(Mode::Usb)
-        } else {
-            None
-        };
-        if let Some(mode) = mode {
-            modes.push(mode);
-        }
-    }
-    if modes.len() > 1 {
-        return Err("Multiple Android/EDL USB devices found. Disconnect other devices.".into());
-    }
-    // The Windows Qualcomm kernel binding can expose only its COM metadata.
-    let mode = modes.first().copied().unwrap_or_else(|| {
-        if edl::check_device() {
-            Mode::Edl
-        } else {
-            Mode::None
-        }
-    });
-    Ok(Snapshot {
-        mode,
-        cached: true,
-        ..Snapshot::default()
-    })
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -393,7 +347,6 @@ mod tests {
             Mode::Unauthorized,
             Mode::Sideload,
             Mode::ServerBlocking,
-            Mode::Usb,
         ] {
             assert!(!mode.reachable());
         }

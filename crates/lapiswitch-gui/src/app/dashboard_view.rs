@@ -7,6 +7,11 @@ use iced::{Alignment, Fill};
 use std::sync::{Mutex, OnceLock};
 
 pub(super) fn status(app: &App) -> String {
+    // Polling stops while a run owns USB, so a mode read before it would be
+    // stale; the run itself moves the tablet between ADB, TWRP and EDL.
+    if app.activity == Some(Activity::Run) {
+        return app.tr("dashboard_working").into();
+    }
     if app.device.snapshot.error.is_some() {
         return app.tr("dashboard_connection_check_failed").into();
     }
@@ -31,13 +36,14 @@ pub(super) fn status(app: &App) -> String {
         Mode::Fastboot => "FASTBOOT",
         Mode::Fastbootd => "FASTBOOTD",
         Mode::Edl => "EDL · 9008",
-        Mode::Usb => app.tr("dashboard_adb_usb_in_use"),
     }
     .into()
 }
 pub(super) fn badge(app: &App) -> Element<'_, Message> {
     let p = super::fluent::p();
-    let color = if app.device.reachable() {
+    let color = if app.activity == Some(Activity::Run) {
+        p.accent
+    } else if app.device.reachable() {
         p.success
     } else {
         p.text_secondary

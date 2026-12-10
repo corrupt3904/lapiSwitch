@@ -35,7 +35,7 @@ impl App {
             return self.update(Message::StartVerified);
         }
         self.deferred = Some(Message::StartVerified);
-        self.poll_device(false);
+        self.poll_device();
         Task::none()
     }
 
