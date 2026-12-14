@@ -101,6 +101,11 @@ pub struct RunProgress {
     pub current: usize,
     percent: f32,
     complete: bool,
+    /// Bytes already counted when the firmware step first saw the transfer
+    /// counter. The counter lives for the whole run, so earlier EDL writes
+    /// (TWRP staging, original restore) are still in it, complete, until the
+    /// firmware flash registers its own size after its GPT checks.
+    firmware_base: Option<u64>,
 }
 impl RunProgress {
     pub fn new(flow: Flow) -> Self {
@@ -109,6 +114,7 @@ impl RunProgress {
             current: 0,
             percent: 0.0,
             complete: false,
+            firmware_base: None,
         }
     }
     pub fn step(&mut self, step: Step) {
@@ -146,7 +152,15 @@ impl RunProgress {
         if self.complete || self.flow.steps()[self.current] != Step::Firmware || total == 0 {
             return;
         }
-        let fraction = (completed as f64 / total as f64).clamp(0.0, 1.0);
+        // Only bytes written since the step began count, so the earlier
+        // writes, finished before the firmware size is registered, can no
+        // longer read as a finished firmware transfer.
+        let base = *self.firmware_base.get_or_insert(completed);
+        if total <= base {
+            return;
+        }
+        let fraction =
+            (completed.saturating_sub(base) as f64 / (total - base) as f64).clamp(0.0, 1.0);
         let (start, end) = self.flow.bounds(self.current);
         let value = start as f64 + fraction * (end - start) as f64;
         self.percent = self.percent.max(value as f32).min(99.0);
@@ -193,17 +207,31 @@ mod tests {
         assert_eq!(p.percent(), 0.0);
         p.recovery_phase(Phase::FirmwareWriting);
         assert_eq!(p.percent(), 20.0);
-        p.firmware_bytes(50, 100);
-        assert_eq!(p.percent(), 59.5);
+        // Earlier EDL writes are still complete in the shared counter until
+        // the firmware flash registers its size.
+        p.firmware_bytes(100, 100);
+        assert_eq!(p.percent(), 20.0);
+        p.firmware_bytes(150, 300);
+        assert_eq!(p.percent(), 39.75);
         p.firmware_bytes(100, 0);
-        p.firmware_bytes(20, 100); // New/repeated transfer sample.
+        p.firmware_bytes(120, 300); // Delayed sample.
+        assert_eq!(p.percent(), 39.75);
+        p.firmware_bytes(200, 300);
         assert_eq!(p.percent(), 59.5);
-        p.firmware_bytes(u64::MAX, 100);
+        p.firmware_bytes(u64::MAX, 300);
         assert_eq!(p.percent(), 99.0);
         p.recovery_phase(Phase::FinalReboot);
         p.firmware_bytes(1, 1);
         assert_eq!(p.percent(), 99.0);
         assert_eq!(p.flow.steps()[p.current], Step::Finish);
+    }
+    #[test]
+    fn a_fresh_counter_starts_the_firmware_step_from_zero() {
+        let mut p = RunProgress::new(Flow::Recovery);
+        p.recovery_phase(Phase::FirmwareWriting);
+        p.firmware_bytes(0, 100);
+        p.firmware_bytes(50, 100);
+        assert_eq!(p.percent(), 59.5);
     }
     #[test]
     fn resume_waits_and_delayed_events_never_fake_or_reverse_progress() {
