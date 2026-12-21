@@ -30,3 +30,19 @@ pub fn acquire(device: Device, cache: &Path, log: &mut Vec<String>) -> Result<Pa
     verify(device, &path)?;
     Ok(path)
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    /// Run by the weekly workflow: the pinned releases must stay available.
+    #[test]
+    #[ignore = "weekly_fetch: downloads the TWRP release of every device"]
+    fn weekly_fetch_pinned_twrp_releases() {
+        for device in Device::all() {
+            let cache = tempfile::tempdir().unwrap();
+            let path = acquire(device, cache.path(), &mut Vec::new())
+                .unwrap_or_else(|error| panic!("{device}: {error}"));
+            assert!(path.is_file());
+        }
+    }
+}

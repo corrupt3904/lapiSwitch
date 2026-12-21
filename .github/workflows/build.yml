@@ -77,13 +77,36 @@ jobs:
         if: runner.os == 'Windows'
         run: cargo fmt --all --check
       - name: Clippy
-        if: runner.os == 'Windows'
+        # On every system, since each only sees its own platform code.
         run: >-
           cargo clippy --locked --all-targets
           -p lapiswitch-core -p lapiswitch-gui -p lapiswitch-cli -p lapiswitch-devices
           -- -D warnings
       - name: Test
         run: cargo test --workspace --locked --no-fail-fast
+      - name: Test the vendored qdl
+        # It is not a workspace member, so the step above leaves it out.
+        run: cargo test -p qdl --lib --locked
+
+  dependencies:
+    name: Licenses and advisories
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: taiki-e/install-action@v2.91.1
+        with:
+          tool: cargo-deny@0.22.3
+      - name: Licenses, sources and bans
+        run: cargo deny --locked check bans licenses sources
+      - name: Advisories
+        # A new advisory must not fail an unrelated push, only a release.
+        id: advisories
+        continue-on-error: ${{ !startsWith(github.ref, 'refs/tags/') }}
+        run: cargo deny --locked check advisories
+      - name: Report advisories
+        if: ${{ !cancelled() && steps.advisories.outcome == 'failure' }}
+        run: echo "::warning title=cargo-deny::New advisories or yanked crates. Releases fail until they are handled."
 
   build:
     name: Build ${{ matrix.name }}
@@ -161,7 +184,7 @@ jobs:
 
   release:
     name: Draft release
-    needs: [version, test, build]
+    needs: [version, test, dependencies, build]
     if: startsWith(github.ref, 'refs/tags/v')
     runs-on: ubuntu-24.04
     timeout-minutes: 10

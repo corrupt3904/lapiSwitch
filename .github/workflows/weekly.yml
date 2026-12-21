@@ -1,0 +1,60 @@
+name: Weekly checks
+
+# Things that break without a change of ours: new advisories for the libraries
+# in use, and moved or replaced files that the app downloads.
+on:
+  schedule:
+    - cron: '17 4 * * 1'
+  workflow_dispatch:
+
+concurrency:
+  group: weekly
+
+permissions:
+  contents: read
+
+env:
+  CARGO_TERM_COLOR: always
+  CARGO_INCREMENTAL: "0"
+  # Read by the LTBox crates; avoids the low anonymous GitHub API limit.
+  LTBOX_GITHUB_TOKEN: ${{ github.token }}
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  dependencies:
+    name: Licenses and advisories
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: taiki-e/install-action@v2.91.1
+        with:
+          tool: cargo-deny@0.22.3
+      - run: cargo deny --locked check
+
+  downloads:
+    name: Downloads / ${{ matrix.name }}
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: Windows drivers, runner: windows-2025, package: ltbox-device }
+          - { name: Linux driver, runner: ubuntu-24.04, package: ltbox-device }
+          - { name: TWRP, runner: ubuntu-24.04, package: lapiswitch-core }
+    steps:
+      - uses: actions/checkout@v7
+      - name: Install Linux libraries
+        if: runner.os == 'Linux'
+        run: bash misc/linux/install-build-deps.sh
+      - name: Install the Rust toolchain of rust-toolchain.toml
+        run: rustup toolchain install
+      - name: Download and verify without installing
+        # A filter that matches no test would pass, so require one that ran.
+        run: |
+          cargo test -p ${{ matrix.package }} --lib --locked weekly_fetch -- --ignored --nocapture 2>&1 | tee check.log
+          grep -qE 'test result: ok\. [1-9][0-9]* passed' check.log
