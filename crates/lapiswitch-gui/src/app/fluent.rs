@@ -1,6 +1,6 @@
-//! Windows 11 (Fluent) look: light and dark palettes, icons from the
-//! system's Segoe MDL2 Assets font and the shared widget styles. The active
-//! palette follows Windows or the theme chosen in Settings.
+//! Windows 11 (Fluent) look: light and dark palettes, icons and the shared
+//! widget styles. The active palette follows the system or the theme chosen in
+//! Settings.
 use iced::widget::{button, container, text};
 use iced::{Border, Color, Font, Theme};
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -134,11 +134,20 @@ pub(crate) fn iced_theme(dark: bool) -> Theme {
     )
 }
 
-/// Windows' icon font (Windows 10 and 11).
-pub(crate) const ICONS: Font = Font::with_name("Segoe MDL2 Assets");
+/// Windows' icon font (Windows 10 and 11); elsewhere the bundled one.
+pub(crate) const ICONS: Font = Font::with_name(if cfg!(windows) {
+    "Segoe MDL2 Assets"
+} else {
+    "lapiSwitch Icons"
+});
+/// Open icons of the same style under the same code points; a new icon must
+/// also be added in `fonts/subset_icons.py`.
+#[cfg(any(test, not(windows)))]
+pub(crate) const ICON_FONT: &[u8] = include_bytes!("../../fonts/lapiSwitchIcons.ttf");
 
 /// Segoe MDL2 Assets code points.
 pub(crate) mod glyph {
+    pub const HELP: char = '\u{E9CE}';
     pub const EDIT: char = '\u{E70F}';
     pub const FLASH: char = '\u{E896}';
     pub const HISTORY: char = '\u{E81C}';
@@ -422,6 +431,31 @@ impl Severity {
                 },
                 ..Default::default()
             }
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    #[test]
+    fn the_bundled_font_has_every_icon() {
+        let face = ttf_parser::Face::parse(super::ICON_FONT, 0).unwrap();
+        assert!(
+            face.names()
+                .into_iter()
+                .any(|name| name.name_id == ttf_parser::name_id::FAMILY
+                    && name.to_string().as_deref() == Some("lapiSwitch Icons"))
+        );
+        let codes: Vec<_> = include_str!("fluent.rs")
+            .lines()
+            .filter_map(|line| line.split_once(": char = '\\u{")?.1.split_once('}'))
+            .map(|(code, _)| u32::from_str_radix(code, 16).unwrap())
+            .collect();
+        assert_eq!(codes.len(), 16);
+        for code in codes {
+            let glyph = char::from_u32(code).and_then(|c| face.glyph_index(c));
+            let outline = glyph.and_then(|glyph| face.glyph_bounding_box(glyph));
+            assert!(outline.is_some(), "{code:X}");
         }
     }
 }

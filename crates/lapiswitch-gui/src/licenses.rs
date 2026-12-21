@@ -104,6 +104,10 @@ mod tests {
             ("lapiSwitch", include_str!("../../../LICENSE")),
             ("flag-icons", include_str!("../assets/flags/LICENSE")),
             ("Noto Sans KR", include_str!("../fonts/LICENSE-OFL.txt")),
+            (
+                "Fluent UI System Icons",
+                include_str!("../fonts/LICENSE-FluentSystemIcons.txt"),
+            ),
             ("qdl", include_str!("../../../vendor/qdl/LICENSE")),
         ] {
             let component = catalog.components.iter().find(|c| c.name == name).unwrap();

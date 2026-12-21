@@ -1932,7 +1932,7 @@ fn notice_agreement(app: &App) -> Element<'_, Message> {
         checkbox(app.agreed)
             .label(app.tr("view_agreed_to_the_notice"))
             .on_toggle(Message::Agree),
-        button(icon('\u{E9CE}').size(14).color(muted()))
+        button(icon(glyph::HELP).size(14).color(muted()))
             .padding(2)
             .style(|_, _| button::Style::default())
             .on_press_maybe((!app.busy()).then_some(Message::TaskNoticeReview)),

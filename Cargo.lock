@@ -2357,6 +2357,7 @@ dependencies = [
  "serde_json",
  "tempfile",
  "tokio",
+ "ttf-parser",
 ]
 
 [[package]]

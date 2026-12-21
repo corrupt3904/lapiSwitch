@@ -8,6 +8,8 @@
 - `branding/lapiswitch-source.png`: original AI-generated lapiSwitch icon (light gray rounded tile, red upper / blue lower S-arrow).
 - `branding/lapiswitch.png`, `branding/lapiswitch.ico`: resized/packaged derivatives of that source for the GUI/window and Windows executable. Regenerate with `cargo run -p lapiswitch-tools -- icons`; no recoloring, redrawing or external assets are involved.
 
+- `../fonts/lapiSwitchIcons.ttf`: 16 icons of Microsoft's Fluent UI System Icons 1.1.348 (`b9d852d`, MIT; license in `../fonts/LICENSE-FluentSystemIcons.txt`), used on Linux and macOS. Made with `../fonts/subset_icons.py`; Windows uses its own Segoe MDL2 Assets font, which is not bundled.
+
 - `settings.svg`: locally drawn gear for the settings button, GPL-3.0-or-later.
 
 - `licenses.json`: offline inventory and verbatim license/copyright texts for GUI normal/build dependencies and bundled assets. Identical texts are stored once and referenced by each component; settings exposes every document, including the project's GPL and third-party notices. Refresh this inventory when dependency versions or bundled assets change.

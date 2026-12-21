@@ -2433,6 +2433,8 @@ pub fn run() -> iced::Result {
             id: Some("org.tb520fu.region-tool".into()),
             default_font: iced::Font::with_name("Noto Sans KR"),
             default_text_size: iced::Pixels(15.0),
+            #[cfg(not(windows))]
+            fonts: vec![fluent::ICON_FONT.into()],
             ..Default::default()
         })
         .font(include_bytes!("../fonts/NotoSansKR-Regular.subset.otf") as &[u8])

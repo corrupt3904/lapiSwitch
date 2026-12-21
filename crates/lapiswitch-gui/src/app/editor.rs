@@ -713,11 +713,15 @@ fn help_icon<'a>(help: &str, key: &str) -> Option<Element<'a, Message>> {
         return None;
     }
     Some(
-        button(super::fluent::icon('\u{E9CE}').size(14).color(muted()))
-            .padding(2)
-            .style(|_, _| button::Style::default())
-            .on_press(Message::Editor(EditorMessage::Help(Some(key.to_owned()))))
-            .into(),
+        button(
+            super::fluent::icon(super::fluent::glyph::HELP)
+                .size(14)
+                .color(muted()),
+        )
+        .padding(2)
+        .style(|_, _| button::Style::default())
+        .on_press(Message::Editor(EditorMessage::Help(Some(key.to_owned()))))
+        .into(),
     )
 }
 
