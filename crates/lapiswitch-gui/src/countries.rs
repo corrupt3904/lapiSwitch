@@ -1,5 +1,5 @@
-//! LTBox country names and flag-icons assets (MIT). The choices are the 89
-//! codes of LTBox's country picker (`ltbox-gui` `COUNTRY_CODES`).
+//! LTBox country names and flag-icons assets (MIT). The choices are the 93
+//! codes of LTBox's country picker (`ltbox-patch` `TARGET_COUNTRY_CODES`).
 #[derive(Debug, Clone, Copy)]
 pub struct Country {
     pub code: &'static str,
@@ -44,6 +44,10 @@ pub const COUNTRIES: &[Country] = &[
     Country {
         code: "AZ",
         name: "Azerbaijan",
+    },
+    Country {
+        code: "BD",
+        name: "Bangladesh",
     },
     Country {
         code: "BE",
@@ -210,6 +214,10 @@ pub const COUNTRIES: &[Country] = &[
         name: "Lebanon",
     },
     Country {
+        code: "LK",
+        name: "Sri Lanka",
+    },
+    Country {
         code: "LT",
         name: "Lithuania",
     },
@@ -224,6 +232,10 @@ pub const COUNTRIES: &[Country] = &[
     Country {
         code: "MD",
         name: "Moldova",
+    },
+    Country {
+        code: "MU",
+        name: "Mauritius",
     },
     Country {
         code: "MX",
@@ -248,6 +260,10 @@ pub const COUNTRIES: &[Country] = &[
     Country {
         code: "NO",
         name: "Norway",
+    },
+    Country {
+        code: "NP",
+        name: "Nepal",
     },
     Country {
         code: "NZ",
@@ -401,6 +417,7 @@ pub fn flag(code: &str) -> iced::widget::svg::Handle {
         "AT" => include_bytes!("../assets/flags/at.svg").as_slice(),
         "AU" => include_bytes!("../assets/flags/au.svg").as_slice(),
         "AZ" => include_bytes!("../assets/flags/az.svg").as_slice(),
+        "BD" => include_bytes!("../assets/flags/bd.svg").as_slice(),
         "BE" => include_bytes!("../assets/flags/be.svg").as_slice(),
         "BG" => include_bytes!("../assets/flags/bg.svg").as_slice(),
         "BH" => include_bytes!("../assets/flags/bh.svg").as_slice(),
@@ -442,16 +459,19 @@ pub fn flag(code: &str) -> iced::widget::svg::Handle {
         "KW" => include_bytes!("../assets/flags/kw.svg").as_slice(),
         "KZ" => include_bytes!("../assets/flags/kz.svg").as_slice(),
         "LB" => include_bytes!("../assets/flags/lb.svg").as_slice(),
+        "LK" => include_bytes!("../assets/flags/lk.svg").as_slice(),
         "LT" => include_bytes!("../assets/flags/lt.svg").as_slice(),
         "LV" => include_bytes!("../assets/flags/lv.svg").as_slice(),
         "MA" => include_bytes!("../assets/flags/ma.svg").as_slice(),
         "MD" => include_bytes!("../assets/flags/md.svg").as_slice(),
+        "MU" => include_bytes!("../assets/flags/mu.svg").as_slice(),
         "MX" => include_bytes!("../assets/flags/mx.svg").as_slice(),
         "MY" => include_bytes!("../assets/flags/my.svg").as_slice(),
         "MZ" => include_bytes!("../assets/flags/mz.svg").as_slice(),
         "NG" => include_bytes!("../assets/flags/ng.svg").as_slice(),
         "NL" => include_bytes!("../assets/flags/nl.svg").as_slice(),
         "NO" => include_bytes!("../assets/flags/no.svg").as_slice(),
+        "NP" => include_bytes!("../assets/flags/np.svg").as_slice(),
         "NZ" => include_bytes!("../assets/flags/nz.svg").as_slice(),
         "OM" => include_bytes!("../assets/flags/om.svg").as_slice(),
         "PA" => include_bytes!("../assets/flags/pa.svg").as_slice(),

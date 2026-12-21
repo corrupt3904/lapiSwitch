@@ -118,7 +118,7 @@ pub(crate) fn confirm_identity<D: StageIo>(
     let bytes = dump_bytes(device, persist, &work.join("identity_persist.img"), log)?;
     // A failed S6 may leave vbmeta_system unparseable. The bound persist
     // fingerprint still identifies the same physical device.
-    if expected != &country::persist_fingerprint(&bytes) {
+    if !country::persist_matches(expected, &bytes) {
         return Err(crate::msg!("core_flow_persist_differs"));
     }
     Ok(())
@@ -172,6 +172,8 @@ pub(crate) fn country_change<D: StageIo>(
 ) -> Vec<String> {
     let mut warnings = vec![];
     let mut staged = vec![];
+    // devinfo comes first: its code tells which uncommon code persist may have.
+    let mut devinfo = None;
     for (name, lun, field_only) in [("devinfo", 4, false), ("persist", 0, true)] {
         let result = (|| -> Result<Option<(Partition, Vec<u8>)>, String> {
             // Read GPT afresh: LTBox's cached GPT may predate rawprogram writes.
@@ -191,7 +193,13 @@ pub(crate) fn country_change<D: StageIo>(
                 &work.join(format!("{name}.current.img")),
                 log,
             )?;
-            let Some(old) = country::detect(&bytes, field_only) else {
+            let old = if field_only {
+                country::detect_persist(&bytes, devinfo, code)
+            } else {
+                devinfo = country::detect_devinfo(&bytes);
+                devinfo
+            };
+            let Some(old) = old else {
                 if name == "persist" {
                     return Ok(None);
                 }

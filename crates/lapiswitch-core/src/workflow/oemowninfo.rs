@@ -138,7 +138,7 @@ pub(crate) fn change(
             "{}",
             crate::msg!(
                 "core_country_changing",
-                current = oemowninfo::detect(field, &current)?,
+                current = oemowninfo::detect(field, &current)?.country(),
                 code = code,
                 name = name,
                 offset = format!("{:X}", field.offset),

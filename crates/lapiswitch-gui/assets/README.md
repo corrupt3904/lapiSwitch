@@ -3,7 +3,7 @@
 - `tb520fu.png`, `generic_tablet.svg`: copied unchanged from LTBox v3.3.4 (730b30d), GPL-3.0-or-later, for the same Dashboard portrait.
 - `flags/`: flag-icons 7.3.2 SVGs copied from LTBox, MIT; license in `flags/LICENSE`.
 - `flags/ww.svg`: locally drawn globe, GPL-3.0-or-later; the fallback for a code without a flag.
-- The country list is LTBox’s country picker (89 codes, `ltbox-gui` `COUNTRY_CODES`); the backend accepts exactly these as new codes.
+- The country list is LTBox’s country picker (93 codes, `ltbox-patch` `TARGET_COUNTRY_CODES`); the backend accepts exactly these as new codes.
 
 - `branding/lapiswitch-source.png`: original AI-generated lapiSwitch icon (light gray rounded tile, red upper / blue lower S-arrow).
 - `branding/lapiswitch.png`, `branding/lapiswitch.ico`: resized/packaged derivatives of that source for the GUI/window and Windows executable. Regenerate with `cargo run -p lapiswitch-tools -- icons`; no recoloring, redrawing or external assets are involved.

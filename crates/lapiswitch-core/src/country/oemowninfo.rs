@@ -2,6 +2,7 @@
 //! method = "oemowninfo"` in device.toml), e.g. TB522FU's LinuxLoader field at
 //! +0xE4 of `oemowninfo`. Only the four ASCII country bytes may change; never
 //! search or replace anywhere else.
+use super::CountryCode;
 use crate::storage::Partition;
 pub use lapiswitch_devices::OemOwnInfo;
 
@@ -18,7 +19,7 @@ pub fn validate_partition(field: &OemOwnInfo, part: &Partition) -> Result<(), St
     Ok(())
 }
 
-pub fn detect<'a>(field: &OemOwnInfo, data: &'a [u8]) -> Result<&'a str, String> {
+pub fn detect(field: &OemOwnInfo, data: &[u8]) -> Result<CountryCode, String> {
     if data.len() != field.size {
         return Err(crate::msg!(
             "core_oemowninfo_length_mismatch",
@@ -27,32 +28,22 @@ pub fn detect<'a>(field: &OemOwnInfo, data: &'a [u8]) -> Result<&'a str, String>
         ));
     }
     let bytes = &data[field.offset..field.offset + field.field_size];
-    let code =
-        std::str::from_utf8(&bytes[..2]).map_err(|_| crate::msg!("core_oemowninfo_code_format"))?;
-    if !super::KNOWN_CODES.contains(&code)
-        || !matches!(&bytes[2..4], b"XX" | b"XE")
-        || bytes[4..].iter().any(|b| *b != 0)
-    {
-        return Err(crate::msg!(
-            "core_oemowninfo_field_unexpected",
-            partition = field.partition,
-            offset = format!("{:X}", field.offset),
-            field_size = field.field_size
-        ));
-    }
-    Ok(code)
+    CountryCode::parse(&bytes[..4])
+        .filter(|_| bytes[4..].iter().all(|b| *b == 0))
+        .ok_or_else(|| {
+            crate::msg!(
+                "core_oemowninfo_field_unexpected",
+                partition = field.partition,
+                offset = format!("{:X}", field.offset),
+                field_size = field.field_size
+            )
+        })
 }
 
 pub fn plan(field: &OemOwnInfo, before: &[u8], code: &str) -> Result<Vec<u8>, String> {
-    detect(field, before)?;
-    let code = super::validate(code)?;
-    let suffix = if super::EU_CODES.contains(&code.as_str()) {
-        "XE"
-    } else {
-        "XX"
-    };
+    let target = detect(field, before)?.retarget(code)?;
     let mut planned = before.to_vec();
-    planned[field.offset..field.offset + 4].copy_from_slice(&super::pattern(&code, suffix));
+    planned[field.offset..field.offset + 4].copy_from_slice(target.as_bytes());
     verify_plan(field, before, &planned)?;
     Ok(planned)
 }
@@ -99,6 +90,18 @@ mod tests {
             assert_eq!(&after[..f.offset], &before[..f.offset]);
             assert_eq!(&after[f.offset + 4..], &before[f.offset + 4..]);
         }
+    }
+    #[test]
+    fn a_special_edition_code_keeps_its_sku_letter() {
+        let f = field();
+        let mut before = image();
+        before[f.offset..f.offset + 4].copy_from_slice(b"CNIX");
+        assert_eq!(detect(&f, &before).unwrap().as_str(), "CNIX");
+        for (code, expected) in [("KR", b"KRIX"), ("GB", b"GBIE"), ("KZ", b"KZIC")] {
+            let after = plan(&f, &before, code).unwrap();
+            assert_eq!(&after[f.offset..f.offset + 4], expected);
+        }
+        assert_eq!(plan(&f, &before, "CN").unwrap(), before);
     }
     #[test]
     fn malformed_or_unrecognized_images_and_unrelated_changes_are_rejected() {
