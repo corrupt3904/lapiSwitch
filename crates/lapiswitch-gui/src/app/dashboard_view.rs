@@ -205,7 +205,10 @@ pub(super) fn driver_banner(app: &App) -> Option<Element<'_, Message>> {
     }
     if app.drivers_ready() && app.activity != Some(Activity::Install) {
         return app.driver_restart.then(|| {
-            notification_note(app.tr("dashboard_reconnect_usb_after_driver_installation_restart"))
+            closable_note(
+                app.tr("dashboard_reconnect_usb_after_driver_installation_restart"),
+                Message::DriverRestartClose,
+            )
         });
     }
     let installing = app.activity == Some(Activity::Install);

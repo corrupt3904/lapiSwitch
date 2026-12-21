@@ -92,6 +92,8 @@ enum Message {
     TaskNoticeAgree(bool),
     /// Leave a task's risk dialog: `true` keeps the task open.
     TaskNoticeClose(bool),
+    NoticeClose,
+    DriverRestartClose,
     /// Read the task's risks again from the page's ? button.
     TaskNoticeReview,
     Dump,
@@ -760,6 +762,9 @@ impl App {
         }
         match message {
             Message::Resized(width) => self.window_width = width,
+            // Only hides the text, so also during a run.
+            Message::NoticeClose => self.notice = None,
+            Message::DriverRestartClose => self.driver_restart = false,
             Message::OpenFolder(path) => {
                 if !self.demo
                     && let Err(error) = open_in_file_manager(&path)
@@ -1689,6 +1694,14 @@ impl App {
                 self.device.snapshot.model = model.into();
                 self.device.snapshot.name = name.into();
             }
+            "driver-installed" => {
+                self.page = Page::Dashboard;
+                self.driver_restart = true;
+                self.notice = Some(
+                    self.tr("app_installer_completed_rechecking_drivers_reconnect_usb")
+                        .into(),
+                );
+            }
             "drivers" => {
                 self.page = Page::Dashboard;
                 self.driver_status = Some(ltbox_device::driver::DriverStatus::KernelDriverMissing);
@@ -2599,6 +2612,18 @@ mod tests {
         assert!(app.driver_error.is_some());
     }
     #[test]
+    fn driver_notices_close_one_by_one_also_during_a_run() {
+        let mut app = App::base(true);
+        app.seed_preview("driver-installed");
+        app.activity = Some(Activity::Run);
+        assert!(app.driver_restart && app.notice.is_some());
+        let _ = app.update(Message::NoticeClose);
+        assert!(app.driver_restart && app.notice.is_none());
+        let _ = app.update(Message::DriverRestartClose);
+        assert!(!app.driver_restart);
+        assert!(dashboard_view::driver_banner(&app).is_none());
+    }
+    #[test]
     fn a_driver_update_is_optional_and_dropped_when_stale() {
         let mut app = App::base(true);
         app.seed_preview("dashboard");
@@ -3255,6 +3280,7 @@ mod tests {
                 "driver-update",
                 "settings-driver-update",
                 "dashboard-twrp",
+                "driver-installed",
                 "dashboard-unsupported",
                 "dump-result",
                 "flash-result",

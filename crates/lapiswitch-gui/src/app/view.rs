@@ -128,6 +128,30 @@ pub(super) fn notification<'a>(
 pub(super) fn notification_note<'a>(value: impl Into<String>) -> Element<'a, Message> {
     infobar(Severity::Info, value)
 }
+/// An information bar with a close button on the right.
+pub(super) fn closable_note<'a>(value: impl Into<String>, close: Message) -> Element<'a, Message> {
+    container(
+        row![
+            icon(glyph::INFO).color(Severity::Info.icon_color()),
+            label(value).size(14).width(Fill),
+            button(icon(glyph::CLOSE).size(12))
+                .padding(6)
+                .style(fluent::subtle_style)
+                .on_press(close),
+        ]
+        .spacing(12)
+        .align_y(Alignment::Center),
+    )
+    .padding(iced::Padding {
+        top: 8.0,
+        right: 10.0,
+        bottom: 8.0,
+        left: 16.0,
+    })
+    .width(Fill)
+    .style(Severity::Info.style())
+    .into()
+}
 pub(super) fn recovery_style(theme: &Theme, status: button::Status) -> button::Style {
     fluent::danger_outline_style(theme, status)
 }
@@ -686,7 +710,7 @@ pub(super) fn view(app: &App) -> Element<'_, Message> {
         body = body.push(error_note(error));
     }
     if let Some(notice) = &app.notice {
-        body = body.push(notification_note(notice.clone()));
+        body = body.push(closable_note(notice.clone(), Message::NoticeClose));
     }
     let (content, footer) = match app.page {
         Page::Dashboard => dashboard_view::dashboard(app),
