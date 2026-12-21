@@ -2356,9 +2356,9 @@ dependencies = [
  "semver",
  "serde",
  "serde_json",
+ "skrifa 0.37.0",
  "tempfile",
  "tokio",
- "ttf-parser",
 ]
 
 [[package]]

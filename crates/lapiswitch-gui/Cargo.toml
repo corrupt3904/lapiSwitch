@@ -28,4 +28,4 @@ find-msvc-tools = "0.1.14"
 
 [dev-dependencies]
 tempfile = "3"
-ttf-parser = "0.25"
+skrifa = "0.37"

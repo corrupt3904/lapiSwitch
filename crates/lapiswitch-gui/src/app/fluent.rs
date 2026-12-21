@@ -439,13 +439,13 @@ impl Severity {
 mod tests {
     #[test]
     fn the_bundled_font_has_every_icon() {
-        let face = ttf_parser::Face::parse(super::ICON_FONT, 0).unwrap();
+        use skrifa::{MetadataProvider, instance::*, string::StringId};
+        let font = skrifa::FontRef::new(super::ICON_FONT).unwrap();
         assert!(
-            face.names()
-                .into_iter()
-                .any(|name| name.name_id == ttf_parser::name_id::FAMILY
-                    && name.to_string().as_deref() == Some("lapiSwitch Icons"))
+            font.localized_strings(StringId::FAMILY_NAME)
+                .any(|name| name.to_string() == "lapiSwitch Icons")
         );
+        let metrics = font.glyph_metrics(Size::unscaled(), LocationRef::default());
         let codes: Vec<_> = include_str!("fluent.rs")
             .lines()
             .filter_map(|line| line.split_once(": char = '\\u{")?.1.split_once('}'))
@@ -453,9 +453,9 @@ mod tests {
             .collect();
         assert_eq!(codes.len(), 16);
         for code in codes {
-            let glyph = char::from_u32(code).and_then(|c| face.glyph_index(c));
-            let outline = glyph.and_then(|glyph| face.glyph_bounding_box(glyph));
-            assert!(outline.is_some(), "{code:X}");
+            let glyph = font.charmap().map(code);
+            let bounds = glyph.and_then(|glyph| metrics.bounds(glyph));
+            assert!(bounds.is_some_and(|b| b.x_max > b.x_min), "{code:X}");
         }
     }
 }
