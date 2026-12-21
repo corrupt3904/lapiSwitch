@@ -1,0 +1,186 @@
+name: Build
+
+# Every push is checked and built for all platforms; the packages are kept as
+# workflow artifacts. A `v*` tag also puts them into a draft release, which is
+# only published by hand.
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+    paths-ignore: ['**/*.md']
+  pull_request:
+    paths-ignore: ['**/*.md']
+  workflow_dispatch:
+
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: ${{ !startsWith(github.ref, 'refs/tags/') }}
+
+permissions:
+  contents: read
+
+env:
+  CARGO_TERM_COLOR: always
+  CARGO_INCREMENTAL: "0"
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  version:
+    name: Version
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      label: ${{ steps.label.outputs.label }}
+    steps:
+      - uses: actions/checkout@v7
+      - id: label
+        # v0.1.0-pre.2 must be built from version 0.1.0.
+        run: |
+          version="$(sed -n -E 's/^version = "([^"]+)".*/\1/p' Cargo.toml | head -1)"
+          if [[ "${GITHUB_REF}" == refs/tags/* ]]; then
+            base="${GITHUB_REF_NAME%%-*}"
+            if [[ "${base}" != "v${version}" ]]; then
+              echo "::error::Tag ${GITHUB_REF_NAME} does not match version ${version} in Cargo.toml."
+              exit 1
+            fi
+            echo "label=${GITHUB_REF_NAME}" >> "${GITHUB_OUTPUT}"
+          else
+            echo "label=${GITHUB_SHA:0:7}" >> "${GITHUB_OUTPUT}"
+          fi
+
+  test:
+    name: Test ${{ matrix.name }}
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: windows-x64, runner: windows-2025 }
+          - { name: linux-x64, runner: ubuntu-24.04 }
+          - { name: macos-arm64, runner: macos-26 }
+    steps:
+      - uses: actions/checkout@v7
+      - name: Install Linux libraries
+        if: runner.os == 'Linux'
+        run: bash misc/linux/install-build-deps.sh
+      - name: Install the Rust toolchain of rust-toolchain.toml
+        run: rustup toolchain install
+      - uses: Swatinem/rust-cache@v2
+        with:
+          shared-key: test-${{ matrix.name }}
+          save-if: ${{ github.ref == 'refs/heads/main' }}
+      - name: Format
+        if: runner.os == 'Windows'
+        run: cargo fmt --all --check
+      - name: Clippy
+        if: runner.os == 'Windows'
+        run: >-
+          cargo clippy --locked --all-targets
+          -p lapiswitch-core -p lapiswitch-gui -p lapiswitch-cli -p lapiswitch-devices
+          -- -D warnings
+      - name: Test
+        run: cargo test --workspace --locked --no-fail-fast
+
+  build:
+    name: Build ${{ matrix.name }}
+    needs: version
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: windows-x64, runner: windows-2025, target: x86_64-pc-windows-msvc }
+          - { name: windows-arm64, runner: windows-2025, target: aarch64-pc-windows-msvc }
+          - { name: linux-x64, runner: ubuntu-24.04, target: x86_64-unknown-linux-gnu }
+          - { name: linux-arm64, runner: ubuntu-24.04-arm, target: aarch64-unknown-linux-gnu }
+          # Both slices of the universal app; see misc/macos/make-app.sh.
+          - { name: macos-universal, runner: macos-26, target: aarch64-apple-darwin x86_64-apple-darwin }
+    env:
+      PACKAGE: lapiSwitch-${{ needs.version.outputs.label }}-${{ matrix.name }}
+    steps:
+      - uses: actions/checkout@v7
+      - name: Install Linux libraries
+        if: runner.os == 'Linux'
+        run: bash misc/linux/install-build-deps.sh
+      - name: Install the Rust toolchain of rust-toolchain.toml
+        run: |
+          rustup toolchain install
+          rustup target add ${{ matrix.target }}
+      - uses: Swatinem/rust-cache@v2
+        with:
+          shared-key: release-${{ matrix.name }}
+          save-if: ${{ github.ref == 'refs/heads/main' }}
+
+      - name: Build
+        if: runner.os != 'macOS'
+        run: cargo build --release --locked -p lapiswitch-gui --target ${{ matrix.target }}
+      - name: Build the universal app
+        if: runner.os == 'macOS'
+        run: bash misc/macos/make-app.sh stage
+
+      - name: Package (Windows)
+        if: runner.os == 'Windows'
+        run: |
+          mkdir -p dist stage
+          cp "target/${{ matrix.target }}/release/lapiSwitch.exe" README.md LICENSE stage/
+          (cd stage && 7z a -tzip "../dist/${PACKAGE}.zip" ./*)
+      - name: Package (Linux, macOS)
+        if: runner.os != 'Windows'
+        # tar keeps the executable bit.
+        run: |
+          mkdir -p dist "stage/${PACKAGE}"
+          if [[ "${RUNNER_OS}" == macOS ]]; then
+            mv stage/lapiSwitch.app "stage/${PACKAGE}/"
+          else
+            cp "target/${{ matrix.target }}/release/lapiSwitch" "stage/${PACKAGE}/"
+          fi
+          cp README.md LICENSE "stage/${PACKAGE}/"
+          COPYFILE_DISABLE=1 tar -C stage -czf "dist/${PACKAGE}.tar.gz" "${PACKAGE}"
+      - name: Checksum
+        working-directory: dist
+        run: |
+          for file in lapiSwitch-*; do
+            if command -v sha256sum > /dev/null; then
+              sha256sum --text "${file}" > "${file}.sha256"
+            else
+              shasum -a 256 "${file}" > "${file}.sha256"
+            fi
+          done
+          cat ./*.sha256
+      - uses: actions/upload-artifact@v7
+        with:
+          name: ${{ env.PACKAGE }}
+          path: dist/
+          if-no-files-found: error
+          compression-level: 0
+
+  release:
+    name: Draft release
+    needs: [version, test, build]
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: lapiSwitch-*
+          path: dist
+          merge-multiple: true
+      - name: Create the draft
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          options=(--draft --verify-tag --generate-notes --title "lapiSwitch ${TAG}")
+          if [[ "${TAG}" == *-* ]]; then
+            options+=(--prerelease)
+          fi
+          gh release create "${TAG}" dist/* "${options[@]}"
