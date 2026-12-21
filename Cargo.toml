@@ -6,7 +6,7 @@ members = [
     "crates/lapiswitch-devices",
     "tools/deviceinfo",
     "tools/xtask",
-    # Vendored from LTBox v3.3.4 (730b30d), unmodified. They read their
+    # Vendored from LTBox v3.4.0 (6655c7e), unmodified. They read their
     # version/edition/license and dependency versions from this workspace.
     "vendor/ltbox-core",
     "vendor/ltbox-device",
@@ -35,7 +35,7 @@ crc32fast = "1"
 digest = "0.11"
 
 ureq = { version = "3", features = ["json"] }
-zip = { version = "8", default-features = false, features = ["deflate"] }
+zip = { version = "9", default-features = false, features = ["deflate"] }
 roxmltree = "0.21"
 moka = { version = "0.12", features = ["sync"] }
 tracing = "0.1"
@@ -43,16 +43,20 @@ dirs = "7"
 semver = "1"
 chrono = { version = "0.4", default-features = false, features = ["clock", "std"] }
 
-adb_client = { version = "3", features = ["usb"] }
-rsa = "0.9"
+adb_client = { version = "4", features = ["usb"] }
+rsa = "0.10"
 nusb = "0.2"
-pollster = "1"
 serialport = "4"
 gptman = "3"
-windows-sys = { version = "0.61", features = ["Win32_UI_Shell", "Win32_UI_WindowsAndMessaging", "Win32_Foundation", "Win32_System_Console", "Win32_System_Diagnostics_Debug", "Win32_System_Threading"] }
+fs4 = { version = "1", default-features = false }
+rusb = "0.9"
+getrandom = "0.4"
+base64 = "0.23"
+base16ct = { version = "1", features = ["alloc"] }
+windows-sys = { version = "0.101", features = ["Win32_UI_Shell", "Win32_UI_WindowsAndMessaging", "Win32_Foundation", "Win32_System_Console", "Win32_System_Diagnostics_Debug", "Win32_System_Threading"] }
 
 qdl = { path = "vendor/qdl", features = ["serial", "usb"] }
-avbtool-rs = { git = "https://github.com/miner7222/avbtool-rs", tag = "v0.2.0" }
+avbtool-rs = { git = "https://github.com/miner7222/avbtool-rs", tag = "v0.3.0" }
 
 ltbox-core = { path = "vendor/ltbox-core" }
 ltbox-device = { path = "vendor/ltbox-device" }

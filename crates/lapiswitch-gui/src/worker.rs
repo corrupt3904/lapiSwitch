@@ -190,8 +190,7 @@ pub fn install_drivers(tx: Sender<Event>, storage_root: PathBuf, mask: bool) {
             )?;
             let _ = tx.send(Event::LogPath(transcript.path().to_owned()));
             let pump = crate::transcript::Pump::start(transcript, tx.clone());
-            let mut log = vec![];
-            let result = match ltbox_device::driver::download_and_install(&mut log) {
+            let result = match ltbox_device::driver::download_and_install() {
                 Ok(()) => Ok(true),
                 Err(ltbox_device::driver::DriverError::InstallCancelled) => Ok(false),
                 Err(error) => Err(error.to_string()),
@@ -334,7 +333,7 @@ fn run(request: Request, tx: &Sender<Event>) -> Result<Vec<String>, String> {
                 output,
             } => {
                 let _ = tx.send(Event::Progress(Step::Check));
-                ltbox_core::live!(log, "{}", lapiswitch_core::msg!("run_recheck_firmware"));
+                lapiswitch_core::live!(log, "{}", lapiswitch_core::msg!("run_recheck_firmware"));
                 let firmware = check_firmware(&approved.image_dir, Some(approved.region))
                     .map_err(|e| e.to_string())?;
                 confirm_approval(&approved, &firmware)?;
@@ -533,7 +532,7 @@ fn run(request: Request, tx: &Sender<Event>) -> Result<Vec<String>, String> {
                     return Err(lapiswitch_core::msg!("run_restore_connect"));
                 }
                 let assessment = lapiswitch_core::recovery_flow::restore::preflight(&backup)?;
-                ltbox_core::live!(
+                lapiswitch_core::live!(
                     log,
                     "{}",
                     lapiswitch_core::msg!(
@@ -576,12 +575,12 @@ fn run(request: Request, tx: &Sender<Event>) -> Result<Vec<String>, String> {
     })();
     match &result {
         Ok(warnings) => {
-            ltbox_core::live!(log, "{}", lapiswitch_core::msg!("run_done"));
+            lapiswitch_core::live!(log, "{}", lapiswitch_core::msg!("run_done"));
             for w in warnings {
-                ltbox_core::live!(log, "{}", lapiswitch_core::msg!("run_warning", w = w));
+                lapiswitch_core::live!(log, "{}", lapiswitch_core::msg!("run_warning", w = w));
             }
         }
-        Err(error) => ltbox_core::live!(
+        Err(error) => lapiswitch_core::live!(
             log,
             "{}",
             lapiswitch_core::msg!("run_stopped", error = error)
@@ -599,7 +598,7 @@ fn archive_restored(
     log: &mut Vec<String>,
 ) {
     match store.archive_restored(backup) {
-        Ok(Some(path)) => ltbox_core::live!(
+        Ok(Some(path)) => lapiswitch_core::live!(
             log,
             "{}",
             lapiswitch_core::msg!("core_restored_run_archived", path = path.display())

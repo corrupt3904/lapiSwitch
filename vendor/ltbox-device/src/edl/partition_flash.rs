@@ -4,6 +4,7 @@ use super::{
     EdlError, EdlSession, QdlChan, Result, begin_partition_progress, padded_transfer_bytes,
     update_flash_progress,
 };
+use ltbox_core::{live_debug_tr, live_tr};
 use std::fs::File;
 use std::path::Path;
 
@@ -62,7 +63,7 @@ impl<'a> PreparedFlash<'a> {
                 num_sectors: span,
             });
         };
-        let file = File::open(path)?;
+        let mut file = File::open(path)?;
         let metadata = file.metadata()?;
         let file_len = metadata.len();
         if !metadata.is_file() || file_len == 0 {
@@ -70,6 +71,7 @@ impl<'a> PreparedFlash<'a> {
                 "Flash {label}: image must be a nonempty regular file"
             )));
         }
+        super::refuse_sparse_image(&mut file, file_len, label, path)?;
         if sector_size == 0 {
             return Err(EdlError::Session("Storage sector size is zero".into()));
         }
@@ -102,15 +104,14 @@ impl EdlSession {
     /// the writes, so a later pathname replacement cannot substitute an image.
     /// Call after any rawprogram/GPT updates; source image size is not capacity.
     ///
-    /// `on_partition` runs before each program operation, after the entire batch
-    /// passes preflight. `on_write_start` runs at the transport's first command
-    /// write attempt for each partition, even if that attempt fails. It does not
-    /// imply successful programming. A failure stops the remaining writes.
+    /// `on_partition` runs before each program operation, after the whole batch
+    /// passes preflight. `on_write_start` runs at each partition's first command
+    /// write attempt, even a failed one; it does not imply success. A failure
+    /// stops the remaining writes.
     pub fn flash_partition_batch(
         &mut self,
         partitions: &[PartitionFlash<'_>],
-        log: &mut Vec<String>,
-        mut on_partition: impl FnMut(&str, &Path, &mut Vec<String>),
+        mut on_partition: impl FnMut(&str, &Path),
         mut on_write_start: impl FnMut(),
     ) -> std::result::Result<(), PartitionFlashError> {
         let operations: Vec<_> = partitions
@@ -124,10 +125,9 @@ impl EdlSession {
             .collect();
         self.apply_partition_batch(
             &operations,
-            log,
-            |request, log| {
+            |request| {
                 if let Some(path) = request.image {
-                    on_partition(request.label, path, log);
+                    on_partition(request.label, path);
                 }
             },
             &mut on_write_start,
@@ -140,8 +140,7 @@ impl EdlSession {
     pub fn apply_partition_batch(
         &mut self,
         partitions: &[PartitionOperation<'_>],
-        log: &mut Vec<String>,
-        mut on_partition: impl FnMut(&PartitionOperation<'_>, &mut Vec<String>),
+        mut on_partition: impl FnMut(&PartitionOperation<'_>),
         mut on_write_start: impl FnMut(),
     ) -> std::result::Result<(), PartitionFlashError> {
         let mut prepared = Vec::with_capacity(partitions.len());
@@ -154,14 +153,11 @@ impl EdlSession {
                         request.label
                     )));
                 }
-                ltbox_core::live_debug!(
-                    log,
-                    "[EDL] {}",
-                    ltbox_core::tr_args!(
-                        "log_edl_lookup_partition",
-                        part = request.label,
-                        lun = request.lun
-                    )
+                live_debug_tr!(
+                    "EDL",
+                    "log_edl_lookup_partition",
+                    part = request.label,
+                    lun = request.lun
                 );
                 let config = self.dev.fh_config();
                 if config.storage_sector_size == 0
@@ -181,9 +177,8 @@ impl EdlSession {
             })?);
         }
 
-        // The whole batch is known after preflight, so publish its complete
-        // denominator before the first write. This keeps cumulative progress
-        // stable across the generated overlay images in a full flash.
+        // Register the whole batch before the first write so cumulative
+        // progress stays stable across a full flash's overlay images.
         let sector_size = self.dev.fh_config().storage_sector_size;
         for image in &prepared {
             if image.file.is_none() {
@@ -201,7 +196,7 @@ impl EdlSession {
 
         for mut image in prepared {
             let request = image.request;
-            on_partition(request, log);
+            on_partition(request);
             let Some(file) = image.file.as_mut() else {
                 on_write_start();
                 self.erase_partition_at(
@@ -209,7 +204,6 @@ impl EdlSession {
                     request.lun,
                     &image.start.to_string(),
                     image.num_sectors,
-                    log,
                 )
                 .map_err(|source| PartitionFlashError {
                     partition: request.label.into(),
@@ -226,24 +220,22 @@ impl EdlSession {
                 })?;
             begin_partition_progress(request.label, transfer_bytes, false);
             let mut last_percent = None;
-            ltbox_core::live!(
-                log,
-                "[EDL] {}",
-                ltbox_core::tr_args!(
-                    "log_edl_flash_image",
-                    part = request.label,
-                    path = request
-                        .image
-                        .expect("prepared write has an image")
-                        .display(),
-                    size = ltbox_core::log_format::bytes(image.file_len),
-                    sectors = image.num_sectors,
-                    lun = request.lun
-                )
+            live_tr!(
+                "EDL",
+                "log_edl_flash_image",
+                part = request.label,
+                path = request
+                    .image
+                    .expect("prepared write has an image")
+                    .display(),
+                size = ltbox_core::log_format::bytes(image.file_len),
+                sectors = image.num_sectors,
+                lun = request.lun
             );
-            qdl::firehose_program_storage_with_callbacks(
+            qdl::firehose_program_storage_planned(
                 &mut self.dev,
                 file,
+                Some(image.file_len),
                 request.label,
                 image.num_sectors,
                 request.slot,
@@ -256,13 +248,9 @@ impl EdlSession {
             )
             .map_err(|error| PartitionFlashError {
                 partition: request.label.to_string(),
-                source: EdlError::Session(format!("Partition write failed: {error}")),
+                source: EdlError::Session(format!("Partition write failed: {error:#}")),
             })?;
-            ltbox_core::live!(
-                log,
-                "[EDL] {}",
-                ltbox_core::tr_args!("log_edl_flashed", part = request.label)
-            );
+            live_tr!("EDL", "log_edl_flashed", part = request.label);
         }
         Ok(())
     }

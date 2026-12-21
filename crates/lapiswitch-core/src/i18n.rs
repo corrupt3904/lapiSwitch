@@ -75,6 +75,22 @@ macro_rules! msg {
     };
 }
 
+/// Send a line to LTBox's log sink and keep it in the caller's log list.
+/// LTBox's own `live!` only does the former.
+#[macro_export]
+macro_rules! live {
+    ($log:expr, $($arg:tt)*) => {{
+        let line = format!($($arg)*);
+        $crate::i18n::emit(&line);
+        $log.push(line);
+    }};
+}
+
+#[doc(hidden)]
+pub fn emit(line: &str) {
+    ltbox_core::live_sink::emit(ltbox_core::live_sink::Entry::info(line.to_owned()));
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

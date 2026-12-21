@@ -92,12 +92,52 @@ fn select_devinfo_xml(paths: Vec<PathBuf>, allow_dp_filenames: bool) -> Option<P
     }
 }
 
-fn validate_dp_filename_usage(raw_xmls: &[PathBuf], allow_dp_filenames: bool) -> Result<()> {
-    for xml_path in raw_xmls {
-        let xml_content = ltbox_core::xml::read(xml_path)?;
-        let doc = ltbox_core::xml::parse(&xml_content).map_err(|e| {
-            EdlError::Session(format!("XML parse error in {}: {e}", xml_path.display()))
-        })?;
+/// The bytes checked during selection are also used for ABL/efisp policy and transfer.
+#[derive(Clone, Debug)]
+pub struct RawprogramXml {
+    path: PathBuf,
+    content: String,
+}
+
+impl RawprogramXml {
+    pub fn read(path: &Path) -> Result<Self> {
+        Ok(Self {
+            path: path.to_owned(),
+            content: ltbox_core::xml::read(path)?,
+        })
+    }
+
+    /// Retaining the set through transfer must not multiply the XML memory
+    /// budget by the number of files in an untrusted firmware directory.
+    pub(super) fn read_all(paths: &[PathBuf]) -> Result<Vec<Self>> {
+        let mut remaining = ltbox_core::xml::MAX_XML_BYTES;
+        paths
+            .iter()
+            .map(|path| {
+                let xml = Self::read(path)?;
+                remaining = remaining.checked_sub(xml.content.len()).ok_or_else(|| {
+                    EdlError::Session("Combined rawprogram XML input exceeds size limit".into())
+                })?;
+                Ok(xml)
+            })
+            .collect()
+    }
+
+    pub fn path(&self) -> &Path {
+        &self.path
+    }
+
+    pub fn document(&self) -> Result<roxmltree::Document<'_>> {
+        ltbox_core::xml::parse(&self.content).map_err(|e| {
+            EdlError::Session(format!("XML parse error in {}: {e}", self.path.display()))
+        })
+    }
+}
+
+fn validate_dp_filename_usage(raw_xmls: &[RawprogramXml], allow_dp_filenames: bool) -> Result<()> {
+    for xml in raw_xmls {
+        let xml_path = xml.path();
+        let doc = xml.document()?;
         let xml_dir = xml_path.parent().unwrap_or(Path::new("."));
         for node in doc.descendants() {
             if !node.tag_name().name().eq_ignore_ascii_case("program") {
@@ -114,7 +154,8 @@ fn validate_dp_filename_usage(raw_xmls: &[PathBuf], allow_dp_filenames: bool) ->
                     xml_path.display()
                 )));
             }
-            let image_path = xml_dir.join(filename);
+            let image_path = ltbox_core::safe_path::safe_join(xml_dir, filename)
+                .map_err(|e| EdlError::Session(e.to_string()))?;
             if !image_path.exists() {
                 return Err(EdlError::Session(format!(
                     "{} references {filename}, but {} is missing",
@@ -128,18 +169,26 @@ fn validate_dp_filename_usage(raw_xmls: &[PathBuf], allow_dp_filenames: bool) ->
 }
 
 /// Collect `rawprogram*.xml` and `patch*.xml` from `dir` for firmware
-/// flashing. Drops v2 filter targets (WIPE/BLANK variants,
-/// `rawprogram0.xml` GPT programmer) and treats devinfo/persist XML
-/// variants as mutually exclusive families.
+/// flashing. Drops `wipe_partitions` / `blank_gpt` variants, picks one XML
+/// from each devinfo/persist family, and uses plain `rawprogram0.xml` only
+/// when no persist variant exists.
 ///
-/// `allow_dp_filenames=false` is the normal v3 firmware path: country-code
-/// images are dumped, patched, and flashed explicitly after rawprogram
-/// flashing, so a selected rawprogram must not reference `persist.img` or
-/// `devinfo.img`.
+/// `allow_dp_filenames=false` is the normal path: country-code images are
+/// dumped, patched and flashed after the rawprogram pass, so a selected
+/// rawprogram must not reference `persist.img` or `devinfo.img`.
 pub fn collect_firmware_xmls_for_flash(
     dir: &Path,
     allow_dp_filenames: bool,
 ) -> Result<(Vec<PathBuf>, Vec<PathBuf>)> {
+    let (raw, patches) = collect_firmware_sources_for_flash(dir, allow_dp_filenames)?;
+    Ok((raw.into_iter().map(|xml| xml.path).collect(), patches))
+}
+
+/// Retain the selected rawprograms for the duration of a flash.
+pub fn collect_firmware_sources_for_flash(
+    dir: &Path,
+    allow_dp_filenames: bool,
+) -> Result<(Vec<RawprogramXml>, Vec<PathBuf>)> {
     let mut raw_xmls = Vec::new();
     let mut patch_xmls = Vec::new();
     let mut persist_xmls = Vec::new();
@@ -149,8 +198,8 @@ pub fn collect_firmware_xmls_for_flash(
     let mut rawprogram0: Option<PathBuf> = None;
     let entries = std::fs::read_dir(dir)?;
 
-    for entry in entries.flatten() {
-        let path = entry.path();
+    for entry in entries {
+        let path = entry?.path();
         let name = match path.file_name().and_then(|n| n.to_str()) {
             Some(n) => n.to_string(),
             None => continue,
@@ -160,16 +209,14 @@ pub fn collect_firmware_xmls_for_flash(
             continue;
         }
         if lower.starts_with("rawprogram") {
-            // v2 skips WIPE / zero-GPT variants.
-            if name.contains("WIPE_PARTITIONS") || name.contains("BLANK_GPT") {
+            // Skip wipe / zero-GPT variants.
+            if lower.contains("wipe_partitions") || lower.contains("blank_gpt") {
                 continue;
             }
-            if name == "rawprogram0.xml" {
-                // Lenovo stock ships a persist/`_unsparse0` LUN0 variant that
-                // supersedes the plain `rawprogram0.xml`, so defer it and use it
-                // only as a fallback when no such variant exists — ported ROMs
-                // ship only `rawprogram0.xml`, with `super` (the OS) on LUN0, so
-                // dropping it unconditionally left `super` unflashed.
+            if lower == "rawprogram0.xml" {
+                // Stock packs ship a persist/`_unsparse0` LUN0 variant that
+                // supersedes this; ported ROMs ship only `rawprogram0.xml`, and
+                // dropping it would leave `super` (LUN0) unflashed.
                 rawprogram0 = Some(path);
                 continue;
             }
@@ -183,9 +230,8 @@ pub fn collect_firmware_xmls_for_flash(
         }
     }
 
-    // LUN0 source: prefer the persist/`_unsparse0` variant; otherwise fall back
-    // to the plain `rawprogram0.xml`. Either way `flash_rawprogram_with_wipe`'s
-    // per-label keep/wipe skip still preserves userdata/metadata.
+    // LUN0 source: the persist/`_unsparse0` variant, else `rawprogram0.xml`.
+    // `flash_rawprogram_with_wipe`'s keep-data skip still guards userdata/metadata.
     match select_persist_xml(persist_xmls, allow_dp_filenames) {
         Some(path) => raw_xmls.push(path),
         None => {
@@ -200,6 +246,7 @@ pub fn collect_firmware_xmls_for_flash(
 
     raw_xmls.sort();
     patch_xmls.sort();
+    let raw_xmls = RawprogramXml::read_all(&raw_xmls)?;
     validate_dp_filename_usage(&raw_xmls, allow_dp_filenames)?;
     Ok((raw_xmls, patch_xmls))
 }
@@ -209,6 +256,16 @@ mod tests {
     use super::*;
     use crate::edl::test_support::*;
     use std::time::{SystemTime, UNIX_EPOCH};
+
+    #[test]
+    fn collect_firmware_xmls_handles_mixed_case() {
+        let fw = TempFirmwareDir::new();
+        fw.write("rawprogram0_wipe_partitions.xml", "<data/>");
+        fw.write("Rawprogram0.xml", "<data/>");
+        fw.write("rawprogram_unsparse0.xml", "<data/>");
+        let (raw, _) = collect_firmware_xmls_for_flash(fw.path(), false).unwrap();
+        assert_eq!(xml_names(&raw), vec!["rawprogram_unsparse0.xml"]);
+    }
 
     #[test]
     fn collect_firmware_xmls_chooses_safe_dp_variants_once() {
@@ -250,11 +307,8 @@ mod tests {
 
     #[test]
     fn collect_firmware_xmls_prefers_persistless_lun0_for_simple_flash() {
-        // Simple Flash reuses `collect_firmware_xmls_for_flash(dir, false)`:
-        // when a firmware ships both a persist-less LUN0 rawprogram
-        // (save_persist, empty persist filename) and a persist-writing one
-        // (write_persist), the persist-less variant must win and be the *only*
-        // LUN0 rawprogram kept.
+        // With both save_persist (empty persist filename) and write_persist
+        // LUN0 rawprograms, save_persist must be the only one kept.
         let fw = TempFirmwareDir::new();
         fw.write(
             "rawprogram_save_persist_unsparse0.xml",

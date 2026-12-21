@@ -1,4 +1,5 @@
-# Same toolchain as LTBox v3.3.4, so the vendored crates build identically.
+# The vendored LTBox v3.4.0 crates build and pass their tests with this toolchain;
+# LTBox itself pins 1.100.1.
 [toolchain]
 channel = "1.95.0"
 components = ["rustfmt", "clippy"]

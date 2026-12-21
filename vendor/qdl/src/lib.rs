@@ -8,8 +8,10 @@ use owo_colors::OwoColorize;
 use parsers::firehose_parser_ack_nak;
 use std::cmp::min;
 use std::fs;
+use std::time::Duration;
+
 use std::io::{Read, Write};
-use std::path::Path;
+use std::path::{Component, Path, PathBuf};
 use std::str::{self, FromStr};
 use types::FirehoseResetMode;
 use types::FirehoseStatus;
@@ -20,6 +22,16 @@ use types::QdlReadWrite;
 
 use anyhow::bail;
 use xmltree::{self, Element, XMLNode};
+
+const RESPONSE_TIMEOUT: Duration = Duration::from_secs(30 * 60);
+const XML_TIMEOUT: Duration = Duration::from_secs(10);
+// linux-msm/qdl eff21f2 firehose.c:689,1292,1401,1527,1795 (milliseconds).
+const ERASE_TIMEOUT: Duration = Duration::from_secs(30);
+const PROGRAM_ACK_TIMEOUT: Duration = Duration::from_secs(120);
+const RAW_READ_TIMEOUT: Duration = Duration::from_secs(30);
+const CHECKSUM_TIMEOUT: Duration = Duration::from_secs(30);
+const RESET_DRAIN_TIMEOUT: Duration = Duration::from_secs(1);
+const MAX_RESPONSE_BYTES: usize = 1024 * 1024;
 
 pub mod operation_log;
 pub mod parsers;
@@ -32,6 +44,14 @@ pub mod usb;
 mod wire;
 
 pub const SAHARA_ID_EHOSTDL_IMG: usize = 13;
+
+pub fn get_path_from_device(dir: &Path, name: &str) -> Result<PathBuf> {
+    let mut components = Path::new(name).components();
+    match (components.next(), components.next()) {
+        (Some(Component::Normal(part)), None) => Ok(dir.join(part)),
+        _ => bail!("Refusing unsafe output file name {name:?}"),
+    }
+}
 
 const CPIO_MAGIC: &[u8; 6] = b"070701";
 
@@ -228,27 +248,36 @@ pub fn firehose_read<T: QdlChan>(
     channel: &mut T,
     response_parser: fn(&mut T, &IndexMap<String, String>) -> Result<FirehoseStatus, anyhow::Error>,
 ) -> Result<FirehoseStatus, anyhow::Error> {
-    firehose_read_response(channel, response_parser, false)
+    firehose_read_response(channel, response_parser, false, XML_TIMEOUT)
 }
 
 /// Drain the loader's startup greeting before sending configure. Some loaders
 /// end complete greeting logs with a timeout instead of an explicit ACK.
 /// Never use this relaxed termination rule for a command response.
 pub fn firehose_read_greeting<T: QdlChan>(channel: &mut T) -> anyhow::Result<FirehoseStatus> {
-    firehose_read_response(channel, firehose_parser_ack_nak, true)
+    firehose_read_response(channel, firehose_parser_ack_nak, true, XML_TIMEOUT)
 }
 
 fn firehose_read_response<T: QdlChan>(
     channel: &mut T,
     response_parser: fn(&mut T, &IndexMap<String, String>) -> Result<FirehoseStatus, anyhow::Error>,
     greeting: bool,
+    timeout: Duration,
 ) -> Result<FirehoseStatus, anyhow::Error> {
+    let started = channel.firehose_now();
     let mut received_log = false;
     let mut pending: Vec<u8> = Vec::new();
     let usb = channel.fh_config().backend == QdlBackend::Usb;
     let mut empty_packet = false;
 
     loop {
+        if channel.firehose_now().duration_since(started) >= RESPONSE_TIMEOUT {
+            return Err(std::io::Error::new(
+                std::io::ErrorKind::TimedOut,
+                "Firehose response deadline exceeded",
+            )
+            .into());
+        }
         // Use BufRead to peek at available data
         let available = match channel.fill_buf() {
             Ok(buf) => buf,
@@ -262,6 +291,13 @@ fn firehose_read_response<T: QdlChan>(
                             .all(|byte| matches!(byte, b' ' | b'\t' | b'\r' | b'\n')) =>
                 {
                     return Ok(FirehoseStatus::Ack);
+                }
+                // Like firehose.c:326-331, check the operation deadline only
+                // on silence. Continuous logs still hit the absolute cap above.
+                std::io::ErrorKind::TimedOut
+                    if channel.firehose_now().duration_since(started) < timeout =>
+                {
+                    continue;
                 }
                 _ => return Err(e.into()),
             },
@@ -289,28 +325,44 @@ fn firehose_read_response<T: QdlChan>(
         let data_end_marker = b"</data>";
 
         let pending_length = pending.len();
-        pending.extend_from_slice(available);
+        let take = available.len().min(MAX_RESPONSE_BYTES - pending_length);
+        pending.extend_from_slice(&available[..take]);
+        let search_from = pending_length.saturating_sub(data_end_marker.len() - 1);
 
+        if pending.starts_with(b"<data/>") {
+            bail!("Empty Firehose data packet");
+        }
         // Search for the end marker in the pending data
-        let end_pos = pending
+        let end_pos = pending[search_from..]
             .windows(data_end_marker.len())
             .position(|window| window == data_end_marker);
 
         if let Some(pos) = end_pos {
-            let xml_end = pos + data_end_marker.len();
+            let xml_end = search_from + pos + data_end_marker.len();
 
-            // xml_end is relative "pending", we need to consume only new the tail
-            channel.consume(xml_end - pending_length);
-
-            // Only parse the XML portion
-            let xml_chunk = &pending[..xml_end];
+            let mut consumed = xml_end - pending_length;
+            let xml_chunk = pending[..xml_end].trim_ascii_start();
             let xml = match xmltree::Element::parse(xml_chunk) {
                 Ok(x) => x,
                 Err(e) => {
-                    // Consume the bad data and continue
+                    channel.consume(consumed);
                     bail!("Failed to parse XML: {}", e);
                 }
             };
+
+            // A rawmode ACK can share a transfer with arbitrary binary data.
+            // Only trim XML padding in this USB fill, never on serial.
+            let rawmode = xml
+                .get_child("response")
+                .and_then(|node| node.attributes.get("rawmode"))
+                .is_some_and(|value| value.eq_ignore_ascii_case("true"));
+            if usb && !rawmode {
+                consumed += available[consumed..]
+                    .iter()
+                    .take_while(|byte| matches!(byte, b' ' | b'\t' | b'\r' | b'\n'))
+                    .count();
+            }
+            channel.consume(consumed);
 
             // The current message might have started in "pending", so clear it
             // now. No need to do this if we're bailing above, as it's a local
@@ -374,18 +426,36 @@ fn firehose_read_response<T: QdlChan>(
                 // Pass other nodes to specialized parsers
                 return response_parser(channel, &e.attributes);
             }
+            bail!("Empty Firehose data packet");
         } else {
             // Didn't find the tail of the XML document in "pending" +
             // "available", consume the data into "pending" to let fill_buf()
             // read more data from the underlying Read.
-            let available_len = available.len();
-            channel.consume(available_len);
+            if pending.len() == MAX_RESPONSE_BYTES {
+                bail!("Firehose response exceeds 1 MiB");
+            }
+            channel.consume(take);
         }
     }
 }
 
+/// Largest payload chunk the transfer loops accept.
+pub(crate) const MAX_PAYLOAD: usize = 16 * 1024 * 1024;
+
+pub(crate) fn validate_payload(size: usize, sector: usize) -> Result<()> {
+    if sector == 0 || size < sector || size > MAX_PAYLOAD || !size.is_multiple_of(sector) {
+        bail!("Invalid Firehose payload size {size} for sector size {sector}");
+    }
+    Ok(())
+}
+
 /// Send a Firehose packet
 pub fn firehose_write<T: QdlChan>(channel: &mut T, buf: &mut [u8]) -> anyhow::Result<()> {
+    if channel.fh_config().raw_mode_pending || channel.fh_config().raw_mode_broken {
+        bail!(
+            "Firehose raw transfer out of sync. Manually power cycle the device before retrying."
+        );
+    }
     let mut b = buf.to_vec();
 
     // XML can't be n * 512 bytes long by fh spec
@@ -405,9 +475,17 @@ pub fn firehose_write_getack<T: QdlChan>(
     buf: &mut [u8],
     couldnt_what: String,
 ) -> anyhow::Result<()> {
+    // LTBox sends caller-built erase XML through this generic entry point.
+    let timeout = if buf.windows(7).any(|tag| {
+        tag.starts_with(b"<erase") && matches!(tag[6], b' ' | b'\t' | b'\r' | b'\n' | b'/' | b'>')
+    }) {
+        ERASE_TIMEOUT
+    } else {
+        XML_TIMEOUT
+    };
     firehose_write(channel, buf)?;
 
-    match firehose_read::<T>(channel, firehose_parser_ack_nak) {
+    match firehose_read_response(channel, firehose_parser_ack_nak, false, timeout) {
         Ok(FirehoseStatus::Ack) => Ok(()),
         Ok(FirehoseStatus::Nak) => {
             // Assume FH will hang after NAK..
@@ -448,18 +526,8 @@ pub fn firehose_configure<T: QdlChan>(
     skip_storage_init: bool,
 ) -> anyhow::Result<()> {
     let config = channel.fh_config();
-    // Spec requirement
-    assert!(
-        config
-            .send_buffer_size
-            .is_multiple_of(config.storage_sector_size)
-    );
-    // Sanity requirement
-    assert!(
-        config
-            .recv_buffer_size
-            .is_multiple_of(config.storage_sector_size)
-    );
+    validate_payload(config.send_buffer_size, config.storage_sector_size)?;
+    validate_payload(config.recv_buffer_size, config.storage_sector_size)?;
     let mut xml = firehose_xml_setup(
         "configure",
         &[
@@ -482,7 +550,9 @@ pub fn firehose_configure<T: QdlChan>(
         ],
     )?;
 
-    firehose_write(channel, &mut xml)
+    firehose_write(channel, &mut xml)?;
+    channel.mut_fh_config().skip_storage_init = skip_storage_init;
+    Ok(())
 }
 
 /// Do nothing, hopefully succesfully
@@ -504,8 +574,10 @@ pub fn firehose_get_storage_info<T: QdlChan>(
     )?;
 
     firehose_write(channel, &mut xml)?;
-
-    firehose_read::<T>(channel, firehose_parser_ack_nak).and(Ok(()))
+    if firehose_read(channel, firehose_parser_ack_nak)? == FirehoseStatus::Nak {
+        bail!("Firehose <getstorageinfo> was NAKed");
+    }
+    Ok(())
 }
 
 /// Alter Device (TODO: or Host) storage
@@ -653,6 +725,75 @@ pub fn firehose_program_storage_with_callbacks<T, F, S>(
     slot: u8,
     phys_part_idx: u8,
     start_sector: &str,
+    on_progress: F,
+    on_write_start: S,
+) -> anyhow::Result<()>
+where
+    T: QdlChan,
+    F: FnMut(u64, u64),
+    S: FnMut(),
+{
+    firehose_program_storage_planned(
+        channel,
+        data,
+        None,
+        label,
+        num_sectors,
+        slot,
+        phys_part_idx,
+        start_sector,
+        on_progress,
+        on_write_start,
+    )
+}
+
+// Guard even the first response: if its ACK is lost the loader may already
+// expect raw bytes. Only an explicit initial NAK or a final ACK is safe.
+fn raw_transfer<T: QdlChan>(
+    channel: &mut T,
+    xml: &mut [u8],
+    final_timeout: Duration,
+    rejected: &str,
+    incomplete: &str,
+    transfer: impl FnOnce(&mut T) -> Result<()>,
+) -> Result<()> {
+    let sent = firehose_write(channel, xml);
+    channel.mut_fh_config().raw_mode_pending = true;
+    let result = (|| {
+        sent?;
+        if firehose_read(channel, firehose_parser_ack_nak)? != FirehoseStatus::Ack {
+            channel.mut_fh_config().raw_mode_pending = false;
+            bail!("{rejected}");
+        }
+        transfer(channel)?;
+        // Any parsed final status (ACK or NAK) means the loader has left raw
+        // mode and reads XML again; only a missing answer stays out of sync.
+        let status =
+            firehose_read_response(channel, firehose_parser_ack_nak, false, final_timeout)?;
+        channel.mut_fh_config().raw_mode_pending = false;
+        if status != FirehoseStatus::Ack {
+            bail!("{incomplete}");
+        }
+        Ok(())
+    })();
+    if channel.fh_config().raw_mode_pending {
+        channel.mut_fh_config().raw_mode_broken = true;
+    }
+    result
+}
+
+/// Program up to the target capacity. A known remaining source length
+/// distinguishes truncation from intentional zero padding.
+#[allow(clippy::too_many_arguments)]
+pub fn firehose_program_storage_planned<T, F, S>(
+    channel: &mut T,
+    data: &mut impl Read,
+    source_len: Option<u64>,
+    label: &str,
+    num_sectors: usize,
+    slot: u8,
+    phys_part_idx: u8,
+    start_sector: &str,
     mut on_progress: F,
     mut on_write_start: S,
 ) -> anyhow::Result<()>
@@ -661,7 +802,15 @@ where
     F: FnMut(u64, u64),
     S: FnMut(),
 {
-    let mut sectors_left = num_sectors;
+    let config = channel.fh_config();
+    let sector = config.storage_sector_size;
+    let chunk = config.send_buffer_size;
+    validate_payload(chunk, sector)?;
+    let total_bytes = num_sectors
+        .checked_mul(sector)
+        .context("Firehose program length overflow")? as u64;
+    let mut remaining = source_len.unwrap_or(total_bytes).min(total_bytes);
+    let mut source_error = None;
     let mut xml = firehose_xml_setup(
         "program",
         &[
@@ -681,74 +830,90 @@ where
     )?;
 
     on_write_start();
-    firehose_write(channel, &mut xml)?;
+    let result = raw_transfer(
+        channel,
+        &mut xml,
+        PROGRAM_ACK_TIMEOUT,
+        "<program> was NAKed. Did you set sector-size correctly?",
+        "Failed to complete 'write' op",
+        |channel| {
+            let mut progress = operation_log::Transfer::new(true, label.to_owned(), total_bytes);
 
-    if firehose_read::<T>(channel, firehose_parser_ack_nak)? != FirehoseStatus::Ack {
-        bail!("<program> was NAKed. Did you set sector-size correctly?");
-    }
+            // Existing byte callbacks remain independent of the optional log observer.
+            on_progress(0, total_bytes);
+            let mut completed_bytes: u64 = 0;
 
-    let total_bytes = (sectors_left * channel.fh_config().storage_sector_size) as u64;
-    let mut progress = operation_log::Transfer::new(true, label.to_owned(), total_bytes);
-
-    // Existing byte callbacks remain independent of the optional log observer.
-    on_progress(0, total_bytes);
-    let mut completed_bytes: u64 = 0;
-
-    while sectors_left > 0 {
-        let chunk_size_sectors = min(
-            sectors_left,
-            channel.fh_config().send_buffer_size / channel.fh_config().storage_sector_size,
-        );
-        let mut buf = vec![
-            0u8;
-            min(
-                channel.fh_config().send_buffer_size,
-                chunk_size_sectors * channel.fh_config().storage_sector_size,
-            )
-        ];
-        let mut filled = 0;
-        while filled < buf.len() {
-            match data.read(&mut buf[filled..]) {
-                // Keep the existing sector-padding behavior at EOF.
-                Ok(0) => break,
-                Ok(n) => filled += n,
-                Err(error) if error.kind() == std::io::ErrorKind::Interrupted => continue,
-                Err(error) => {
-                    return Err(error)
-                        .with_context(|| format!("Error reading data for partition {label}"));
+            while completed_bytes < total_bytes {
+                let size = min(chunk, (total_bytes - completed_bytes) as usize);
+                let mut buf = vec![0; size];
+                let wanted = remaining.min(size as u64) as usize;
+                let mut filled = 0;
+                while filled < wanted {
+                    match data.read(&mut buf[filled..wanted]) {
+                        Ok(0) => {
+                            if source_len.is_some() {
+                                source_error = Some(std::io::Error::new(
+                                    std::io::ErrorKind::UnexpectedEof,
+                                    "image ended before planned length",
+                                ));
+                            }
+                            remaining = 0;
+                            break;
+                        }
+                        Ok(n) => {
+                            filled += n;
+                            remaining -= n as u64;
+                        }
+                        Err(error) if error.kind() == std::io::ErrorKind::Interrupted => continue,
+                        Err(error) => {
+                            source_error = Some(error);
+                            remaining = 0;
+                            break;
+                        }
+                    }
+                }
+                // A reader may modify its buffer even when it returns an error.
+                buf[filled..].fill(0);
+                channel
+                    .write_all(&buf)
+                    .with_context(|| format!("Error sending data for partition {label}"))?;
+                completed_bytes += size as u64;
+                if source_error.is_none() {
+                    progress.add(size as u64);
+                    on_progress(completed_bytes, total_bytes);
                 }
             }
+            drop(progress);
+
+            // The USB `Write` impl already terminates every transfer through
+            // `EndpointWrite::submit_end()` — a ZLP when the payload is a multiple
+            // of the bulk max-packet size, a short packet otherwise. Emitting an
+            // extra explicit `write(&[])` here put a second, stray zero-length OUT
+            // transfer on the wire after a packet-aligned partition; Firehose
+            // byte-counts the partition and stops reading OUT once it has all the
+            // sectors, so that stray ZLP stalls the next `<program>` write
+            // indefinitely. Rely on `submit_end()` for the single terminator.
+
+            Ok(())
+        },
+    );
+    if let Some(error) = source_error {
+        let message = format!("Error reading data for partition {label}: {error}");
+        if let Err(failure) = result {
+            // Only a lost raw stream needs a power cycle; a parsed final NAK
+            // already returned the loader to command mode.
+            let broken = channel.fh_config().raw_mode_broken;
+            return Err(failure).with_context(|| {
+                if broken {
+                    format!("{message}. Raw completion failed, manually power cycle the device")
+                } else {
+                    message
+                }
+            });
         }
-
-        let n = channel
-            .write(&buf)
-            .with_context(|| format!("Error sending data for partition {label}"))?;
-        if n != chunk_size_sectors * channel.fh_config().storage_sector_size {
-            bail!("Wrote an unexpected number of bytes ({})", n);
-        }
-
-        sectors_left -= chunk_size_sectors;
-        let chunk_bytes = (chunk_size_sectors * channel.fh_config().storage_sector_size) as u64;
-        completed_bytes = completed_bytes.saturating_add(chunk_bytes);
-        progress.add(chunk_bytes);
-        on_progress(completed_bytes, total_bytes);
+        return Err(error).context(message);
     }
-    drop(progress);
-
-    // The USB `Write` impl already terminates every transfer through
-    // `EndpointWrite::submit_end()` — a ZLP when the payload is a multiple
-    // of the bulk max-packet size, a short packet otherwise. Emitting an
-    // extra explicit `write(&[])` here put a second, stray zero-length OUT
-    // transfer on the wire after a packet-aligned partition; Firehose
-    // byte-counts the partition and stops reading OUT once it has all the
-    // sectors, so that stray ZLP stalls the next `<program>` write
-    // indefinitely. Rely on `submit_end()` for the single terminator.
-
-    if firehose_read::<T>(channel, firehose_parser_ack_nak)? != FirehoseStatus::Ack {
-        bail!("Failed to complete 'write' op");
-    }
-
-    Ok(())
+    result
 }
 
 /// Get a SHA256 digest of a portion of Device storage
@@ -773,8 +938,9 @@ pub fn firehose_checksum_storage<T: QdlChan>(
 
     firehose_write(channel, &mut xml)?;
 
-    // TODO: figure out some sane way to figure out the timeout
-    if firehose_read::<T>(channel, firehose_parser_ack_nak)? != FirehoseStatus::Ack {
+    if firehose_read_response(channel, firehose_parser_ack_nak, false, CHECKSUM_TIMEOUT)?
+        != FirehoseStatus::Ack
+    {
         bail!("Checksum request was NAKed");
     }
 
@@ -790,7 +956,11 @@ pub fn firehose_read_storage(
     phys_part_idx: u8,
     start_sector: u64,
 ) -> anyhow::Result<()> {
-    let mut bytes_left = num_sectors * channel.fh_config().storage_sector_size;
+    let config = channel.fh_config();
+    validate_payload(config.recv_buffer_size, config.storage_sector_size)?;
+    let mut bytes_left = num_sectors
+        .checked_mul(config.storage_sector_size)
+        .context("Firehose read length overflow")?;
     let mut xml = firehose_xml_setup(
         "read",
         &[
@@ -805,57 +975,75 @@ pub fn firehose_read_storage(
         ],
     )?;
 
-    firehose_write(channel, &mut xml)?;
-    if firehose_read(channel, firehose_parser_ack_nak)? != FirehoseStatus::Ack {
-        bail!("Read request was NAKed");
-    }
+    raw_transfer(
+        channel,
+        &mut xml,
+        XML_TIMEOUT,
+        "Read request was NAKed",
+        "Failed to complete 'read' op",
+        |channel| {
+            let mut progress = operation_log::Transfer::new(
+                false,
+                format!("LUN {phys_part_idx} @ {start_sector}"),
+                bytes_left as u64,
+            );
 
-    let mut progress = operation_log::Transfer::new(
-        false,
-        format!("LUN {phys_part_idx} @ {start_sector}"),
-        bytes_left as u64,
-    );
+            let mut last_read_was_zero_len = false;
+            let mut chunk_start = channel.firehose_now();
+            while bytes_left > 0 {
+                let chunk_size_bytes = min(bytes_left, channel.fh_config().recv_buffer_size);
+                let mut buf = vec![0; chunk_size_bytes];
 
-    let mut last_read_was_zero_len = false;
-    while bytes_left > 0 {
-        let chunk_size_bytes = min(bytes_left, channel.fh_config().recv_buffer_size);
-        let mut buf = vec![0; chunk_size_bytes];
+                let n = loop {
+                    if channel.firehose_now().duration_since(chunk_start) >= RESPONSE_TIMEOUT {
+                        return Err(std::io::Error::new(
+                            std::io::ErrorKind::TimedOut,
+                            "Firehose storage read deadline exceeded",
+                        )
+                        .into());
+                    }
+                    match channel.read(&mut buf) {
+                        Err(error) if error.kind() == std::io::ErrorKind::Interrupted => continue,
+                        Err(error)
+                            if error.kind() == std::io::ErrorKind::TimedOut
+                                && channel.firehose_now().duration_since(chunk_start)
+                                    < RAW_READ_TIMEOUT =>
+                        {
+                            continue;
+                        }
+                        result => break result.context("Error receiving data")?,
+                    }
+                };
+                if n == 0 {
+                    if channel.fh_config().backend == QdlBackend::Usb && !last_read_was_zero_len {
+                        last_read_was_zero_len = true;
+                        continue;
+                    }
+                    return Err(std::io::Error::new(
+                        std::io::ErrorKind::UnexpectedEof,
+                        "Firehose storage read ended before all data arrived",
+                    )
+                    .into());
+                }
 
-        let n = match channel.read(&mut buf) {
-            Err(error) if error.kind() == std::io::ErrorKind::Interrupted => continue,
-            result => result.context("Error receiving data")?,
-        };
-        if n == 0 {
-            if channel.fh_config().backend == QdlBackend::Usb && !last_read_was_zero_len {
-                last_read_was_zero_len = true;
-                continue;
+                last_read_was_zero_len = false;
+                out.write_all(&buf[..n])
+                    .context("Error writing storage data")?;
+
+                chunk_start = channel.firehose_now();
+                bytes_left -= n;
+                progress.add(n as u64);
             }
-            return Err(std::io::Error::new(
-                std::io::ErrorKind::UnexpectedEof,
-                "Firehose storage read ended before all data arrived",
-            )
-            .into());
-        }
+            drop(progress);
 
-        last_read_was_zero_len = false;
-        out.write_all(&buf[..n])
-            .context("Error writing storage data")?;
+            if !last_read_was_zero_len && channel.fh_config().backend == QdlBackend::Usb {
+                // Issue a dummy read to drain the queue
+                let _ = channel.read(&mut [])?;
+            }
 
-        bytes_left -= n;
-        progress.add(n as u64);
-    }
-    drop(progress);
-
-    if !last_read_was_zero_len && channel.fh_config().backend == QdlBackend::Usb {
-        // Issue a dummy read to drain the queue
-        let _ = channel.read(&mut [])?;
-    }
-
-    if firehose_read(channel, firehose_parser_ack_nak)? != FirehoseStatus::Ack {
-        bail!("Failed to complete 'read' op");
-    }
-
-    Ok(())
+            Ok(())
+        },
+    )
 }
 
 /// Reboot or power off the Device
@@ -864,6 +1052,24 @@ pub fn firehose_reset<T: QdlChan>(
     mode: &FirehoseResetMode,
     delay_in_sec: u32,
 ) -> anyhow::Result<()> {
+    // A NAK (`firehose_write_getack`) or `AttemptRestart` (`firehose_read`)
+    // answering this request calls `firehose_reset` again. Unguarded, a device
+    // that keeps refusing recursed until the stack overflowed and the whole
+    // process aborted. Fail the nested attempt instead.
+    thread_local! {
+        static RESET_IN_PROGRESS: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
+    }
+    struct ResetGuard;
+    impl Drop for ResetGuard {
+        fn drop(&mut self) {
+            RESET_IN_PROGRESS.with(|flag| flag.set(false));
+        }
+    }
+    if RESET_IN_PROGRESS.with(|flag| flag.replace(true)) {
+        bail!("Firehose refused the reset request");
+    }
+    let _guard = ResetGuard;
+
     let mut xml = firehose_xml_setup(
         "power",
         &[
@@ -882,7 +1088,22 @@ pub fn firehose_reset<T: QdlChan>(
     firehose_write_getack(channel, &mut xml, "reset the Device".to_owned())?;
 
     // Drain the incoming LOG packets to actually restart the device
-    let _ = channel.skip_until(0);
+    let started = channel.firehose_now();
+    let mut remaining = MAX_RESPONSE_BYTES;
+    while remaining > 0 && channel.firehose_now().duration_since(started) < RESET_DRAIN_TIMEOUT {
+        let Ok(bytes) = channel.fill_buf() else { break };
+        let bytes = &bytes[..bytes.len().min(remaining)];
+        if bytes.is_empty() {
+            break;
+        }
+        if let Some(end) = bytes.iter().position(|&byte| byte == 0) {
+            channel.consume(end + 1);
+            break;
+        }
+        let count = bytes.len();
+        channel.consume(count);
+        remaining -= count;
+    }
 
     Ok(())
 }
@@ -929,6 +1150,7 @@ mod program_callback_tests {
     }
 
     struct Channel {
+        now: std::time::Instant,
         config: FirehoseConfiguration,
         responses: Cursor<Vec<u8>>,
         events: Rc<RefCell<Vec<Event>>>,
@@ -945,6 +1167,7 @@ mod program_callback_tests {
     impl BufRead for Channel {
         fn fill_buf(&mut self) -> std::io::Result<&[u8]> {
             let buf = self.responses.fill_buf()?;
+            self.now += Duration::from_secs(if buf.is_empty() { 10 } else { 1 });
             if buf.is_empty() {
                 return Err(std::io::ErrorKind::TimedOut.into());
             }
@@ -978,6 +1201,10 @@ mod program_callback_tests {
     }
 
     impl QdlChan for Channel {
+        fn firehose_now(&self) -> std::time::Instant {
+            self.now
+        }
+
         fn fh_config(&self) -> &FirehoseConfiguration {
             &self.config
         }
@@ -990,6 +1217,7 @@ mod program_callback_tests {
     fn channel(fail_program: bool) -> Channel {
         let responses = b"<data><response value=\"ACK\" /></data>".repeat(2);
         Channel {
+            now: std::time::Instant::now(),
             config: FirehoseConfiguration {
                 send_buffer_size: 512,
                 ..FirehoseConfiguration::default()
@@ -1102,9 +1330,114 @@ mod program_callback_tests {
         assert!(error.to_string().contains("partition test"));
         assert_eq!(
             *events.borrow(),
-            [Event::Start, Event::Program, Event::Progress(0, 512)]
+            [
+                Event::Start,
+                Event::Program,
+                Event::Progress(0, 512),
+                Event::Payload(512)
+            ]
         );
-        assert!(channel.payload.is_empty());
+        assert_eq!(channel.payload, vec![0; 512]);
+        assert_eq!(channel.responses.fill_buf().unwrap(), b"");
+        firehose_write(&mut channel, &mut b"<power/>".to_owned()).unwrap();
+    }
+
+    #[test]
+    fn configure_rejects_invalid_payload_and_status() {
+        for (status, size) in [
+            ("ACK", 1024),
+            ("ACK", 4097),
+            ("ACK", 32 * 1024 * 1024),
+            ("bad", 4096),
+        ] {
+            let mut ch = channel(false);
+            ch.config.storage_sector_size = 4096;
+            ch.config.send_buffer_size = 8192;
+            let xml = format!(
+                r#"<data><response value="{status}" Version="1" MinVersionSupported="1" MaxPayloadSizeToTargetInBytes="{size}" MaxPayloadSizeToTargetInBytesSupported="4096" MaxXMLSizeInBytes="4096"/></data>"#
+            );
+            ch.responses = Cursor::new(xml.into_bytes());
+            assert!(firehose_read(&mut ch, parsers::firehose_parser_configure_response).is_err());
+            assert_eq!(ch.config.send_buffer_size, 8192);
+            ch.config.send_buffer_size = 4097;
+            assert!(firehose_configure(&mut ch, false).is_err());
+        }
+    }
+
+    #[test]
+    fn reconfigure_nak_restores_accepted_payload() {
+        let mut ch = channel(false);
+        ch.config.send_buffer_size = 4096;
+        ch.responses = Cursor::new(br#"<data><response value="ACK" Version="1" MinVersionSupported="1" MaxPayloadSizeToTargetInBytes="1024" MaxPayloadSizeToTargetInBytesSupported="4096" MaxXMLSizeInBytes="4096"/></data><data><response value="NAK"/></data>"#.to_vec());
+        assert!(firehose_read(&mut ch, parsers::firehose_parser_configure_response).is_err());
+        assert_eq!(ch.config.send_buffer_size, 1024);
+    }
+
+    #[test]
+    fn initial_configure_nak_with_a_payload_size_requires_confirmation() {
+        let mut ch = channel(false);
+        ch.config.send_buffer_size = 4096;
+        ch.responses = Cursor::new(br#"<data><response value="NAK" Version="1" MinVersionSupported="1" MaxPayloadSizeToTargetInBytes="1024" MaxPayloadSizeToTargetInBytesSupported="1024" MaxXMLSizeInBytes="4096"/></data><data><response value="ACK" Version="1" MinVersionSupported="1" MaxPayloadSizeToTargetInBytes="1024" MaxPayloadSizeToTargetInBytesSupported="1024" MaxXMLSizeInBytes="4096"/></data>"#.to_vec());
+        assert_eq!(
+            firehose_read(&mut ch, parsers::firehose_parser_configure_response).unwrap(),
+            FirehoseStatus::Ack
+        );
+        assert_eq!(ch.config.send_buffer_size, 1024);
+
+        let mut ch = channel(false);
+        ch.responses = Cursor::new(br#"<data><response value="NAK"/></data>"#.to_vec());
+        assert!(firehose_read(&mut ch, parsers::firehose_parser_configure_response).is_err());
+    }
+
+    #[test]
+    fn a_final_nak_leaves_the_channel_in_command_mode() {
+        let mut ch = channel(false);
+        ch.responses = Cursor::new(
+            b"<data><response value=\"ACK\" /></data><data><response value=\"NAK\" /></data>"
+                .to_vec(),
+        );
+        let mut data = Cursor::new(vec![1u8; 512]);
+        let err = firehose_program_storage_planned(
+            &mut ch,
+            &mut data,
+            Some(512),
+            "boot_a",
+            1,
+            0,
+            0,
+            "0",
+            |_, _| {},
+            || {},
+        )
+        .unwrap_err();
+        assert!(err.to_string().contains("Failed to complete"), "{err}");
+        assert!(!ch.config.raw_mode_pending && !ch.config.raw_mode_broken);
+    }
+
+    #[test]
+    fn response_bounds_reject_unterminated_and_empty_packets() {
+        for input in [
+            vec![b'x'; MAX_RESPONSE_BYTES + 1],
+            b"<data/>".repeat(2),
+            b"<data></data>".to_vec(),
+        ] {
+            let mut ch = channel(false);
+            ch.responses = Cursor::new(input);
+            let err = firehose_read(&mut ch, firehose_parser_ack_nak).unwrap_err();
+            assert!(
+                err.to_string().contains("1 MiB") || err.to_string().contains("Empty Firehose")
+            );
+        }
+    }
+
+    #[test]
+    fn log_stream_obeys_response_deadline() {
+        let mut ch = channel(false);
+        // The fake advances one second per log, without transport silence.
+        ch.responses = Cursor::new(b"<data><log/></data>".repeat(1801));
+        let err = firehose_read(&mut ch, firehose_parser_ack_nak).unwrap_err();
+        assert!(err.to_string().contains("deadline"));
+        assert!(ch.responses.position() > 0);
     }
 
     #[test]

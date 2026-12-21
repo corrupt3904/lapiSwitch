@@ -6,6 +6,7 @@ license.workspace = true
 
 [dependencies]
 tempfile = "3"
+fs4 = { workspace = true }
 ltbox-core = { path = "../ltbox-core" }
 thiserror = { workspace = true }
 anyhow = { workspace = true }
@@ -13,9 +14,10 @@ tracing = { workspace = true }
 qdl = { workspace = true }
 gptman = { workspace = true }
 adb_client = { workspace = true }
+rusb = { workspace = true }
 rsa = { workspace = true }
+getrandom = { workspace = true, features = ["sys_rng"] }
 nusb = { workspace = true }
-pollster = { workspace = true }
 serialport = { workspace = true }
 ureq = { workspace = true }
 roxmltree = { workspace = true }

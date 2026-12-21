@@ -119,7 +119,7 @@ impl Recovery {
         loop {
             super::stopped(ui)?;
             super::check_connection_timeout(super::Transition::Twrp, started.elapsed().as_secs())?;
-            ltbox_device::selection::ensure_single_usb_target().map_err(|e| e.to_string())?;
+            ltbox_device::selection::ensure_unambiguous_target().map_err(|e| e.to_string())?;
             let key = ltbox_core::app_paths::adb_key_path();
             if !key.is_file() {
                 let mut manager = ltbox_device::adb::AdbManager::new();
@@ -170,7 +170,7 @@ impl Recovery {
         }
     }
     fn shell_output(&mut self, command: &str, stream: bool) -> Result<Vec<u8>, String> {
-        ltbox_device::selection::ensure_single_usb_target().map_err(|e| e.to_string())?;
+        ltbox_device::selection::ensure_unambiguous_target().map_err(|e| e.to_string())?;
         let wrapped = format!("{command}; ls_status=$?; printf '\\n{EXIT}%s\\n' \"$ls_status\"");
         let mut output = Output {
             all: vec![],
@@ -200,7 +200,7 @@ impl Recovery {
             .create_new(true)
             .open(out)
             .map_err(|e| e.to_string())?;
-        self.usb.pull(&remote, &mut f).map_err(|e| e.to_string())?;
+        self.usb.pull(remote, &mut f).map_err(|e| e.to_string())?;
         f.sync_all().map_err(|e| e.to_string())?;
         drop(f);
         let len = std::fs::metadata(out).map_err(|e| e.to_string())?.len();
@@ -216,7 +216,7 @@ impl Recovery {
         expected_hash: &str,
     ) -> Result<(), String> {
         self.usb
-            .push(&mut std::io::Cursor::new(bytes), &remote)
+            .push(&mut std::io::Cursor::new(bytes), remote)
             .map_err(|e| e.to_string())?;
         let actual = self.shell(&format!("sha256sum {remote}"), false)?;
         if actual.split_whitespace().next() != Some(expected_hash) {
@@ -306,7 +306,7 @@ impl Recovery {
         let ta = self.active_keymaster()?;
         self.shell(&format!("test -r {ta}"), false)
             .map_err(|e| crate::msg!("core_keymaster_unreadable", ta = ta, e = e))?;
-        ltbox_core::live!(
+        crate::live!(
             log,
             "{}",
             crate::msg!("core_helper_ready", slot = self.slot.suffix(), ta = ta)

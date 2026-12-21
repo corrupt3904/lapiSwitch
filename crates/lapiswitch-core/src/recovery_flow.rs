@@ -1,4 +1,5 @@
 //! TWRP/DeviceInfo conversion and verified original restoration.
+use crate::live;
 use crate::{
     backup::{self, TransactionStage, VerifiedBackup},
     deviceinfo::{self, map},
@@ -10,7 +11,6 @@ use crate::{
     storage::{self, Partition},
     workflow::{self, FinishIo},
 };
-use ltbox_core::live;
 use serde::{Deserialize, Serialize};
 use std::path::{Path, PathBuf};
 pub mod native;

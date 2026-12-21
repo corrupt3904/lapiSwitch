@@ -4,7 +4,7 @@
 
 use std::path::Path;
 
-use ltbox_core::live;
+use crate::live;
 
 use crate::avb_info::{AvbSummary, KeyClass};
 use crate::device::Device;

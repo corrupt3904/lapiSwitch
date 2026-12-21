@@ -6,7 +6,7 @@ use std::{
     ffi::CStr,
     fs::File,
     io::{Read, Write},
-    mem::{self, size_of_val},
+    mem::size_of_val,
 };
 
 use anyhow::{Context, Result, anyhow, bail};
@@ -46,7 +46,7 @@ impl Wire for SaharaMode {
     }
 }
 
-#[derive(Copy, Clone, Debug)]
+#[derive(Copy, Clone, Debug, PartialEq, Eq)]
 #[repr(u32)]
 pub enum SaharaCmdModeCmd {
     Nop = 0x0,
@@ -559,21 +559,17 @@ pub fn sahara_send_img_to_device<T: Read + Write>(
     image_len: u64,
 ) -> Result<usize, anyhow::Error> {
     let image = if img_arr.len() == 1 { 0 } else { image_idx };
-    let Some(Some(buf)) = img_arr.get(image as usize) else {
+    let Some(Some(buf)) = usize::try_from(image).ok().and_then(|i| img_arr.get(i)) else {
         bail!("Sahara requested missing image ID {}", image_idx,);
     };
-    if (image_offset + image_len) as usize > buf.len() {
-        bail!(
-            "Attempted OOB read {} > {}",
-            image_offset + image_len,
-            buf.len()
-        );
-    }
-
-    channel
-        .write_all(&buf[image_offset as usize..(image_offset + image_len) as usize])
-        .map(|_| image_len as usize)
-        .map_err(|e| e.into())
+    let start = usize::try_from(image_offset).context("Attempted OOB read")?;
+    let len = usize::try_from(image_len).context("Attempted OOB read")?;
+    let end = start.checked_add(len).context("Attempted OOB read")?;
+    let data = buf
+        .get(start..end)
+        .with_context(|| format!("Attempted OOB read {end} > {}", buf.len()))?;
+    channel.write_all(data)?;
+    Ok(data.len())
 }
 
 fn sahara_send_generic<T: Read + Write>(
@@ -679,12 +675,44 @@ pub fn sahara_switch_mode<T: Read + Write>(
     )
 }
 
+/// Largest memory-debug table accepted, as in linux-msm/qdl `src/sahara.c`.
+const MAX_RAMDUMP_TABLE_LEN: u64 = 64 * 1024;
+/// Largest command-mode response accepted, as linux-msm/qdl's 512-byte
+/// payload buffer; the serial number, HW ID and OEM key hashes fit in it.
+const MAX_EXEC_RESP_LEN: u32 = 512;
+
+/// The device chooses the table length: bound it before allocating.
+fn ramdump_table_len(len: u64) -> Result<usize> {
+    let entry_size = size_of::<RamdumpTable64>() as u64;
+    if len == 0 || len > MAX_RAMDUMP_TABLE_LEN || len % entry_size != 0 {
+        bail!("Invalid Sahara memory-debug table length {len:#x}");
+    }
+    Ok(len as usize)
+}
+
+/// Accept an EXECUTE_RESP only for the command we sent, with a bounded
+/// non-zero length; anything else would make the device size our buffer.
+fn exec_resp_len(sent: Option<SaharaCmdModeCmd>, resp: &ExecResp) -> Result<usize> {
+    if sent != Some(resp.command) {
+        bail!(
+            "Unsolicited Sahara execute response for {:?} (sent {:?})",
+            resp.command,
+            sent
+        );
+    }
+    if resp.len == 0 || resp.len > MAX_EXEC_RESP_LEN {
+        bail!("Invalid Sahara execute response length {}", resp.len);
+    }
+    Ok(resp.len as usize)
+}
+
 pub fn sahara_get_ramdump_tbl<T: Read + Write>(
     channel: &mut T,
     addr: u64,
     len: u64,
     verbose: bool,
 ) -> Result<Vec<RamdumpTable64>, anyhow::Error> {
+    let table_len = ramdump_table_len(len)?;
     let data = ReadMem64Req { addr, len };
 
     sahara_send_generic(
@@ -695,10 +723,11 @@ pub fn sahara_get_ramdump_tbl<T: Read + Write>(
     )?;
 
     let entry_size = size_of::<RamdumpTable64>();
-    let num_chunks = len as usize / entry_size;
+    let len = table_len;
+    let num_chunks = len / entry_size;
     let mut tbl = Vec::<RamdumpTable64>::with_capacity(num_chunks);
 
-    let mut buf = vec![0u8; len as usize];
+    let mut buf = vec![0u8; len];
     channel.read_exact(&mut buf)?;
 
     if verbose {
@@ -809,7 +838,11 @@ pub fn sahara_dump_regions<T: QdlChan>(
             .to_str()?
             .to_owned();
 
-        let mut f = File::create(std::path::Path::new(&format!("ramdump/{fname}")))
+        if !is_plain_ramdump_name(&fname) {
+            bail!("Refusing ramdump region with an unsafe file name: {fname:?}");
+        }
+        let path = crate::get_path_from_device(std::path::Path::new("ramdump"), &fname)?;
+        let mut f = File::create(&path)
             .with_context(|| format!("Couldn't create ramdump output file for {fname}"))?;
         sahara_dump_region(channel, entry, &mut f)?;
     }
@@ -817,13 +850,27 @@ pub fn sahara_dump_regions<T: QdlChan>(
     Ok(())
 }
 
+/// A device-supplied ramdump name must stay a single file inside `ramdump/`:
+/// no separators, drive prefix or `.`/`..` component.
+fn is_plain_ramdump_name(name: &str) -> bool {
+    !name.is_empty()
+        && name != "."
+        && name != ".."
+        && !name
+            .chars()
+            .any(|c| matches!(c, '/' | '\\' | ':') || c.is_control())
+}
+
 fn sahara_read_packet<T: Read>(channel: &mut T, verbose: bool) -> Result<SaharaPacket> {
     const HEADER_LEN: usize = size_of::<SaharaCmd>() + size_of::<u32>();
     const MAX_PACKET_LEN: usize = 4096;
 
     let mut header = [0u8; HEADER_LEN];
-    channel.read_exact(&mut header)?;
-
+    channel.read_exact(&mut header[..4])?;
+    if header[..4] == (SaharaCmd::SaharaXML as u32).to_le_bytes() {
+        bail!("Device is already in Firehose mode");
+    }
+    channel.read_exact(&mut header[4..])?;
     let packet_len = u32::from_le_bytes(header[4..8].try_into().unwrap()) as usize;
     if !(HEADER_LEN..=MAX_PACKET_LEN).contains(&packet_len) {
         bail!("Invalid Sahara packet length {packet_len}");
@@ -833,7 +880,21 @@ fn sahara_read_packet<T: Read>(channel: &mut T, verbose: bool) -> Result<SaharaP
     packet[..HEADER_LEN].copy_from_slice(&header);
     channel.read_exact(&mut packet[HEADER_LEN..])?;
 
-    sahara_parse_packet(&packet, verbose)
+    let pkt = sahara_parse_packet(&packet, verbose)?;
+    let body_len = match pkt.cmd {
+        SaharaCmd::SaharaHello => size_of::<HelloReq>(),
+        SaharaCmd::SaharaReadData => size_of::<ReadReq>(),
+        SaharaCmd::SaharaEndOfImage => size_of::<Eoi>(),
+        SaharaCmd::SaharaDoneResp => size_of::<DoneResp>(),
+        SaharaCmd::SaharaMemDebug64 => size_of::<Debug64Req>(),
+        SaharaCmd::SaharaReadData64 => size_of::<ReadData64Req>(),
+        SaharaCmd::SaharaCommandReady | SaharaCmd::SaharaResetResp => 0,
+        _ => return Ok(pkt),
+    };
+    if packet_len != HEADER_LEN + body_len {
+        bail!("Invalid Sahara packet length {packet_len}");
+    }
+    Ok(pkt)
 }
 
 pub fn sahara_run<T: QdlChan>(
@@ -844,15 +905,14 @@ pub fn sahara_run<T: QdlChan>(
     filenames: Vec<String>,
     verbose: bool,
 ) -> Result<Vec<u8>> {
+    // Set only once EXECUTE went out, so a response can't come first.
+    let mut sent_command = None;
     loop {
         let pkt = sahara_read_packet(channel, verbose)?;
-        let pktsize = size_of_val(&pkt.cmd) + size_of_val(&pkt.len);
 
         match pkt.cmd {
             SaharaCmd::SaharaHello => {
                 if let SaharaPacketBody::HelloReq(req) = pkt.body {
-                    assert_eq!(pkt.len as usize, pktsize + mem::size_of::<HelloReq>());
-
                     // MemoryDebug mode can only be entered if the device offers it
                     let mode = if sahara_mode == SaharaMode::MemoryDebug
                         && req.mode == SaharaMode::MemoryDebug
@@ -866,7 +926,6 @@ pub fn sahara_run<T: QdlChan>(
             }
             SaharaCmd::SaharaReadData => {
                 if let SaharaPacketBody::ReadReq(rr) = pkt.body {
-                    assert_eq!(pkt.len as usize, pktsize + mem::size_of::<ReadReq>());
                     sahara_send_img_to_device(
                         channel,
                         images,
@@ -878,12 +937,14 @@ pub fn sahara_run<T: QdlChan>(
             }
             SaharaCmd::SaharaEndOfImage => {
                 if let SaharaPacketBody::Eoi(req) = pkt.body {
-                    assert_eq!(pkt.len as usize, pktsize + mem::size_of::<Eoi>());
-
                     if req.status == 0 {
                         sahara_send_done(channel)?;
                     } else {
-                        bail!("Received unsuccessful End of Image packet");
+                        bail!(
+                            "Received unsuccessful End of Image packet (image={}, status={})",
+                            req.image,
+                            req.status
+                        );
                     }
                 }
             }
@@ -897,15 +958,15 @@ pub fn sahara_run<T: QdlChan>(
                 }
             }
             SaharaCmd::SaharaCommandReady => {
-                assert_eq!(pkt.len as usize, pktsize);
                 match sahara_command {
                     Some(cmd) => sahara_send_cmd_exec(channel, cmd),
                     None => bail!("Missing sahara command"),
                 }?;
+                sent_command = sahara_command;
             }
             SaharaCmd::SaharaExecuteResp => {
                 if let SaharaPacketBody::ExecResp(resp) = pkt.body {
-                    let mut resp_buf = vec![0u8; resp.len as usize];
+                    let mut resp_buf = vec![0u8; exec_resp_len(sent_command, &resp)?];
 
                     // Indicate we're ready to receive the requested amount of data
                     sahara_send_cmd_data(channel, resp.command)?;
@@ -919,9 +980,13 @@ pub fn sahara_run<T: QdlChan>(
                 }
             }
             SaharaCmd::SaharaMemDebug64 => {
+                // Only a ramdump session asked for memory-debug mode. While
+                // uploading a programmer, an unsolicited dump request would
+                // write device-chosen files on the host, so refuse it.
+                if sahara_mode != SaharaMode::MemoryDebug {
+                    bail!("Device sent an unsolicited Sahara memory-debug request");
+                }
                 if let SaharaPacketBody::Debug64Req(req) = pkt.body {
-                    assert_eq!(pkt.len as usize, pktsize + mem::size_of::<Debug64Req>());
-
                     // Receive the dump info table
                     let dump_tbl = sahara_get_ramdump_tbl(channel, req.addr, req.len, verbose)?;
 
@@ -933,19 +998,11 @@ pub fn sahara_run<T: QdlChan>(
             }
             SaharaCmd::SaharaReadData64 => {
                 if let SaharaPacketBody::ReadData64Req(rr) = pkt.body {
-                    assert_eq!(pkt.len as usize, pktsize + mem::size_of::<ReadData64Req>());
                     sahara_send_img_to_device(channel, images, rr.image, rr.offset, rr.len)?;
                 }
             }
-            SaharaCmd::SaharaResetResp => {
-                assert_eq!(pkt.len as usize, pktsize);
-                return Ok(vec![]);
-            }
-            SaharaCmd::SaharaXML => {
-                // Todo: make this optionally "fine"
-                println!("Device booted into the loader already");
-                return Ok(vec![]);
-            }
+            // This loop never sends RESET, so an acknowledgement cannot signal success.
+            SaharaCmd::SaharaResetResp => bail!("Unexpected Sahara RESET_RESP"),
             _ => bail!("Got unexpected packet {:?}", pkt),
         }
     }
@@ -1009,10 +1066,7 @@ fn sahara_parse_packet(buf: &[u8], verbose: bool) -> Result<SaharaPacket> {
                 ReadData64Req::from_le_bytes(args)
                     .with_context(|| format!("Malformed {cmd:?} packet body"))?,
             ),
-            SaharaCmd::SaharaXML => bail!(
-                "Got Firehose command while expecting Sahara command: {:?}",
-                String::from_utf8_lossy(buf)
-            ),
+            SaharaCmd::SaharaXML => bail!("Device is already in Firehose mode"),
             _ => bail!("Got unimplemented command: {:?}", buf),
         },
     };
@@ -1028,6 +1082,40 @@ fn sahara_parse_packet(buf: &[u8], verbose: bool) -> Result<SaharaPacket> {
 mod tests {
     use super::{DoneResp, Eoi, SaharaCmd, SaharaPacket, SaharaPacketBody, sahara_read_packet};
     use std::io::{BufReader, Cursor, ErrorKind};
+
+    impl crate::types::QdlReadWrite for Cursor<[u8; 8]> {}
+
+    #[test]
+    fn rejects_unsolicited_reset_response() {
+        let mut channel = crate::types::QdlDevice {
+            rw: Box::new(Cursor::new([8, 0, 0, 0, 8, 0, 0, 0])),
+            fh_cfg: Default::default(),
+            reset_on_drop: false,
+        };
+        let error = super::sahara_run(
+            &mut channel,
+            super::SaharaMode::WaitingForImage,
+            None,
+            &mut [None],
+            vec![],
+            false,
+        )
+        .unwrap_err();
+        assert!(error.to_string().contains("RESET_RESP"));
+    }
+
+    #[test]
+    fn rejects_oversized_done_response() {
+        let mut packet = done_response_packet();
+        packet[4..8].copy_from_slice(&16u32.to_le_bytes());
+        packet.extend([0; 4]);
+        let error = sahara_read_packet(&mut Cursor::new(packet), false).unwrap_err();
+        assert!(
+            error
+                .to_string()
+                .contains("Invalid Sahara packet length 16")
+        );
+    }
 
     fn eoi_packet() -> Vec<u8> {
         SaharaPacket {
@@ -1369,6 +1457,66 @@ mod golden {
     }
 
     #[test]
+    fn read64_rejects_overflow_and_reads_past_the_image() {
+        for offset in [u64::MAX, 3] {
+            let mut packet = unhex(READ_DATA64);
+            packet[16..24].copy_from_slice(&offset.to_le_bytes());
+            packet[24..32].copy_from_slice(&2u64.to_le_bytes());
+            let mut channel = std::io::Cursor::new(packet);
+            let SaharaPacketBody::ReadData64Req(req) =
+                sahara_read_packet(&mut channel, false).unwrap().body
+            else {
+                panic!("expected READ64");
+            };
+            let mut images = [Some(vec![0; 4])];
+            assert!(
+                sahara_send_img_to_device(
+                    &mut channel,
+                    &mut images,
+                    req.image,
+                    req.offset,
+                    req.len
+                )
+                .is_err()
+            );
+        }
+    }
+
+    #[test]
+    fn device_chosen_lengths_are_bounded() {
+        let entry = size_of::<RamdumpTable64>() as u64;
+        assert_eq!(ramdump_table_len(entry * 3).unwrap(), (entry * 3) as usize);
+        assert!(ramdump_table_len(0).is_err());
+        assert_eq!(ramdump_table_len(64 * 1024).unwrap(), 64 * 1024);
+        assert!(ramdump_table_len(64 * 1024 + entry).is_err());
+        assert!(ramdump_table_len(entry + 1).is_err());
+        assert!(ramdump_table_len(u64::MAX - u64::MAX % entry).is_err());
+
+        let resp = |command, len| ExecResp { command, len };
+        let hw_id = SaharaCmdModeCmd::ReadHwId;
+        assert_eq!(
+            exec_resp_len(Some(hw_id), &resp(hw_id, 0x40)).unwrap(),
+            0x40
+        );
+        assert!(exec_resp_len(None, &resp(hw_id, 0x40)).is_err());
+        assert!(exec_resp_len(Some(SaharaCmdModeCmd::ReadSerialNum), &resp(hw_id, 4)).is_err());
+        assert!(exec_resp_len(Some(hw_id), &resp(hw_id, 0)).is_err());
+        assert_eq!(exec_resp_len(Some(hw_id), &resp(hw_id, 512)).unwrap(), 512);
+        assert!(exec_resp_len(Some(hw_id), &resp(hw_id, 513)).is_err());
+        assert!(exec_resp_len(Some(hw_id), &resp(hw_id, u32::MAX)).is_err());
+    }
+
+    #[test]
+    fn rejects_short_and_oversized_hello() {
+        for len in [47u32, 49] {
+            let mut packet = unhex(HELLO);
+            packet[4..8].copy_from_slice(&len.to_le_bytes());
+            packet.resize(len as usize, 0);
+            assert!(sahara_read_packet(&mut packet.as_slice(), false).is_err());
+        }
+    }
+
+    #[test]
     fn decoding_ignores_trailing_bytes() {
         for (name, packet, hex, parseable) in cases() {
             if !parseable {
@@ -1434,6 +1582,18 @@ mod golden {
         assert_eq!(&entry.filename[..11], b"ddr_cs0.bin");
         assert_eq!(&entry.filename[11..], &[0u8; 9]);
         assert_eq!(size_of::<RamdumpTable64>(), unhex(RAMDUMP).len());
+    }
+
+    #[test]
+    fn ramdump_names_must_stay_inside_the_output_directory() {
+        for ok in ["DDRCS0.BIN", "OCIMEM.BIN", "md_db.elf"] {
+            assert!(is_plain_ramdump_name(ok), "{ok}");
+        }
+        for bad in [
+            "", ".", "..", "../x", "..\\x", "/etc/x", "C:x", "a/b", "a\\b", "a\nb",
+        ] {
+            assert!(!is_plain_ramdump_name(bad), "{bad:?}");
+        }
     }
 
     #[test]

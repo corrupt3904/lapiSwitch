@@ -3,8 +3,9 @@
 mod capabilities;
 pub use capabilities::{
     ModelCapabilities, RollbackPolicy, SUPPORTED_MODELS, capabilities,
-    capabilities_from_fingerprint, fingerprint_capabilities, fingerprint_model_lacking,
-    fingerprint_models, fingerprint_names_known_model, known_model,
+    capabilities_from_fingerprint, codename_for_model, fingerprint_capabilities,
+    fingerprint_model_lacking, fingerprint_models, fingerprint_names_known_model, known_model,
+    model_codenames, model_for_codename,
 };
 
 /// Model token reported by Legion Tab Y700 (2023) firmware.
@@ -43,6 +44,22 @@ pub fn is_xiaoxin_pro13_model(model: &str) -> bool {
     XIAOXIN_PRO13_MODELS
         .iter()
         .any(|m| model.eq_ignore_ascii_case(m))
+}
+
+static SKIP_MODEL_CHECK: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+
+/// Record the user's "Skip model check" setting. Off at process start.
+///
+/// It lifts only the comparisons between the device model and a firmware,
+/// image or backup fingerprint, and the aborts for a device or image that names
+/// no model (it then runs under the generic profile). Capability gates
+/// (`ModelCapabilities`) stay in force.
+pub fn set_skip_model_check(skip: bool) {
+    SKIP_MODEL_CHECK.store(skip, std::sync::atomic::Ordering::Relaxed);
+}
+
+pub fn skip_model_check() -> bool {
+    SKIP_MODEL_CHECK.load(std::sync::atomic::Ordering::Relaxed)
 }
 
 /// Match a model token inside a fingerprint or probe string.
@@ -85,7 +102,14 @@ fn token_match(haystack: &str, model: &str) -> bool {
         if before_ok && after_ok {
             return true;
         }
-        start = absolute + 1;
+        // Next char boundary, not the next byte: a non-ASCII model would
+        // otherwise slice inside a character and panic. Advancing by one
+        // character (not the whole match) keeps overlapping matches.
+        start = absolute
+            + haystack[absolute..]
+                .chars()
+                .next()
+                .map_or(1, char::len_utf8);
     }
     false
 }
@@ -104,6 +128,16 @@ mod tests {
         "Lenovo/TB390FU/TB390FU:15/build/TB390FU_ROW_OPEN_USER:user/release-keys";
     const TB391FC_FINGERPRINT: &str =
         "Lenovo/TB391FC_PRC/TB391FC:15/build/TB391FC_CN_OPEN_USER:user/release-keys";
+
+    #[test]
+    fn token_match_survives_non_ascii_models() {
+        // Rejected first hit inside a word, then the real token: no panic.
+        assert!(token_match("é平板x/平板:15", "平板"));
+        assert!(!token_match("x平板y", "平板"));
+        assert!(!token_match("qti/TB320FC/TB320FC:15", "평판"));
+        // Overlapping candidates still match.
+        assert!(token_match("xa-a-a", "a-a"));
+    }
 
     #[test]
     fn lavie_tab_9qhd1_device_accepts_tb320fc_firmware() {

@@ -38,13 +38,9 @@ impl NativeDevice {
     }
 
     /// Keep transport error types until a caller decides whether to wait again.
-    pub(crate) fn open_edl_session(
-        &mut self,
-        loader: &Path,
-        log: &mut Vec<String>,
-    ) -> Result<EdlSession, EdlError> {
+    pub(crate) fn open_edl_session(&mut self, loader: &Path) -> Result<EdlSession, EdlError> {
         self.adb = AdbManager::new();
-        EdlSession::open(loader, log)
+        EdlSession::open(loader)
     }
 
     fn edl_present() -> Result<bool, String> {
@@ -64,7 +60,7 @@ impl DeviceIo for NativeDevice {
     type Session = EdlSession;
 
     fn ensure_single_target(&mut self) -> Result<(), String> {
-        ltbox_device::selection::ensure_single_usb_target().map_err(|error| error.to_string())
+        ltbox_device::selection::ensure_unambiguous_target().map_err(|error| error.to_string())
     }
 
     fn detect(&mut self) -> Result<Connection, String> {
@@ -119,8 +115,8 @@ impl DeviceIo for NativeDevice {
             .map_err(|error| error.to_string())
     }
 
-    fn open_edl(&mut self, loader: &Path, log: &mut Vec<String>) -> Result<EdlSession, String> {
-        self.open_edl_session(loader, log)
+    fn open_edl(&mut self, loader: &Path, _log: &mut Vec<String>) -> Result<EdlSession, String> {
+        self.open_edl_session(loader)
             .map_err(|error| error.to_string())
     }
 
@@ -140,7 +136,7 @@ impl DeviceIo for NativeDevice {
         let lun = ltbox_core::partition_lun::lun_for_partition(partition)
             .ok_or_else(|| crate::msg!("core_lun_not_found", partition = partition))?;
         let path = self.scratch.path().join(format!("{partition}.img"));
-        match session.dump_partition(partition, &path, 0, lun, log) {
+        match session.dump_partition(partition, &path, 0, lun) {
             Ok(()) => {}
             Err(EdlError::PartitionNotFound(_)) => return Ok(None),
             Err(error) => return Err(error.to_string()),
@@ -155,7 +151,7 @@ impl DeviceIo for NativeDevice {
         // read_avb's external parser erases I/O error types. A successfully
         // dumped image that fails AVB parsing is treated as invalid, as LTBox.
         if let Err(error) = &info {
-            ltbox_core::live!(
+            crate::live!(
                 log,
                 "{}",
                 crate::msg!(
@@ -178,7 +174,7 @@ impl DeviceIo for NativeDevice {
         let work = tempfile::tempdir_in(self.scratch.path()).map_err(|e| e.to_string())?;
         let header_path = work.path().join("header.bin");
         session
-            .dump_partition_at("gpt_header4", &header_path, 4, 0, 2, log)
+            .dump_partition_at("gpt_header4", &header_path, 4, 0, 2)
             .map_err(|e| e.to_string())?;
         let header = std::fs::read(&header_path).map_err(|e| e.to_string())?;
         let geometry = crate::storage::primary_geometry(&header)?;
@@ -187,7 +183,7 @@ impl DeviceIo for NativeDevice {
         }
         let path = work.path().join("gpt.bin");
         session
-            .dump_partition_at("gpt_main4", &path, 4, 0, geometry.num_sectors as usize, log)
+            .dump_partition_at("gpt_main4", &path, 4, 0, geometry.num_sectors as usize)
             .map_err(|e| e.to_string())?;
         let bytes = std::fs::read(path).map_err(|e| e.to_string())?;
         if bytes.get(..header.len()) != Some(header.as_slice()) {
@@ -201,7 +197,7 @@ impl DeviceIo for NativeDevice {
             .filter(|entry| matches!(entry.name.as_str(), "boot_a" | "boot_b"))
             .all(|entry| (entry.attributes >> 48) & 0xff == 0)
         {
-            ltbox_core::live!(
+            crate::live!(
                 log,
                 "{}",
                 crate::msg!("core_s1e_slot_from_adb", slot = slot.suffix())
@@ -213,8 +209,8 @@ impl DeviceIo for NativeDevice {
     fn reset_to_edl(
         &mut self,
         session: &mut EdlSession,
-        log: &mut Vec<String>,
+        _log: &mut Vec<String>,
     ) -> Result<(), String> {
-        session.reset_to_edl(log).map_err(|error| error.to_string())
+        session.reset_to_edl().map_err(|error| error.to_string())
     }
 }

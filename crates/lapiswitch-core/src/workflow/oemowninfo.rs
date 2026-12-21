@@ -2,13 +2,13 @@
 //! "oemowninfo"`), with durable write evidence separate from the immutable S3
 //! original. Never retries a write whose result cannot be established.
 use super::{dump_bytes, read_primary};
+use crate::live;
 use crate::{
     backup::{self, VerifiedBackup},
     country::oemowninfo::{self, OemOwnInfo},
     stage1::StageIo,
     storage::Partition,
 };
-use ltbox_core::live;
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
 use std::path::Path;

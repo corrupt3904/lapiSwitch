@@ -4,6 +4,7 @@ use std::{
     fmt::Display,
     io::{BufRead, ErrorKind, Read, Write},
     str::FromStr,
+    time::Instant,
 };
 
 use anyhow::{Error, bail};
@@ -57,12 +58,15 @@ pub struct FirehoseConfiguration {
     pub storage_type: FirehoseStorageType,
 
     pub bypass_storage: bool,
+    pub skip_storage_init: bool,
     pub hash_packets: bool,
     pub read_back_verify: bool,
 
     pub backend: QdlBackend,
     pub skip_firehose_log: bool,
     pub verbose_firehose: bool,
+    pub raw_mode_pending: bool,
+    pub raw_mode_broken: bool,
 }
 
 impl Default for FirehoseConfiguration {
@@ -74,21 +78,38 @@ impl Default for FirehoseConfiguration {
             storage_sector_size: 512,
             storage_type: FirehoseStorageType::Emmc,
             bypass_storage: true,
+            skip_storage_init: false,
             hash_packets: false,
             read_back_verify: false,
             backend: QdlBackend::default(),
             skip_firehose_log: true,
             verbose_firehose: false,
+            raw_mode_pending: false,
+            raw_mode_broken: false,
         }
     }
 }
 pub trait QdlChan: BufRead + Write {
+    /// Monotonic clock for Firehose deadlines. Simulated transports can
+    /// advance it by a transport timeout without blocking the host.
+    fn firehose_now(&self) -> Instant {
+        Instant::now()
+    }
+
     fn fh_config(&self) -> &FirehoseConfiguration;
     fn mut_fh_config(&mut self) -> &mut FirehoseConfiguration;
 }
 
-pub trait QdlReadWrite: BufRead + Write + Send + Sync {}
-impl<T> QdlReadWrite for &mut T where T: QdlReadWrite + ?Sized {}
+pub trait QdlReadWrite: BufRead + Write + Send + Sync {
+    fn transport_now(&self) -> Instant {
+        Instant::now()
+    }
+}
+impl<T: QdlReadWrite + ?Sized> QdlReadWrite for &mut T {
+    fn transport_now(&self) -> Instant {
+        (**self).transport_now()
+    }
+}
 
 pub struct QdlDevice<T>
 where
@@ -138,6 +159,10 @@ impl<T> QdlChan for QdlDevice<T>
 where
     T: QdlReadWrite + ?Sized,
 {
+    fn firehose_now(&self) -> Instant {
+        self.rw.transport_now()
+    }
+
     fn fh_config(&self) -> &FirehoseConfiguration {
         &self.fh_cfg
     }
@@ -153,8 +178,7 @@ where
 {
     fn drop(&mut self) {
         // Avoid having the board be stuck in EDL limbo in case of errors
-        // TODO: watch 'rawmode' and adjust accordingly
-        if self.reset_on_drop {
+        if self.reset_on_drop && !self.fh_cfg.raw_mode_pending && !self.fh_cfg.raw_mode_broken {
             println!(
                 "Firehose {}. Resetting the board to {}, try again.",
                 "failed".bright_red(),

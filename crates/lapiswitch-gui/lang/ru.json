@@ -256,6 +256,8 @@
   "live_driver_install_cancelled": "Установка драйвера отменена. Повторите попытку и подтвердите запрос прав администратора.",
   "live_driver_install_finished": "Установка завершена. Рекомендуется перезагрузить компьютер.",
   "live_driver_installer_failed": "Установщик драйвера завершился с кодом {exit}.",
+  "live_driver_installer_pnputil_fallback": "Windows отклонила параметры pnputil установщика; установка завершается напрямую через pnputil. Подтвердите запрос Windows.",
+  "err_no_hardcoded_lun": "Для {partition} нет сопоставления LUN.",
   "live_driver_progress_chunked": "{name}: {downloaded} ({speed}/с)",
   "live_driver_progress_pct": "{name}: {pct}% ({downloaded} / {total}, {speed}/с)",
   "live_driver_running_installer": "Запуск подписанного установщика драйвера — подтвердите запрос Windows",

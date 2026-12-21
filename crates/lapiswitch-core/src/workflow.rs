@@ -2,7 +2,7 @@
 
 use std::path::Path;
 
-use ltbox_core::live;
+use crate::live;
 use sha2::{Digest, Sha256};
 
 use crate::backup::{self, VerifiedBackup};

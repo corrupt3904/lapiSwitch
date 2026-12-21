@@ -19,8 +19,10 @@ fn session_or_wait<T>(
 ) -> Result<Option<T>, String> {
     match result {
         Ok(session) => Ok(Some(session)),
-        Err(error @ (EdlError::PortNotFound | EdlError::PortTimeout(_))) => {
-            ltbox_core::live!(
+        Err(
+            error @ (EdlError::PortNotFound | EdlError::PortNotSeen(_) | EdlError::PortTimeout(_)),
+        ) => {
+            crate::live!(
                 log,
                 "{}",
                 crate::msg!("core_edl_port_unstable", error = error)
@@ -58,7 +60,7 @@ impl NativeWorkflow {
 
 impl StageIo for NativeWorkflow {
     fn ensure_single_target(&mut self) -> Result<(), String> {
-        ltbox_device::selection::ensure_single_usb_target().map_err(|error| error.to_string())
+        ltbox_device::selection::ensure_unambiguous_target().map_err(|error| error.to_string())
     }
     fn read_avb(
         &mut self,
@@ -108,14 +110,14 @@ impl FinishIo for NativeWorkflow {
             Err(error) => Err(error.to_string()),
         }
     }
-    fn reboot_recovery(&mut self, log: &mut Vec<String>) -> Result<(), String> {
+    fn reboot_recovery(&mut self, _log: &mut Vec<String>) -> Result<(), String> {
         let stage = self
             .stage
             .take()
             .ok_or(crate::msg!("core_edl_no_session_recovery"))?;
         let (device, mut session) = stage.into_parts();
         self.device = Some(device);
-        let result = session.reset(log).map_err(|error| error.to_string());
+        let result = session.reset().map_err(|error| error.to_string());
         drop(session);
         result
     }
@@ -142,7 +144,7 @@ impl FinishIo for NativeWorkflow {
             .device
             .as_mut()
             .ok_or(crate::msg!("core_no_device_adapter"))?;
-        let Some(session) = session_or_wait(device.open_edl_session(loader, log), log)? else {
+        let Some(session) = session_or_wait(device.open_edl_session(loader), log)? else {
             return Ok(false);
         };
         self.stage = Some(NativeStage::new(
@@ -155,7 +157,7 @@ impl FinishIo for NativeWorkflow {
         &mut self,
         firmware: &FirmwareReport,
         wipe: bool,
-        log: &mut Vec<String>,
+        _log: &mut Vec<String>,
     ) -> Result<(), String> {
         // Repeat LTBox selection and our case-insensitive exclusion before
         // using the already sealed XMLs. No XML edits or region overlays.
@@ -176,23 +178,23 @@ impl FinishIo for NativeWorkflow {
         }
         self.stage()?
             .session_mut()
-            .flash_rawprogram_with_wipe(&raw, &patch, wipe, log)
+            .flash_rawprogram_with_wipe(&raw, &patch, wipe)
             .map_err(|error| error.to_string())
     }
-    fn set_active_a(&mut self, log: &mut Vec<String>) -> Result<(), String> {
+    fn set_active_a(&mut self, _log: &mut Vec<String>) -> Result<(), String> {
         self.stage()?
             .session_mut()
-            .set_active_slot_a(log)
+            .set_active_slot_a()
             .map_err(|error| error.to_string())
     }
-    fn final_reboot(&mut self, log: &mut Vec<String>) -> Option<String> {
+    fn final_reboot(&mut self, _log: &mut Vec<String>) -> Option<String> {
         // reset() exposes the error so it can be retained as a warning while
         // preserving the same best-effort semantics as reset_tolerant().
         self.stage()
             .and_then(|stage| {
                 stage
                     .session_mut()
-                    .reset(log)
+                    .reset()
                     .map_err(|error| error.to_string())
             })
             .err()
@@ -227,6 +229,7 @@ mod tests {
         let mut log = vec![];
         for error in [
             EdlError::PortNotFound,
+            EdlError::PortNotSeen(Duration::from_secs(45)),
             EdlError::PortTimeout(Duration::from_secs(45)),
         ] {
             assert!(
@@ -235,7 +238,7 @@ mod tests {
                     .is_none()
             );
         }
-        assert_eq!(log.len(), 2);
+        assert_eq!(log.len(), 3);
         assert_eq!(session_or_wait(Ok(7u8), &mut log).unwrap(), Some(7));
         for error in [
             EdlError::MultipleDevices,
@@ -246,6 +249,6 @@ mod tests {
         ] {
             assert!(session_or_wait::<()>(Err(error), &mut log).is_err());
         }
-        assert_eq!(log.len(), 2);
+        assert_eq!(log.len(), 3);
     }
 }

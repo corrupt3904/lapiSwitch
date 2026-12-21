@@ -2,7 +2,7 @@
 
 use crate::adb::AdbManager;
 use crate::fastboot::FastbootDevice;
-use ltbox_core::{i18n::tr, tr_args};
+use ltbox_core::{i18n::tr, live_tr, tr_args};
 use thiserror::Error;
 
 #[derive(Error, Debug)]
@@ -11,34 +11,63 @@ pub enum ControllerError {
     SlotResolve(String),
 }
 
-/// Poll ADB then Fastboot for the active slot suffix until one
-/// returns `_a` or `_b`, or the deadline expires.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Slot {
+    A,
+    B,
+}
+
+impl Slot {
+    pub const fn suffix(self) -> &'static str {
+        match self {
+            Self::A => "_a",
+            Self::B => "_b",
+        }
+    }
+
+    pub fn from_suffix(suffix: &str) -> Option<Self> {
+        match suffix {
+            "_a" => Some(Self::A),
+            "_b" => Some(Self::B),
+            _ => None,
+        }
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum SlotSource {
+    Adb,
+    Fastboot,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct SlotObservation {
+    pub slot: Slot,
+    pub source: SlotSource,
+}
+
+/// Poll ADB then Fastboot for the active slot suffix until one returns `_a`
+/// or `_b`, or the deadline expires.
 ///
-/// Slot is required for every flash / dump / root path: writing to
-/// the wrong slot's `boot_*` / `vbmeta_*` / `init_boot_*` partition
-/// either fails AVB on the next boot (if the device flips slots
-/// post-flash) or quietly leaves the device on the unmodified slot
-/// (if it doesn't). Defaulting to `_a` when probing fails would flash
-/// silently to the wrong slot while reporting success, so this
-/// returns a hard error instead, forcing the caller to fix the
-/// transport state before any destructive op runs.
+/// Errors instead of defaulting to `_a`: a wrong-slot write to `boot_*` /
+/// `vbmeta_*` / `init_boot_*` either fails AVB or leaves the device on the
+/// unmodified slot while reporting success.
 ///
-/// Polls both transports because the device's state mid-flow
-/// determines which one answers: ADB works in normal / recovery,
-/// Fastboot works in bootloader. EDL has no slot getvar — caller
-/// must probe BEFORE entering EDL.
-///
-/// `log` receives one human-readable line per poll attempt
-/// (suppressed via the standard `live!` macro contract — drop the
-/// `Vec` in headless callers).
+/// ADB answers in normal / recovery, Fastboot in bootloader. EDL has no
+/// slot query, so callers must probe BEFORE entering EDL.
 pub fn poll_active_slot(
     timeout: std::time::Duration,
-    log: &mut Vec<String>,
 ) -> std::result::Result<String, ControllerError> {
+    poll_active_slot_observed(timeout).map(|observation| observation.slot.suffix().to_owned())
+}
+
+/// Like [`poll_active_slot`], retaining the transport that reported the slot.
+pub fn poll_active_slot_observed(
+    timeout: std::time::Duration,
+) -> Result<SlotObservation, ControllerError> {
     let started = std::time::Instant::now();
     poll_active_slot_with(
         timeout,
-        log,
         &mut DeviceSlotProbe {
             adb: AdbManager::new(),
             fastboot: None,
@@ -84,33 +113,30 @@ impl SlotProbe for DeviceSlotProbe {
 
 fn poll_active_slot_with(
     timeout: std::time::Duration,
-    log: &mut Vec<String>,
     probe: &mut impl SlotProbe,
     mut elapsed: impl FnMut() -> std::time::Duration,
     mut sleep: impl FnMut(),
-) -> Result<String, ControllerError> {
+) -> Result<SlotObservation, ControllerError> {
     let mut adb_attempted = false;
     let mut fastboot_attempted = false;
     let mut last_adb_err = String::new();
     let mut last_fastboot_err = String::new();
 
     while elapsed() < timeout {
-        // ADB attempt — only if device is currently in a state that
-        // accepts shell (Device or Recovery).
+        // ADB only in a shell-capable state (device or recovery).
         match probe.adb_state() {
             Ok(Some(state @ ("device" | "recovery"))) => {
                 adb_attempted = true;
                 match probe.adb_slot() {
-                    Ok(Some(s)) if s == "_a" || s == "_b" => {
-                        ltbox_core::live!(
-                            log,
-                            "[Slot] {}",
-                            ltbox_core::tr_args!("log_slot_resolved_adb", state = state, slot = s,)
-                        );
-                        return Ok(s);
-                    }
-                    Ok(Some(other)) => {
-                        last_adb_err = tr_args!("slot_err_adb_unexpected", slot = other);
+                    Ok(Some(s)) => {
+                        if let Some(slot) = Slot::from_suffix(&s) {
+                            live_tr!("Slot", "log_slot_resolved_adb", state = state, slot = s);
+                            return Ok(SlotObservation {
+                                slot,
+                                source: SlotSource::Adb,
+                            });
+                        }
+                        last_adb_err = tr_args!("slot_err_adb_unexpected", slot = s);
                     }
                     Ok(None) => {
                         last_adb_err = tr("slot_err_adb_empty");
@@ -126,27 +152,34 @@ fn poll_active_slot_with(
             Ok(None) => {
                 last_adb_err = tr("slot_err_adb_no_device");
             }
+            // Which device to talk to is not settled: retrying until the deadline
+            // cannot fix it, so stop at once.
+            Err(
+                e @ (crate::adb::AdbError::AmbiguousTarget
+                | crate::adb::AdbError::TargetMismatch { .. }
+                | crate::adb::AdbError::Selection(_)),
+            ) => {
+                return Err(ControllerError::SlotResolve(e.to_string()));
+            }
             Err(e) => {
                 last_adb_err = tr_args!("slot_err_adb_probe_failed", error = e);
             }
         }
 
-        // Fastboot attempt — open() fails fast if the device isn't
-        // in bootloader, so no separate state probe.
+        // open() fails fast outside fastboot, so no separate state probe.
         match probe.fastboot_open() {
             Ok(()) => {
                 fastboot_attempted = true;
                 match probe.fastboot_slot() {
-                    Ok(Some(s)) if s == "_a" || s == "_b" => {
-                        ltbox_core::live!(
-                            log,
-                            "[Slot] {}",
-                            ltbox_core::tr_args!("log_slot_resolved_fastboot", slot = s)
-                        );
-                        return Ok(s);
-                    }
-                    Ok(Some(other)) => {
-                        last_fastboot_err = tr_args!("slot_err_fastboot_unexpected", slot = other);
+                    Ok(Some(s)) => {
+                        if let Some(slot) = Slot::from_suffix(&s) {
+                            live_tr!("Slot", "log_slot_resolved_fastboot", slot = s);
+                            return Ok(SlotObservation {
+                                slot,
+                                source: SlotSource::Fastboot,
+                            });
+                        }
+                        last_fastboot_err = tr_args!("slot_err_fastboot_unexpected", slot = s);
                     }
                     Ok(None) => {
                         last_fastboot_err = tr("slot_err_fastboot_empty");
@@ -156,7 +189,12 @@ fn poll_active_slot_with(
                     }
                 }
             }
-            Err(e @ crate::fastboot::FastbootError::MultipleDevices) => {
+            Err(
+                e @ (crate::fastboot::FastbootError::MultipleDevices
+                | crate::fastboot::FastbootError::AmbiguousTarget
+                | crate::fastboot::FastbootError::TargetMismatch { .. }
+                | crate::fastboot::FastbootError::Selection(_)),
+            ) => {
                 return Err(ControllerError::SlotResolve(e.to_string()));
             }
             Err(e) => {
@@ -167,9 +205,7 @@ fn poll_active_slot_with(
         sleep();
     }
 
-    // Build a diagnostic that surfaces what was tried + the last
-    // failure mode per transport so the user knows whether to plug
-    // ADB cable, reboot to bootloader, or fix permissions.
+    // Report what was tried and each transport's last failure.
     let mut detail = String::new();
     if adb_attempted {
         detail.push_str(&tr_args!("slot_err_adb_detail", error = last_adb_err));
@@ -199,6 +235,8 @@ mod tests {
 
     enum Reply {
         State(Option<&'static str>),
+        StateErr(fn() -> crate::adb::AdbError),
+        OpenErr(fn() -> crate::fastboot::FastbootError),
         Adb(Option<&'static str>),
         AdbFailure,
         Open(bool),
@@ -207,10 +245,11 @@ mod tests {
     struct Script(VecDeque<Reply>);
     impl SlotProbe for Script {
         fn adb_state(&mut self) -> Result<Option<&'static str>, crate::adb::AdbError> {
-            let Some(Reply::State(state)) = self.0.pop_front() else {
-                panic!("unexpected ADB probe")
-            };
-            Ok(state)
+            match self.0.pop_front() {
+                Some(Reply::State(state)) => Ok(state),
+                Some(Reply::StateErr(error)) => Err(error()),
+                _ => panic!("unexpected ADB probe"),
+            }
         }
         fn adb_slot(&mut self) -> Result<Option<String>, crate::adb::AdbError> {
             match self.0.pop_front() {
@@ -220,13 +259,11 @@ mod tests {
             }
         }
         fn fastboot_open(&mut self) -> Result<(), crate::fastboot::FastbootError> {
-            let Some(Reply::Open(ambiguous)) = self.0.pop_front() else {
-                panic!("unexpected Fastboot open")
-            };
-            if ambiguous {
-                Err(crate::fastboot::FastbootError::MultipleDevices)
-            } else {
-                Ok(())
+            match self.0.pop_front() {
+                Some(Reply::Open(true)) => Err(crate::fastboot::FastbootError::MultipleDevices),
+                Some(Reply::Open(false)) => Ok(()),
+                Some(Reply::OpenErr(error)) => Err(error()),
+                _ => panic!("unexpected Fastboot open"),
             }
         }
         fn fastboot_slot(&mut self) -> Result<Option<String>, crate::fastboot::FastbootError> {
@@ -238,11 +275,18 @@ mod tests {
     }
 
     fn resolve(replies: Vec<Reply>, polls: u64) -> (Result<String, ControllerError>, u64) {
+        let (result, waits) = resolve_observed(replies, polls);
+        (result.map(|obs| obs.slot.suffix().to_owned()), waits)
+    }
+
+    fn resolve_observed(
+        replies: Vec<Reply>,
+        polls: u64,
+    ) -> (Result<SlotObservation, ControllerError>, u64) {
         let mut script = Script(replies.into());
         let ticks = Cell::new(0);
         let result = poll_active_slot_with(
             Duration::from_secs(polls),
-            &mut Vec::new(),
             &mut script,
             || Duration::from_secs(ticks.get()),
             || ticks.set(ticks.get() + 1),
@@ -252,6 +296,48 @@ mod tests {
             "resolution skipped expected transport calls"
         );
         (result, ticks.get())
+    }
+
+    #[test]
+    fn slot_suffixes_are_exact() {
+        for (slot, suffix) in [(Slot::A, "_a"), (Slot::B, "_b")] {
+            assert_eq!(slot.suffix(), suffix);
+            assert_eq!(Slot::from_suffix(suffix), Some(slot));
+        }
+        for invalid in ["", "a", "b", "_A", "_B", "_c", " _a", "_b\n"] {
+            assert_eq!(Slot::from_suffix(invalid), None);
+        }
+    }
+
+    #[test]
+    fn observation_identifies_the_transport_that_answered() {
+        let (adb, _) = resolve_observed(
+            vec![Reply::State(Some("recovery")), Reply::Adb(Some("_a"))],
+            1,
+        );
+        assert_eq!(
+            adb.unwrap(),
+            SlotObservation {
+                slot: Slot::A,
+                source: SlotSource::Adb,
+            }
+        );
+        let (fastboot, _) = resolve_observed(
+            vec![
+                Reply::State(Some("device")),
+                Reply::Adb(Some("a")),
+                Reply::Open(false),
+                Reply::Fastboot(Some("_b")),
+            ],
+            1,
+        );
+        assert_eq!(
+            fastboot.unwrap(),
+            SlotObservation {
+                slot: Slot::B,
+                source: SlotSource::Fastboot,
+            }
+        );
     }
 
     #[test]
@@ -328,5 +414,42 @@ mod tests {
         let (result, waits) = resolve(vec![Reply::State(None), Reply::Open(true)], 5);
         assert!(result.is_err());
         assert_eq!(waits, 0);
+    }
+
+    #[test]
+    fn adb_selection_errors_stop_without_retrying_or_trying_fastboot() {
+        use crate::adb::AdbError;
+        let errors: [fn() -> AdbError; 3] = [
+            || AdbError::AmbiguousTarget,
+            || AdbError::TargetMismatch {
+                expected: "A".into(),
+                found: "B".into(),
+            },
+            || AdbError::Selection("no successor".into()),
+        ];
+        for error in errors {
+            let (result, waits) = resolve(vec![Reply::StateErr(error)], 5);
+            assert!(result.is_err());
+            assert_eq!(waits, 0);
+        }
+    }
+
+    #[test]
+    fn fastboot_selection_errors_stop_without_retrying() {
+        use crate::fastboot::FastbootError;
+        let errors: [fn() -> FastbootError; 4] = [
+            || FastbootError::MultipleDevices,
+            || FastbootError::AmbiguousTarget,
+            || FastbootError::TargetMismatch {
+                expected: "A".into(),
+                found: "B".into(),
+            },
+            || FastbootError::Selection("no successor".into()),
+        ];
+        for error in errors {
+            let (result, waits) = resolve(vec![Reply::State(None), Reply::OpenErr(error)], 5);
+            assert!(result.is_err());
+            assert_eq!(waits, 0);
+        }
     }
 }

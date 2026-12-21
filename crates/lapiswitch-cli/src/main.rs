@@ -185,7 +185,6 @@ fn prepare_device(args: &[String]) -> Result<(), String> {
         )
     })?;
     let mut device = NativeDevice::new(&output)?;
-    let mut log = vec![];
     let mut save_identity = |raw: &str| -> Result<(), String> {
         use std::io::Write;
         let path = output.join(lapiswitch_core::backup::IDENTITY_NAME);
@@ -202,22 +201,25 @@ fn prepare_device(args: &[String]) -> Result<(), String> {
         "{}",
         lapiswitch_core::msg!("cli_prepare_start", folder = output.display())
     );
-    let result = prepare(
-        &mut device,
-        Some(firmware.device),
-        &firmware.loader,
-        &mut save_identity,
-        &mut log,
-    )
-    .map_err(|error| error.to_string())
-    .and_then(|mut prepared| {
-        // This standalone command ends here. Full/stage1 will retain the
-        // session for S3; explicitly reset here so failure is reported.
-        prepared
-            .session
-            .reset_to_edl(&mut log)
-            .map_err(|error| error.to_string())?;
-        Ok(prepared.report)
+    // LTBox logs only to the live sink, so take its lines from there too.
+    let (result, mut log) = ltbox_core::live_sink::capture(|| {
+        prepare(
+            &mut device,
+            Some(firmware.device),
+            &firmware.loader,
+            &mut save_identity,
+            &mut Vec::new(),
+        )
+        .map_err(|error| error.to_string())
+        .and_then(|mut prepared| {
+            // This standalone command ends here. Full/stage1 will retain the
+            // session for S3; explicitly reset here so failure is reported.
+            prepared
+                .session
+                .reset_to_edl()
+                .map_err(|error| error.to_string())?;
+            Ok(prepared.report)
+        })
     });
     if let Err(error) = &result {
         log.push(lapiswitch_core::msg!("cli_prepare_failed", error = error));

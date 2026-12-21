@@ -1,33 +1,30 @@
 //! ADB client via `adb_client` crate's `usb` feature — direct libusb
 //! transport, no background `adb.exe` daemon on `localhost:5037`.
 
-use adb_client::usb::{ADBUSBDevice, find_all_connected_adb_devices};
+use adb_client::usb::{ADBUSBDevice, USBTransport, find_all_connected_adb_devices};
 use adb_client::{ADBDeviceExt, RebootType};
 use rsa::pkcs8::{DecodePrivateKey, EncodePrivateKey, LineEnding};
+use rusb::UsbContext;
 use std::io::{Read, Write};
 use std::net::{Ipv4Addr, SocketAddrV4, TcpStream};
 use std::path::{Path, PathBuf};
 use std::time::Duration;
 use thiserror::Error;
 
+use crate::selection::UsbCandidate;
+
 const ADB_SERVER_ADDR: SocketAddrV4 = SocketAddrV4::new(Ipv4Addr::LOCALHOST, 5037);
 const ADB_SERVER_PROBE_TIMEOUT: Duration = Duration::from_millis(150);
 
-/// Probe whether an `adb.exe` server (or any other process) is bound to
-/// `127.0.0.1:5037`. A live listener there claims the Android USB
-/// interface exclusively, so LTBox's `ADBUSBDevice` claim fails with
-/// `LIBUSB_ERROR_BUSY` and `check_device_state` would otherwise bucket
-/// the failure into `"unauthorized"` — misleading the user into tapping
-/// "Allow USB debugging" again instead of killing the conflicting
-/// server.
+/// Whether anything listens on `127.0.0.1:5037`. An adb server there holds the
+/// Android USB interface, so our claim fails with `LIBUSB_ERROR_BUSY`; this
+/// lets `check_device_state` report that instead of "unauthorized".
 pub fn adb_server_running() -> bool {
     TcpStream::connect_timeout(&ADB_SERVER_ADDR.into(), ADB_SERVER_PROBE_TIMEOUT).is_ok()
 }
 
-/// Send the raw `host:kill` ADB protocol message to `127.0.0.1:5037` to
-/// stop a running adb server without depending on an `adb.exe` binary
-/// being on `PATH`. ADB host protocol: 4-byte ASCII-hex length prefix +
-/// command. Server replies `OKAY` then exits the process.
+/// Stop a running adb server by sending raw `host:kill` (4-byte ASCII-hex
+/// length + command) to `127.0.0.1:5037`, with no `adb.exe` needed.
 pub fn kill_adb_server() -> Result<()> {
     let mut stream = TcpStream::connect_timeout(&ADB_SERVER_ADDR.into(), Duration::from_secs(2))
         .map_err(|e| AdbError::Client(format!("adb server not reachable: {e}")))?;
@@ -43,10 +40,8 @@ pub fn kill_adb_server() -> Result<()> {
         .write_all(header.as_bytes())
         .and_then(|_| stream.write_all(payload))
         .map_err(|e| AdbError::Client(format!("write host:kill: {e}")))?;
-    // `host:kill` is special: the server may reply `OKAY` and then close
-    // the socket, or close immediately without replying because it's
-    // exiting. Treat an EOF / connection-reset before 4 bytes as success
-    // (server died = kill worked); only `FAIL` is a real rejection.
+    // The exiting server may close without replying, so EOF / reset counts
+    // as success; only `FAIL` is a rejection.
     let mut reply = [0u8; 4];
     match stream.read_exact(&mut reply) {
         Ok(()) => match &reply {
@@ -90,6 +85,23 @@ pub enum AdbError {
     CommandFailed(String),
     #[error("Timeout waiting for device")]
     Timeout,
+    /// More than one Android/EDL USB device is attached, so no single target
+    /// can be chosen. Never a connect or authorization failure.
+    #[error("Multiple Android/EDL USB devices found. Disconnect other devices and try again.")]
+    MultipleDevices,
+    /// Two attached ADB devices report the chosen device's serial number.
+    #[error(
+        "Two attached devices report the chosen device's serial number. Disconnect one and try again."
+    )]
+    AmbiguousTarget,
+    /// The device that answered is not the chosen one; it was dropped unused.
+    #[error("Wrong device: expected serial {expected}, found {found}")]
+    TargetMismatch { expected: String, found: String },
+    /// The chosen device could not be identified (no provable EDL successor, a
+    /// chosen device without a USB serial, a poisoned target lock). Never a
+    /// connect or authorization state.
+    #[error("Cannot identify the chosen device: {0}")]
+    Selection(String),
     /// Failed to read or write the LTBox-owned ADB RSA private key.
     #[error("Failed to prepare ADB key: {0}")]
     Key(String),
@@ -97,38 +109,379 @@ pub enum AdbError {
 
 type Result<T> = std::result::Result<T, AdbError>;
 
-/// Upper bound on `wait_for_device` before surfacing `Timeout`. 120 s is the
-/// v2 expectation for post-reboot re-detection: a device re-enumerating after
-/// `reboot bootloader` / `reboot edl` can take well over a minute on a cold
-/// boot, and a shorter bound turned a slow-but-working device into a spurious
-/// failure mid-flow.
+/// Errors about which device to talk to. They are never a connect or
+/// authorization state, so they are reported as errors instead of tokens.
+fn is_selection_error(err: &AdbError) -> bool {
+    matches!(
+        err,
+        AdbError::MultipleDevices
+            | AdbError::AmbiguousTarget
+            | AdbError::TargetMismatch { .. }
+            | AdbError::Selection(_)
+    )
+}
+
+/// Why one connect attempt failed, split by what the failure says about the device.
+#[derive(Debug)]
+enum ConnectFailure {
+    /// Any other failure, including a failed auth handshake on the identified device.
+    Error(AdbError),
+    /// The chosen device could not be identified before any auth attempt: the target
+    /// resolve or the rusb enumeration failed, the target is not among the rusb devices,
+    /// or its iSerial cannot be read. Says nothing about authorization.
+    Unidentified(String),
+}
+
+impl From<AdbError> for ConnectFailure {
+    fn from(err: AdbError) -> Self {
+        Self::Error(err)
+    }
+}
+
+impl ConnectFailure {
+    /// For callers that have no state token to report.
+    fn into_error(self) -> AdbError {
+        match self {
+            Self::Error(err) => err,
+            Self::Unidentified(reason) => AdbError::Selection(reason),
+        }
+    }
+}
+
+/// `targeted`: a session target is set. Enumeration failures are then a selection failure
+/// (the chosen device cannot be identified); untargeted they stay a client error.
+fn map_selection_error(err: crate::selection::UsbSelectionError, targeted: bool) -> AdbError {
+    use crate::selection::UsbSelectionError;
+    match err {
+        UsbSelectionError::MultipleDevices => AdbError::MultipleDevices,
+        UsbSelectionError::AmbiguousTarget => AdbError::AmbiguousTarget,
+        UsbSelectionError::TargetMismatch { expected, found } => {
+            AdbError::TargetMismatch { expected, found }
+        }
+        error @ UsbSelectionError::Enumeration(_) if !targeted => {
+            AdbError::Client(error.to_string())
+        }
+        other => AdbError::Selection(other.to_string()),
+    }
+}
+
+/// What `connect_device` must open.
+enum AdbPick {
+    /// No session target: today's autodetect of the single attached device.
+    Any,
+    /// The ADB device whose USB iSerial equals `serial`; `candidate` is what the target
+    /// resolve saw (vendor/product ids and location), used to narrow the rusb devices.
+    Serial {
+        serial: String,
+        candidate: UsbCandidate,
+    },
+}
+
+/// Decide what to open. `Ok(None)`: a target is set and it is not in ADB.
+fn pick_target() -> std::result::Result<Option<AdbPick>, ConnectFailure> {
+    use crate::selection::{
+        DeviceMode, UsbSelectionError, current_target, ensure_untargeted_single, resolve,
+    };
+    if current_target().is_none() {
+        // One read of the target under the guard's own lock: a target chosen in between is
+        // an error here, never a skipped guard.
+        ensure_untargeted_single().map_err(|e| map_selection_error(e, false))?;
+        return Ok(Some(AdbPick::Any));
+    }
+    let resolved = match resolve(DeviceMode::Adb) {
+        Ok(resolved) => resolved,
+        Err(UsbSelectionError::Enumeration(reason)) => {
+            return Err(ConnectFailure::Unidentified(format!(
+                "USB device enumeration failed: {reason}"
+            )));
+        }
+        Err(other) => return Err(map_selection_error(other, true).into()),
+    };
+    match resolved {
+        None => Ok(None),
+        Some(candidate) => match candidate.serial.clone() {
+            Some(serial) => Ok(Some(AdbPick::Serial { serial, candidate })),
+            None => Err(AdbError::Selection(
+                "the chosen ADB device reports no USB serial number".into(),
+            )
+            .into()),
+        },
+    }
+}
+
+/// The one device whose serial equals `serial`. Two or more is an error, never
+/// the first; devices with no readable serial never match, nor does an empty
+/// `serial`.
+fn pick_adb_device<T>(
+    devices: impl IntoIterator<Item = (T, Option<String>)>,
+    serial: &str,
+) -> Result<Option<T>> {
+    let wanted = serial.trim();
+    if wanted.is_empty() {
+        return Ok(None);
+    }
+    let mut found = None;
+    for (device, device_serial) in devices {
+        if device_serial.as_deref().map(str::trim) == Some(wanted) {
+            if found.is_some() {
+                return Err(AdbError::AmbiguousTarget);
+            }
+            found = Some(device);
+        }
+    }
+    Ok(found)
+}
+
+/// Which rusb devices may be opened to read an iSerial.
+#[derive(Debug, PartialEq, Eq)]
+struct RusbNarrowing {
+    /// Exactly one same-vid/pid device sits on the candidate's port chain: read its iSerial
+    /// first. A match ends the search; a mismatch falls back to `same_ids`, because rusb
+    /// and nusb may number ports differently. Never a pick by port alone.
+    by_port: Option<usize>,
+    /// Every same-vid/pid device (it includes `by_port`); the iSerial decides.
+    same_ids: Vec<usize>,
+}
+
+/// Narrow `(vendor_id, product_id, port_numbers)` entries to the ones worth opening for the
+/// resolved candidate. Pure. Only same-vid/pid entries are ever returned. A port chain
+/// equal to the candidate's gives `by_port` only when exactly one entry has it and it is
+/// not empty (an empty chain identifies nothing).
+fn narrow_rusb_devices(
+    devices: &[(u16, u16, Vec<u8>)],
+    vendor_id: u16,
+    product_id: u16,
+    port_chain: &[u8],
+) -> RusbNarrowing {
+    let same_ids: Vec<usize> = devices
+        .iter()
+        .enumerate()
+        .filter(|(_, (vid, pid, _))| *vid == vendor_id && *pid == product_id)
+        .map(|(index, _)| index)
+        .collect();
+    let mut by_port = None;
+    if !port_chain.is_empty() {
+        let mut on_port = same_ids
+            .iter()
+            .copied()
+            .filter(|&index| devices[index].2 == port_chain);
+        if let (Some(only), None) = (on_port.next(), on_port.next()) {
+            by_port = Some(only);
+        }
+    }
+    RusbNarrowing { by_port, same_ids }
+}
+
+fn has_adb_interface(
+    device: &rusb::Device<rusb::Context>,
+    descriptor: &rusb::DeviceDescriptor,
+) -> bool {
+    (0..descriptor.num_configurations()).any(|n| {
+        device.config_descriptor(n).is_ok_and(|config| {
+            config.interfaces().any(|interface| {
+                interface.descriptors().any(|alt| {
+                    alt.class_code() == 0xff
+                        && alt.sub_class_code() == 0x42
+                        && alt.protocol_code() == 0x01
+                })
+            })
+        })
+    })
+}
+
+/// The ADB-interface device (class ff, subclass 42, protocol 01) whose USB iSerial equals
+/// `serial`, among the rusb devices that can be the resolved `candidate`. Only handles of
+/// the narrowed devices are opened (to read the string); no interface is claimed. Not
+/// finding it is `Unidentified`.
+fn find_adb_device(
+    serial: &str,
+    candidate: &UsbCandidate,
+) -> std::result::Result<rusb::Device<rusb::Context>, ConnectFailure> {
+    let unidentified = |what: &str, e: rusb::Error| {
+        ConnectFailure::Unidentified(format!("libusb {what} failed: {e}"))
+    };
+    let context = rusb::Context::new().map_err(|e| unidentified("context", e))?;
+    let list = context
+        .devices()
+        .map_err(|e| unidentified("device list", e))?;
+    let mut adb = Vec::new();
+    for device in list.iter() {
+        let Ok(descriptor) = device.device_descriptor() else {
+            continue;
+        };
+        if !has_adb_interface(&device, &descriptor) {
+            continue;
+        }
+        let ports = device.port_numbers().unwrap_or_default();
+        adb.push((device, descriptor, ports));
+    }
+    let ids: Vec<(u16, u16, Vec<u8>)> = adb
+        .iter()
+        .map(|(_, descriptor, ports)| {
+            (
+                descriptor.vendor_id(),
+                descriptor.product_id(),
+                ports.clone(),
+            )
+        })
+        .collect();
+    let narrowing = narrow_rusb_devices(
+        &ids,
+        candidate.vendor_id,
+        candidate.product_id,
+        &candidate.location.port_chain,
+    );
+    let read_serial = |index: usize| -> Option<String> {
+        let (device, descriptor, _) = &adb[index];
+        device
+            .open()
+            .ok()
+            .and_then(|handle| handle.read_serial_number_string_ascii(descriptor).ok())
+            .map(|s| s.trim().to_string())
+            .filter(|s| !s.is_empty())
+    };
+    // The device on the candidate's port chain, when its iSerial agrees, is the one.
+    let mut known: Option<(usize, Option<String>)> = None;
+    if let Some(index) = narrowing.by_port {
+        let device_serial = read_serial(index);
+        if !serial.trim().is_empty() && device_serial.as_deref() == Some(serial.trim()) {
+            return Ok(adb.swap_remove(index).0);
+        }
+        known = Some((index, device_serial));
+    }
+    // No port match, or its iSerial differs (rusb and nusb may number ports differently):
+    // every same-vid/pid device, with the iSerial still required to match.
+    tracing::debug!(
+        port_chain = ?candidate.location.port_chain,
+        same_ids = narrowing.same_ids.len(),
+        port_match_rejected = known.is_some(),
+        "ADB port did not identify the device; reading iSerial of same-vid/pid devices only"
+    );
+    let with_serial: Vec<(usize, Option<String>)> = narrowing
+        .same_ids
+        .iter()
+        .map(|&index| match &known {
+            Some((known_index, device_serial)) if *known_index == index => {
+                (index, device_serial.clone())
+            }
+            _ => (index, read_serial(index)),
+        })
+        .collect();
+    match pick_adb_device(with_serial, serial).map_err(ConnectFailure::Error)? {
+        Some(index) => Ok(adb.swap_remove(index).0),
+        None => Err(ConnectFailure::Unidentified(format!(
+            "no ADB device with USB serial {serial} could be identified among the libusb devices"
+        ))),
+    }
+}
+
+/// Open the ADB device with USB iSerial `serial`. Identification failures are
+/// `Unidentified` (the caller retries); two matches are `AmbiguousTarget`; only the auth
+/// handshake on the identified device is a plain `Client` error.
+fn open_adb_by_serial(
+    serial: &str,
+    candidate: &UsbCandidate,
+    key_path: &Path,
+) -> std::result::Result<ADBUSBDevice, ConnectFailure> {
+    let device = find_adb_device(serial, candidate)?;
+    ADBUSBDevice::new_from_transport(
+        USBTransport::new_from_device(device),
+        Some(key_path.to_path_buf()),
+    )
+    .map_err(|e| {
+        if is_usb_device_unavailable(&e) {
+            ConnectFailure::Unidentified(format!("the chosen ADB device could not be opened: {e}"))
+        } else {
+            AdbError::Client(e.to_string()).into()
+        }
+    })
+}
+
+/// Whether a failed transport open says the device vanished or cannot be accessed (libusb
+/// NotFound, NoDevice, Access), as opposed to a failed handshake. Only these are
+/// `Unidentified`: with a target set the device is still being identified, so the caller
+/// retries. Timeout and every auth-related error are not: a pending auth prompt can surface
+/// as a USB Timeout.
+fn is_usb_device_unavailable(err: &adb_client::RustADBError) -> bool {
+    matches!(
+        err,
+        adb_client::RustADBError::UsbError(
+            rusb::Error::NotFound | rusb::Error::NoDevice | rusb::Error::Access
+        )
+    )
+}
+
+/// The last unidentified reason that was logged at warn, so a poll that fails the same way
+/// every second logs it once.
+static LAST_UNIDENTIFIED_WARNING: std::sync::Mutex<Option<String>> = std::sync::Mutex::new(None);
+
+/// Log `reason` at warn unless it is the one logged last; `None` re-arms the warning.
+fn warn_unidentified_once(reason: Option<&str>) {
+    let mut last = LAST_UNIDENTIFIED_WARNING
+        .lock()
+        .unwrap_or_else(std::sync::PoisonError::into_inner);
+    match reason {
+        Some(reason) if last.as_deref() != Some(reason) => {
+            tracing::warn!(%reason, "chosen ADB device not identifiable yet");
+            *last = Some(reason.to_owned());
+        }
+        Some(_) => {}
+        None => *last = None,
+    }
+}
+
+/// State token for a device that could not be identified. An adb server holding the
+/// interface explains the unreadable iSerial; otherwise it is a selection error, never
+/// "unauthorized", because no auth was attempted.
+fn unidentified_state(reason: String, adb_server_running: bool) -> Result<Option<&'static str>> {
+    if adb_server_running {
+        Ok(Some("adb_server_blocking"))
+    } else {
+        Err(AdbError::Selection(reason))
+    }
+}
+
+/// Map a failed `connect_device` to the state token `check_device_state`
+/// reports. The selection errors are their own errors, never a token: a token
+/// would send the UI to "unauthorized" or "kill adb server".
+fn connect_failure_state(err: &AdbError, adb_server_running: bool) -> Result<Option<&'static str>> {
+    match err {
+        AdbError::MultipleDevices => Err(AdbError::MultipleDevices),
+        AdbError::AmbiguousTarget => Err(AdbError::AmbiguousTarget),
+        AdbError::TargetMismatch { expected, found } => Err(AdbError::TargetMismatch {
+            expected: expected.clone(),
+            found: found.clone(),
+        }),
+        AdbError::Selection(reason) => Err(AdbError::Selection(reason.clone())),
+        // An external adb server holds the interface; a distinct state lets
+        // the UI offer "kill server" instead.
+        _ if adb_server_running => Ok(Some("adb_server_blocking")),
+        _ => Ok(Some("unauthorized")),
+    }
+}
+
+/// Upper bound on `wait_for_device`. Re-enumeration after a reboot can take
+/// well over a minute on a cold boot; a shorter bound fails working devices.
 const WAIT_TIMEOUT: std::time::Duration = std::time::Duration::from_secs(120);
 
-/// libusb interface-claim retry budget. Two short-lived `AdbManager`
-/// instances racing for the same Android USB endpoint (e.g. the
-/// Dashboard's 3 s polling tick still draining one or two
-/// `getprop` shells when the user clicks Reboot) hit
-/// `LIBUSB_ERROR_BUSY` on the second claim because the first
-/// holder's drop hasn't propagated through the kernel-side USB
-/// release yet. The retry window has to comfortably exceed the
-/// longest Dashboard polling cycle — empirically a few `getprop`
-/// shells + model / slot / boardid reads finish under 1 s, so 10
-/// attempts × 150 ms = 1.5 s gives a margin.
+/// libusb interface-claim retries. Two `AdbManager`s racing for the endpoint
+/// (a Dashboard poll still running when the user clicks Reboot) get
+/// `LIBUSB_ERROR_BUSY` until the first release propagates. 10 × 150 ms
+/// outlasts a polling cycle (under 1 s in practice).
 const CONNECT_RETRY_ATTEMPTS: u32 = 10;
 const CONNECT_RETRY_BACKOFF: std::time::Duration = std::time::Duration::from_millis(150);
 
 pub struct AdbManager {
     serial: Option<String>,
-    /// Cached USB device handle — lazy, populated on first successful
-    /// `connect_device`. Reused so the RSA auth handshake only fires
-    /// once per `AdbManager` lifetime. Dropped on any I/O error so a
-    /// replug always recovers.
+    /// Cached USB handle, so the RSA auth handshake runs once. Dropped on any
+    /// I/O error so a replug recovers.
     device: Option<ADBUSBDevice>,
-    /// Cached `getprop ro.bootmode` from the first successful connect.
-    /// `Some("recovery")` promotes the reported state from "device" to
-    /// "recovery" so `poll_active_slot` and the Dashboard chip see the
-    /// distinction. Cleared whenever `device` is dropped.
+    /// State derived from `getprop ro.bootmode` on the first state probe
+    /// (`"device"`, `"recovery"` or `"sideload"`). Cleared with `device`.
     cached_bootmode: Option<&'static str>,
+    /// The target serial `device` was opened for (`None`: opened by autodetect
+    /// with no session target). A change of target drops the cached handle.
+    opened_for: Option<String>,
 }
 
 impl AdbManager {
@@ -137,15 +490,12 @@ impl AdbManager {
             serial: None,
             device: None,
             cached_bootmode: None,
+            opened_for: None,
         }
     }
 
-    /// Convenience for the `let mut adb = AdbManager::new(); if
-    /// adb.check_device().unwrap_or(false) { ... }` pattern repeated
-    /// across the GUI, root pipeline, and rescue flows. Returns
-    /// `Some(adb)` when a fully-authorized device is reachable, `None`
-    /// otherwise (including when the underlying probe errored — every
-    /// existing caller swallowed the error via `unwrap_or(false)`).
+    /// `Some(adb)` when a fully-authorized device is reachable; `None`
+    /// otherwise, including when the probe errored.
     pub fn new_if_connected() -> Option<Self> {
         let mut adb = Self::new();
         if adb.check_device().unwrap_or(false) {
@@ -162,101 +512,161 @@ impl AdbManager {
         self.serial.as_deref()
     }
 
-    /// Resolve LTBox's owned ADB private key, generating + persisting
-    /// a fresh PKCS8 PEM if the file is missing or corrupt. 2048-bit
-    /// modulus is what modern adbd's public key validation requires.
+    /// Resolve LTBox's ADB private key, generating a fresh 2048-bit PKCS8 PEM
+    /// (what adbd requires) if the file is missing or corrupt.
     fn ensure_key_path() -> Result<PathBuf> {
         ensure_key_at_path(ltbox_core::app_paths::adb_key_path())
     }
 
-    /// Open (or reuse) the cached `ADBUSBDevice`. On a fresh open,
-    /// also populates `self.serial` from `getprop ro.serialno` so
-    /// device-info popups + log lines show the user-visible Android
-    /// serial (`HA...` on Lenovo / Samsung, hex-string on Pixel) the
-    /// way the legacy server path did. USB descriptor VID:PID is too
-    /// coarse to identify a specific device when multiple of the same
-    /// model are around.
+    /// Open (or reuse) the cached `ADBUSBDevice`. A fresh open sets
+    /// `self.serial` to the target serial when opened by serial, else from
+    /// `getprop ro.serialno`, since VID:PID cannot tell two units of the same
+    /// model apart.
     fn connect_device(&mut self) -> Result<&mut ADBUSBDevice> {
-        crate::selection::ensure_single_usb_target()
-            .map_err(|e| AdbError::Client(e.to_string()))?;
+        if !self.try_connect().map_err(ConnectFailure::into_error)? {
+            return Err(AdbError::Client(
+                "the chosen device is not attached in ADB mode".into(),
+            ));
+        }
+        Ok(self.device.as_mut().expect("device just connected"))
+    }
+
+    /// `Ok(true)`: `self.device` holds the device to use. `Ok(false)`: a
+    /// session target is set and it is not in ADB (the cache is dropped, and
+    /// other ADB devices are never opened).
+    fn try_connect(&mut self) -> std::result::Result<bool, ConnectFailure> {
+        let Some(pick) = pick_target()? else {
+            self.drop_device();
+            return Ok(false);
+        };
+        let wanted = match &pick {
+            AdbPick::Any => None,
+            AdbPick::Serial { serial, .. } => Some(serial.clone()),
+        };
+        if self.device.is_some() && self.opened_for != wanted {
+            self.drop_device();
+        }
         if self.device.is_none() {
             let key_path = Self::ensure_key_path()?;
-            // Retry the libusb claim a few times — see
-            // `CONNECT_RETRY_ATTEMPTS` for the race rationale. A fresh
-            // `autodetect_with_custom_private_key` per attempt also
-            // re-runs Android-descriptor filtering so a replug between
-            // attempts is picked up automatically.
+            // See `CONNECT_RETRY_ATTEMPTS`. Re-enumerating per attempt also
+            // picks up a replug between attempts.
             let mut last_err: Option<String> = None;
+            let mut last_unidentified = false;
             for attempt in 0..CONNECT_RETRY_ATTEMPTS {
-                match ADBUSBDevice::autodetect_with_custom_private_key(key_path.clone()) {
-                    Ok(mut dev) => {
-                        // Stamp the user-facing serial inline on the
-                        // freshly opened handle. Calling out to
-                        // `shell_inner` would route through
-                        // `drop_device` on any shell-side failure
-                        // (recovery adbd that auth-handshakes but
-                        // doesn't respond to shell), which would
-                        // invalidate the device we just opened before
-                        // we'd had a chance to hand it back. Pulling
-                        // the shell directly here keeps the
-                        // `self.device = Some(dev)` move atomic with
-                        // the `return Ok(...)`.
+                let opened = match &pick {
+                    AdbPick::Any => {
+                        ADBUSBDevice::autodetect_with_custom_private_key(key_path.clone())
+                            .map_err(|e| ConnectFailure::Error(AdbError::Client(e.to_string())))
+                    }
+                    AdbPick::Serial { serial, candidate } => {
+                        open_adb_by_serial(serial, candidate, &key_path)
+                    }
+                };
+                match opened {
+                    Ok(dev) => {
+                        // Not `shell_inner`: its failure path drops the
+                        // device, and a recovery adbd that authenticates but
+                        // refuses shell would lose the handle just opened.
                         let mut stdout = Vec::new();
                         let _ = dev.shell_command(
-                            &"getprop ro.serialno",
+                            "getprop ro.serialno",
                             Some(&mut stdout as &mut dyn std::io::Write),
                             None,
                         );
                         let serial = String::from_utf8_lossy(&stdout).trim().to_string();
-                        if !serial.is_empty() {
+                        if let Some(expected) = wanted.as_deref()
+                            && !serial.is_empty()
+                            && serial != expected
+                        {
+                            // Not the chosen device: release it unused.
+                            drop(dev);
+                            return Err(AdbError::TargetMismatch {
+                                expected: expected.to_string(),
+                                found: serial,
+                            }
+                            .into());
+                        }
+                        // Opened by serial: the device is the target, so the stored
+                        // serial is the target's even when ro.serialno was unreadable.
+                        if let Some(expected) = wanted.as_deref() {
+                            self.serial = Some(expected.to_string());
+                        } else if !serial.is_empty() {
                             self.serial = Some(serial);
                         }
                         self.cached_bootmode = None;
+                        self.opened_for = wanted;
                         self.device = Some(dev);
-                        return Ok(self.device.as_mut().expect("device just set"));
+                        return Ok(true);
                     }
-                    Err(e) => {
-                        last_err = Some(e.to_string());
+                    Err(ConnectFailure::Unidentified(msg)) => {
+                        last_err = Some(msg);
+                        last_unidentified = true;
                         if attempt + 1 < CONNECT_RETRY_ATTEMPTS {
                             std::thread::sleep(CONNECT_RETRY_BACKOFF);
                         }
                     }
+                    Err(ConnectFailure::Error(AdbError::Client(msg))) => {
+                        last_err = Some(msg);
+                        last_unidentified = false;
+                        if attempt + 1 < CONNECT_RETRY_ATTEMPTS {
+                            std::thread::sleep(CONNECT_RETRY_BACKOFF);
+                        }
+                    }
+                    Err(other) => return Err(other),
                 }
             }
-            return Err(AdbError::Client(
-                last_err.unwrap_or_else(|| "ADB USB open failed".into()),
-            ));
+            let reason = last_err.unwrap_or_else(|| "ADB USB open failed".into());
+            return Err(if last_unidentified {
+                ConnectFailure::Unidentified(reason)
+            } else {
+                AdbError::Client(reason).into()
+            });
         }
-        Ok(self.device.as_mut().expect("device cached"))
+        Ok(true)
     }
 
-    /// Drop the cached USB device handle. Called after any I/O error
-    /// so the next probe re-runs the auth handshake against a freshly
-    /// enumerated device (handles replug and adbd restart).
+    /// Drop the cached handle so the next probe re-authenticates against a
+    /// freshly enumerated device (replug, adbd restart).
     fn drop_device(&mut self) {
         self.device = None;
         self.cached_bootmode = None;
+        self.opened_for = None;
     }
 
     /// Probe for a *fully-authorized* ADB device; updates stored serial.
     ///
-    /// Returns `true` only when libusb sees at least one Android device
-    /// AND the auth handshake succeeds. Both shell-able states (the
-    /// regular "device" boot mode and "recovery") map to `true`
-    /// because every LTBox caller treats them identically.
+    /// `true` only when an Android USB device is visible and the auth
+    /// handshake succeeds; the boot mode is not checked.
     pub fn check_device(&mut self) -> Result<bool> {
-        // Cheap presence probe before paying for an auth attempt — if
-        // libusb sees nothing, no point handshaking.
-        let infos =
-            find_all_connected_adb_devices().map_err(|e| AdbError::Client(e.to_string()))?;
-        if infos.is_empty() {
-            self.drop_device();
-            return Ok(false);
-        }
-        match self.connect_device() {
-            Ok(_) => Ok(true),
-            Err(_) => {
+        // Cheap presence probe before an auth attempt. With a session target
+        // `try_connect` decides presence itself: other ADB devices are ignored.
+        if crate::selection::current_target().is_none() {
+            let infos =
+                find_all_connected_adb_devices().map_err(|e| AdbError::Client(e.to_string()))?;
+            if infos.is_empty() {
                 self.drop_device();
+                return Ok(false);
+            }
+        }
+        match self.try_connect() {
+            Ok(present) => {
+                if present {
+                    warn_unidentified_once(None);
+                }
+                Ok(present)
+            }
+            Err(ConnectFailure::Unidentified(reason)) => {
+                self.drop_device();
+                // Not ready, so `false`: `wait_for_device_or` keeps polling through a
+                // re-enumeration and ends in `Timeout`. No other device is opened.
+                warn_unidentified_once(Some(&reason));
+                Ok(false)
+            }
+            Err(ConnectFailure::Error(err)) => {
+                self.drop_device();
+                if is_selection_error(&err) {
+                    return Err(err);
+                }
                 Ok(false)
             }
         }
@@ -275,54 +685,50 @@ impl AdbManager {
     /// | Device visible + auth ok + the expected `CLSE` shell refusal | `Ok(Some("sideload"))` |
     /// | Device visible + auth fails AND a process holds `127.0.0.1:5037` | `Ok(Some("adb_server_blocking"))` |
     /// | Device visible + auth fails AND no adb server present | `Ok(Some("unauthorized"))` |
+    /// | Session target set, device cannot be identified before auth (resolve/libusb failure, not among the libusb devices, iSerial unreadable) AND a process holds `127.0.0.1:5037` | `Ok(Some("adb_server_blocking"))` |
+    /// | Same, no adb server present | `Err(AdbError::Selection)` |
+    /// | More than one Android/EDL USB device attached, no session target | `Err(AdbError::MultipleDevices)` |
+    /// | Session target set, not attached in ADB (other ADB devices ignored) | `Ok(None)` |
+    /// | Two ADB devices carry the target serial | `Err(AdbError::AmbiguousTarget)` |
+    /// | Opened device's `ro.serialno` differs from the target | `Err(AdbError::TargetMismatch)` |
     ///
-    /// The `sideload` row is what separates "connected but useless" from
-    /// "not authorized". `adb_client` gives no access to the connect
-    /// banner that names the state outright, so the state is inferred from
-    /// the exact `CLSE` response used when minadbd refuses a shell. Rescue
-    /// mode uses the same response and may therefore be reported as
-    /// sideload; the discarded connect banner is the only way to tell them
-    /// apart. Other shell errors are returned so transport failures cannot
-    /// masquerade as a connected sideload device.
+    /// `adb_client` discards the connect banner, so sideload is inferred from
+    /// minadbd's exact `CLSE` shell refusal; rescue mode answers the same way
+    /// and may be reported as sideload. Other shell errors are returned, so a
+    /// transport failure cannot pass as sideload.
     pub fn check_device_state(&mut self) -> Result<Option<&'static str>> {
-        let infos =
-            find_all_connected_adb_devices().map_err(|e| AdbError::Client(e.to_string()))?;
-        if infos.is_empty() {
-            self.drop_device();
-            return Ok(None);
+        if crate::selection::current_target().is_none() {
+            let infos =
+                find_all_connected_adb_devices().map_err(|e| AdbError::Client(e.to_string()))?;
+            if infos.is_empty() {
+                self.drop_device();
+                return Ok(None);
+            }
         }
-        match self.connect_device() {
-            Ok(_) => {
-                // First successful connect probes bootmode once; cache
-                // hit for subsequent state polls so the Dashboard's 3 s
-                // heartbeat doesn't re-shell every tick.
+        match self.try_connect() {
+            Ok(false) => Ok(None),
+            Ok(true) => {
+                // Probe bootmode once per connection, not every poll.
                 if self.cached_bootmode.is_none() {
                     self.cached_bootmode = Some(match self.shell_inner("getprop ro.bootmode") {
                         Ok(mode) if mode.trim() == "recovery" => "recovery",
                         Ok(_) => "device",
-                        // The dependency discards the connect banner, so
-                        // use only its exact unsupported-shell response as
-                        // the minadbd-style sideload inference. Rescue uses
-                        // the same response and is therefore an unavoidable
-                        // false-positive until the banner is exposed.
+                        // Rescue mode is a known false positive (see doc).
                         Err(err) if is_sideload_shell_refusal(&err) => "sideload",
                         Err(err) => return Err(err),
                     });
                 }
                 Ok(self.cached_bootmode)
             }
-            Err(_) => {
-                // A live external adb server on 127.0.0.1:5037 holds the
-                // Android USB interface exclusively → our libusb claim
-                // returns `LIBUSB_ERROR_BUSY`. Surface that as a
-                // distinct state so the dashboard can offer "kill
-                // server" instead of misleading the user into tapping
-                // "Allow USB debugging" again.
-                if adb_server_running() {
-                    Ok(Some("adb_server_blocking"))
-                } else {
-                    Ok(Some("unauthorized"))
-                }
+            Err(ConnectFailure::Unidentified(reason)) => {
+                self.drop_device();
+                unidentified_state(reason, adb_server_running())
+            }
+            Err(ConnectFailure::Error(err)) => {
+                self.drop_device();
+                // Skip the TCP probe when the answer is already an error.
+                let server_running = !is_selection_error(&err) && adb_server_running();
+                connect_failure_state(&err, server_running)
             }
         }
     }
@@ -334,13 +740,10 @@ impl AdbManager {
         self.wait_for_device_or(|| false).map(|_| ())
     }
 
-    /// Like [`wait_for_device`](Self::wait_for_device), but abandon the wait
-    /// early (returning `Ok(false)`) the moment `bail` returns true. Used to
-    /// drop the post-fastboot ADB wait as soon as the device jumps straight to
-    /// the EDL/9008 port, instead of blocking for the full timeout when ADB will
-    /// never come up. `Ok(true)` = ADB device ready; `Err(Timeout)` = neither
-    /// appeared in time. `bail` is checked before each device probe so EDL
-    /// detection takes priority over a transient ADB probe error.
+    /// Like [`wait_for_device`](Self::wait_for_device), but returns `Ok(false)`
+    /// as soon as `bail` is true (e.g. the device went straight to EDL).
+    /// `Ok(true)` = ADB ready; `Err(Timeout)` = neither in time. `bail` runs
+    /// before each probe so it wins over a transient probe error.
     pub fn wait_for_device_or<F: FnMut() -> bool>(&mut self, mut bail: F) -> Result<bool> {
         let deadline = std::time::Instant::now() + WAIT_TIMEOUT;
         loop {
@@ -367,18 +770,14 @@ impl AdbManager {
         let mut stdout = Vec::new();
         let mut stderr = Vec::new();
         let res = dev.shell_command(
-            &cmd,
+            cmd,
             Some(&mut stdout as &mut dyn std::io::Write),
             Some(&mut stderr as &mut dyn std::io::Write),
         );
         match res {
             Ok(_) => Ok(String::from_utf8_lossy(&stdout).trim().to_string()),
             Err(e) => {
-                // Drop the cached handle so the next probe re-runs the
-                // auth handshake against the (possibly replugged)
-                // device. Otherwise a single broken-pipe leaves every
-                // subsequent shell call returning the same stale
-                // error.
+                // Otherwise one broken pipe makes every later call fail.
                 self.drop_device();
                 Err(AdbError::CommandFailed(e.to_string()))
             }
@@ -392,13 +791,8 @@ impl AdbManager {
         }
     }
 
-    /// Active slot suffix — only `"_a"` or `"_b"`, else `None`.
-    ///
-    /// v2 parity: `device/adb.py::get_slot_suffix` whitelisted `["_a", "_b"]`
-    /// and returned `None` otherwise. Some bootloaders return an empty or
-    /// garbage prop on non-A/B devices; feeding that into downstream
-    /// `vendor_boot{suffix}` partition names produces lookups for e.g.
-    /// `vendor_bootxyz` that fail with a misleading error.
+    /// Active slot suffix — only `"_a"` or `"_b"`, else `None`. A garbage prop
+    /// would otherwise build bogus partition names like `vendor_bootxyz`.
     pub fn get_slot_suffix(&mut self) -> Result<Option<String>> {
         match self.shell_inner("getprop ro.boot.slot_suffix") {
             Ok(s) if s == "_a" || s == "_b" => Ok(Some(s)),
@@ -406,19 +800,13 @@ impl AdbManager {
         }
     }
 
-    /// The kernel release token from `/proc/version`, whole — version *and*
-    /// the `-androidNN-...` GKI branch that follows it. Callers normalize it
-    /// down to `major.minor` themselves; the branch is what tells an LKM
-    /// consumer which GKI the module has to match, and 5.10 ships under two
-    /// different ones.
+    /// The whole kernel release token from `/proc/version`, including the
+    /// `-androidNN-...` GKI branch: LKM consumers need it (5.10 ships under two
+    /// branches). Callers normalize to `major.minor` themselves.
     pub fn get_kernel_version(&mut self) -> Result<Option<String>> {
         const PREFIX: &str = "Linux version ";
         match self.shell_inner("cat /proc/version") {
             Ok(v) => {
-                // A hardcoded `start + 14` offset would drift silently if
-                // `PREFIX`'s length ever changed; `find` + `strip_prefix`
-                // on the trimmed tail keeps the offset in sync with the
-                // literal automatically.
                 let Some(start) = v.find(PREFIX) else {
                     return Ok(None);
                 };
@@ -444,10 +832,8 @@ impl AdbManager {
             "fastboot" => RebootType::Fastboot,
             _ => RebootType::System,
         };
-        // RebootType has no EDL variant; fall back to shell. adbd dies
-        // immediately after issuing the reboot, so the shell call
-        // itself may surface as a USB pipe error — treat that as
-        // success since the reboot did fire.
+        // RebootType has no EDL variant, so use the shell. adbd dies as the
+        // reboot fires, so a pipe error here means success.
         if target == "edl" {
             let res = self.shell_inner("reboot edl");
             self.drop_device();
@@ -462,12 +848,8 @@ impl AdbManager {
             .reboot(reboot_type)
             .map_err(|e| AdbError::CommandFailed(e.to_string()));
         self.drop_device();
-        // adbd tears down the USB connection as the reboot fires, so
-        // the in-flight ADB transaction often returns a pipe / EOF
-        // error even though the command was already acknowledged.
-        // The user-visible effect of a "successful" reboot and a
-        // "failed-but-actually-rebooted" reboot is identical (device
-        // re-enumerates), so suppress the spurious error path.
+        // adbd tears down USB as the reboot fires, so a pipe / EOF error
+        // after the command is spurious.
         match res {
             Ok(()) => Ok(()),
             Err(AdbError::CommandFailed(msg)) if is_adbd_dropped_after_reboot(&msg) => Ok(()),
@@ -489,10 +871,7 @@ impl AdbManager {
                 .map_err(|e| AdbError::CommandFailed(e.to_string()))
         };
         if let Err(e) = push_res {
-            // A push failure usually leaves the cached USB handle in a
-            // partially-drained state — drop it so the next operation
-            // re-runs the libusb claim instead of inheriting the half-
-            // broken transport.
+            // A failed push leaves the handle half-drained; reclaim next time.
             self.drop_device();
             return Err(e);
         }
@@ -509,15 +888,13 @@ impl AdbManager {
         }
     }
 
-    /// Copy a local file to an arbitrary on-device path (e.g.
-    /// `/sdcard/manager.apk`). Unlike [`install`], this only transfers the
-    /// file — no `pm install` — so a caller whose auto-install failed can
-    /// drop the APK somewhere the user can reach and install it by hand.
+    /// Copy a local file to an on-device path (e.g. `/sdcard/manager.apk`)
+    /// without `pm install`, so a user can install it by hand.
     pub fn push_file(&mut self, local: &Path, remote: &str) -> Result<()> {
         let mut file = std::fs::File::open(local)
             .map_err(|e| AdbError::CommandFailed(format!("open {}: {e}", local.display())))?;
         let dev = self.connect_device()?;
-        if let Err(e) = dev.push(&mut file, &remote) {
+        if let Err(e) = dev.push(&mut file, remote) {
             // Mirror `install`: a failed push can leave the USB handle
             // half-drained, so drop it for a clean re-claim next call.
             self.drop_device();
@@ -540,9 +917,8 @@ fn ensure_key_at_path(path: PathBuf) -> Result<PathBuf> {
                 return Ok(path);
             }
             Err(err) => {
-                // Corrupt / unreadable material would otherwise surface as a
-                // mysterious USB-auth failure. Recover by regenerating when
-                // the current PKCS8 decode path rejects the bytes.
+                // Corrupt material would surface as an opaque USB-auth
+                // failure, so regenerate.
                 tracing::warn!(
                     path = %path.display(),
                     error = %err,
@@ -559,7 +935,7 @@ fn ensure_key_at_path(path: PathBuf) -> Result<PathBuf> {
     std::fs::create_dir_all(parent)
         .map_err(|e| AdbError::Key(format!("create_dir_all {}: {e}", parent.display())))?;
 
-    let private_key = rsa::RsaPrivateKey::new(&mut rsa::rand_core::OsRng, 2048)
+    let private_key = rsa::PrivateKey::new(&mut getrandom::SysRng, 2048)
         .map_err(|e| AdbError::Key(format!("RSA keygen: {e}")))?;
     let pem = private_key
         .to_pkcs8_pem(LineEnding::LF)
@@ -571,7 +947,7 @@ fn ensure_key_at_path(path: PathBuf) -> Result<PathBuf> {
 fn validate_key_file(path: &Path) -> Result<()> {
     let pem = std::fs::read_to_string(path)
         .map_err(|e| AdbError::Key(format!("read {}: {e}", path.display())))?;
-    rsa::RsaPrivateKey::from_pkcs8_pem(&pem)
+    rsa::PrivateKey::from_pkcs8_pem(&pem)
         .map_err(|e| AdbError::Key(format!("decode {}: {e}", path.display())))?;
     Ok(())
 }
@@ -646,8 +1022,9 @@ fn write_key_atomic(path: &Path, pem: &[u8]) -> Result<()> {
     Ok(())
 }
 
-const ADB_SHELL_REFUSED: &str =
-    "ADB request failed - Open session failed: got CLSE in response instead of OKAY";
+/// adb_client 4 wording when adbd closes the `shell:` stream it was asked to
+/// open; tied to the bootmode probe in `check_device_state`.
+const ADB_SHELL_REFUSED: &str = "ADB request failed - Open session failed: device closed the stream to shell:getprop ro.bootmode";
 
 /// Match only the `adb_client` response for an unsupported `shell:` service.
 /// Transport errors are also wrapped in `CommandFailed` by `shell_inner`, so
@@ -656,20 +1033,13 @@ fn is_sideload_shell_refusal(error: &AdbError) -> bool {
     matches!(error, AdbError::CommandFailed(message) if message == ADB_SHELL_REFUSED)
 }
 
-/// Heuristic: did the most recent ADB transaction fail because adbd
-/// disconnected mid-call (the typical signature of "reboot fired,
-/// transport dropped before ack made it back")? Matches the wording
-/// `adb_client` / `rusb` surface for `LIBUSB_ERROR_PIPE`,
-/// `LIBUSB_ERROR_IO`, broken-pipe / EOF / NoDevice cases. Kept
-/// narrow on purpose — generic strings like "not found" would also
-/// match unrelated shell errors (e.g. `command not found` echoed back
-/// to a getprop wrapper), which should not be silently swallowed as
-/// success.
+/// Heuristic: did adbd disconnect mid-call because the reboot fired? Matches
+/// `adb_client` / `rusb` wording for pipe, I/O, EOF and no-device errors.
+/// Kept narrow: "not found" would also swallow a shell `command not found`.
 fn is_adbd_dropped_after_reboot(msg: &str) -> bool {
     let lower = msg.to_ascii_lowercase();
-    // Keep the pipe match exact: bare "pipe" also hits unrelated wording
-    // (named-pipe helpers, "pipeline", etc.). Observed adbd teardown forms
-    // use "broken pipe" or the rusb/libusb "pipe error" phrasing.
+    // Bare "pipe" would also hit "pipeline" etc.; teardown says "broken pipe"
+    // or rusb's "pipe error".
     lower.contains("broken pipe")
         || lower.contains("pipe error")
         || lower.contains("no device")
@@ -677,11 +1047,8 @@ fn is_adbd_dropped_after_reboot(msg: &str) -> bool {
         || lower.contains("device disconnected")
         || lower.contains("unexpected eof")
         || lower.contains("end of file")
-        // `LIBUSB_ERROR_IO` rusb stringifies as "Input/Output Error" (or
-        // "I/O error" in some versions) — observed on Linux (rusb 3.0.8)
-        // when adbd tears down the USB endpoint slightly earlier than
-        // usual, so the reboot's in-flight transaction surfaces as IO
-        // instead of PIPE.
+        // rusb's `LIBUSB_ERROR_IO` ("Input/Output Error" or "I/O error"),
+        // seen on Linux (LTBox v3.0.8) when adbd tears down USB early.
         || lower.contains("input/output error")
         || lower.contains("i/o error")
 }
@@ -695,16 +1062,258 @@ impl Default for AdbManager {
 #[cfg(test)]
 mod tests {
     use super::{
-        AdbError, ensure_key_at_path, is_adbd_dropped_after_reboot, is_sideload_shell_refusal,
-        remove_corrupt_key, validate_key_file, write_key_atomic,
+        AdbError, RusbNarrowing, connect_failure_state, ensure_key_at_path,
+        is_adbd_dropped_after_reboot, is_sideload_shell_refusal, map_selection_error,
+        narrow_rusb_devices, pick_adb_device, remove_corrupt_key, unidentified_state,
+        validate_key_file, write_key_atomic,
     };
     use rsa::pkcs8::{EncodePrivateKey, LineEnding};
     use std::path::PathBuf;
 
     #[test]
+    fn unidentifiable_target_is_an_error_not_an_auth_state() {
+        use crate::selection::UsbSelectionError;
+        for error in [
+            UsbSelectionError::UnprovenSuccessor("two new EDL devices".into()),
+            UsbSelectionError::StatePoisoned,
+            UsbSelectionError::UnmappedEdlPort,
+        ] {
+            let mapped = map_selection_error(error, true);
+            assert!(matches!(mapped, AdbError::Selection(_)), "{mapped:?}");
+            assert!(matches!(
+                connect_failure_state(&mapped, true),
+                Err(AdbError::Selection(_))
+            ));
+        }
+        // With a target an enumeration failure means the chosen device cannot be
+        // identified; without one it stays a plain client error.
+        assert!(matches!(
+            map_selection_error(UsbSelectionError::Enumeration("busy".into()), true),
+            AdbError::Selection(_)
+        ));
+        assert!(matches!(
+            map_selection_error(UsbSelectionError::Enumeration("busy".into()), false),
+            AdbError::Client(_)
+        ));
+    }
+
+    #[test]
+    fn unidentified_device_is_blocking_or_an_error_never_unauthorized() {
+        assert!(matches!(
+            unidentified_state("no such device".into(), true),
+            Ok(Some("adb_server_blocking"))
+        ));
+        assert!(matches!(
+            unidentified_state("no such device".into(), false),
+            Err(AdbError::Selection(reason)) if reason == "no such device"
+        ));
+    }
+
+    fn rusb_devs(list: &[(u16, u16, &[u8])]) -> Vec<(u16, u16, Vec<u8>)> {
+        list.iter()
+            .map(|&(vid, pid, ports)| (vid, pid, ports.to_vec()))
+            .collect()
+    }
+
+    #[test]
+    fn narrowing_picks_the_one_same_ids_device_on_the_port_chain() {
+        let devices = rusb_devs(&[
+            (0x18d1, 0x4ee2, &[1, 2]),
+            (0x18d1, 0x4ee2, &[1, 3]),
+            (0x18d1, 0x4ee0, &[1, 3]),
+        ]);
+        assert_eq!(
+            narrow_rusb_devices(&devices, 0x18d1, 0x4ee2, &[1, 3]),
+            RusbNarrowing {
+                by_port: Some(1),
+                // The port match is read first; the rest is the fallback when its iSerial differs.
+                same_ids: vec![0, 1],
+            }
+        );
+    }
+
+    #[test]
+    fn narrowing_falls_back_to_same_ids_only_when_ports_differ() {
+        let devices = rusb_devs(&[
+            (0x18d1, 0x4ee2, &[1, 2]),
+            (0x18d1, 0x4ee2, &[1, 3]),
+            (0x2717, 0xff48, &[1, 4]),
+        ]);
+        // Port numbering parity failed: every same-vid/pid device, and nothing else.
+        assert_eq!(
+            narrow_rusb_devices(&devices, 0x18d1, 0x4ee2, &[7]),
+            RusbNarrowing {
+                by_port: None,
+                same_ids: vec![0, 1],
+            }
+        );
+        // A port chain held only by a device with other ids is never a pick.
+        assert_eq!(
+            narrow_rusb_devices(&devices, 0x18d1, 0x4ee2, &[1, 4]),
+            RusbNarrowing {
+                by_port: None,
+                same_ids: vec![0, 1],
+            }
+        );
+    }
+
+    #[test]
+    fn narrowing_never_picks_by_an_ambiguous_or_empty_port_chain() {
+        // Two same-id devices with the same ports (different buses): not exactly one.
+        let devices = rusb_devs(&[(1, 2, &[1, 3]), (1, 2, &[1, 3]), (1, 2, &[2])]);
+        assert_eq!(
+            narrow_rusb_devices(&devices, 1, 2, &[1, 3]),
+            RusbNarrowing {
+                by_port: None,
+                same_ids: vec![0, 1, 2],
+            }
+        );
+        // An empty chain identifies nothing, even when a root-level entry has none either.
+        let devices = rusb_devs(&[(1, 2, &[]), (1, 2, &[5])]);
+        assert_eq!(
+            narrow_rusb_devices(&devices, 1, 2, &[]),
+            RusbNarrowing {
+                by_port: None,
+                same_ids: vec![0, 1],
+            }
+        );
+    }
+
+    #[test]
+    fn narrowing_with_no_same_ids_device_opens_nothing() {
+        let devices = rusb_devs(&[(0x2717, 0xff48, &[1, 3])]);
+        assert_eq!(
+            narrow_rusb_devices(&devices, 0x18d1, 0x4ee2, &[1, 3]),
+            RusbNarrowing {
+                by_port: None,
+                same_ids: vec![],
+            }
+        );
+        assert_eq!(
+            narrow_rusb_devices(&[], 1, 2, &[1]),
+            RusbNarrowing {
+                by_port: None,
+                same_ids: vec![],
+            }
+        );
+    }
+
+    #[test]
+    fn only_vanished_or_inaccessible_usb_devices_are_unavailable() {
+        use super::is_usb_device_unavailable;
+        use adb_client::RustADBError;
+        for gone in [
+            rusb::Error::NotFound,
+            rusb::Error::NoDevice,
+            rusb::Error::Access,
+        ] {
+            assert!(is_usb_device_unavailable(&RustADBError::UsbError(gone)));
+        }
+        // A pending auth prompt can surface as a USB timeout; busy is the adb-server case.
+        for kept in [
+            rusb::Error::Timeout,
+            rusb::Error::Busy,
+            rusb::Error::Io,
+            rusb::Error::Pipe,
+        ] {
+            assert!(!is_usb_device_unavailable(&RustADBError::UsbError(kept)));
+        }
+        assert!(!is_usb_device_unavailable(&RustADBError::DeviceBusy));
+        assert!(!is_usb_device_unavailable(
+            &RustADBError::USBNoDescriptorFound
+        ));
+    }
+
+    #[test]
+    fn connect_failure_state_keeps_multiple_devices_an_error() {
+        assert!(matches!(
+            connect_failure_state(&AdbError::MultipleDevices, false),
+            Err(AdbError::MultipleDevices)
+        ));
+        assert!(matches!(
+            connect_failure_state(&AdbError::MultipleDevices, true),
+            Err(AdbError::MultipleDevices)
+        ));
+        let other = AdbError::Client("USB Error: Busy".into());
+        assert!(matches!(
+            connect_failure_state(&other, true),
+            Ok(Some("adb_server_blocking"))
+        ));
+        assert!(matches!(
+            connect_failure_state(&other, false),
+            Ok(Some("unauthorized"))
+        ));
+    }
+
+    #[test]
+    fn connect_failure_state_keeps_target_errors_an_error() {
+        assert!(matches!(
+            connect_failure_state(&AdbError::AmbiguousTarget, true),
+            Err(AdbError::AmbiguousTarget)
+        ));
+        let mismatch = AdbError::TargetMismatch {
+            expected: "A".into(),
+            found: "B".into(),
+        };
+        assert!(matches!(
+            connect_failure_state(&mismatch, false),
+            Err(AdbError::TargetMismatch { expected, found }) if expected == "A" && found == "B"
+        ));
+    }
+
+    fn devs(serials: &[Option<&str>]) -> Vec<(usize, Option<String>)> {
+        serials
+            .iter()
+            .enumerate()
+            .map(|(i, s)| (i, s.map(str::to_string)))
+            .collect()
+    }
+
+    #[test]
+    fn pick_adb_device_takes_the_single_exact_match() {
+        let list = devs(&[Some("AAA"), Some("BBB"), None]);
+        assert!(matches!(pick_adb_device(list, "BBB"), Ok(Some(1))));
+    }
+
+    #[test]
+    fn pick_adb_device_none_when_absent_or_empty() {
+        assert!(matches!(
+            pick_adb_device(devs(&[Some("AAA"), None]), "BBB"),
+            Ok(None)
+        ));
+        assert!(matches!(pick_adb_device(devs(&[]), "BBB"), Ok(None)));
+        // A device without a serial never matches an empty target.
+        assert!(matches!(
+            pick_adb_device(devs(&[None, Some("")]), ""),
+            Ok(None)
+        ));
+    }
+
+    #[test]
+    fn pick_adb_device_refuses_two_matches() {
+        assert!(matches!(
+            pick_adb_device(devs(&[Some("AAA"), Some("AAA")]), "AAA"),
+            Err(AdbError::AmbiguousTarget)
+        ));
+    }
+
+    #[test]
+    fn pick_adb_device_is_exact_not_case_folded() {
+        assert!(matches!(
+            pick_adb_device(devs(&[Some("abc")]), "ABC"),
+            Ok(None)
+        ));
+        // Surrounding whitespace is trimmed on both sides.
+        assert!(matches!(
+            pick_adb_device(devs(&[Some(" abc ")]), " abc"),
+            Ok(Some(0))
+        ));
+    }
+
+    #[test]
     fn only_exact_shell_refusal_is_sideload() {
         let refusal = adb_client::RustADBError::ADBRequestFailed(
-            "Open session failed: got CLSE in response instead of OKAY".into(),
+            "Open session failed: device closed the stream to shell:getprop ro.bootmode".into(),
         );
         assert!(is_sideload_shell_refusal(&AdbError::CommandFailed(
             refusal.to_string(),
@@ -715,6 +1324,10 @@ mod tests {
             AdbError::CommandFailed("ADB error: USB Error: No device".into()),
             AdbError::CommandFailed(
                 "ADB request failed - Open session failed: got FAIL in response instead of OKAY"
+                    .into(),
+            ),
+            AdbError::CommandFailed(
+                "ADB request failed - Open session failed: device closed the stream to shell:id"
                     .into(),
             ),
             AdbError::Timeout,
@@ -761,9 +1374,7 @@ mod tests {
 
     #[test]
     fn rejects_unrelated_errors() {
-        // Real shell-echoed `command not found` must NOT be swallowed
-        // as a success — the doc comment on the matcher calls this out
-        // explicitly, so guard with a test.
+        // A shell-echoed `command not found` must NOT pass as success.
         assert!(!is_adbd_dropped_after_reboot("command not found"));
         assert!(!is_adbd_dropped_after_reboot("Protocol error: 4 bytes"));
         assert!(!is_adbd_dropped_after_reboot(""));
@@ -841,7 +1452,7 @@ mod tests {
         let path = temp_key_path("atomic");
         let parent = path.parent().unwrap().to_path_buf();
         let _ = std::fs::remove_file(&path);
-        let private_key = rsa::RsaPrivateKey::new(&mut rsa::rand_core::OsRng, 2048).unwrap();
+        let private_key = rsa::PrivateKey::new(&mut getrandom::SysRng, 2048).unwrap();
         let pem = private_key.to_pkcs8_pem(LineEnding::LF).unwrap();
         write_key_atomic(&path, pem.as_bytes()).expect("atomic write");
         assert!(path.is_file());

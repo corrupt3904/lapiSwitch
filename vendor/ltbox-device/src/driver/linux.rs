@@ -1,22 +1,17 @@
-//! Linux device-access provisioning: detect and install the LTBox udev rules
-//! that grant the desktop user libusb / serial access to the Qualcomm EDL
-//! (`05c6:9008`), Lenovo (`17ef`), and Google ADB (`18d1`) USB IDs.
-//! See `misc/udev/51-ltbox-qcom.rules`.
+//! Linux device-access provisioning. Userspace mode installs the LTBox udev
+//! rules (`misc/udev/51-ltbox-qcom.rules`, embedded and written by the
+//! privileged `ltbox --install-udev`) granting the desktop user raw USB access
+//! to the Qualcomm EDL (`05c6:9008`), Lenovo (`17ef`) and Google ADB (`18d1`)
+//! IDs. Kernel mode installs Qualcomm's `qud` Debian package.
 //!
-//! Userspace mode has no driver *download*: the rules ship embedded in the
-//! binary and are written by the privileged `ltbox --install-udev` entry
-//! point. Kernel mode uses Qualcomm's `qcom-usb-kernel-drivers` Debian package
-//! (`qud`) when the Debian package tools are available.
-//!
-//! Deferred until a Lenovo Qualcomm target is available on Linux: the
-//! `/sys/bus/usb/devices` walk for `05c6:9008` + serial-node permission test
-//! (a `DevicePresentNoPermission`-style state). Rules presence / staleness is
-//! pure filesystem state and is implemented + tested here today.
+//! Not implemented: a `/sys/bus/usb/devices` walk detecting a present device
+//! whose node the user cannot open.
 
 use std::io::{Read, Write};
 use std::path::{Path, PathBuf};
 
-use ltbox_core::{live, tr_args};
+use ltbox_core::github::GitHubClient;
+use ltbox_core::{live, live_tr, tr_args};
 
 use super::{
     DriverError, DriverStatus, DriverUpdate, Result, parse_version, qcom_driver_mode,
@@ -28,8 +23,8 @@ use super::{
 const UDEV_ADMIN_RULES_PATH: &str = "/etc/udev/rules.d/51-ltbox-qcom.rules";
 /// Vendor-package location used by LTBox's `.deb` and `.rpm` packages.
 const UDEV_PACKAGE_RULES_PATH: &str = "/usr/lib/udev/rules.d/51-ltbox-qcom.rules";
-const KERNEL_RELEASES_API: &str =
-    "https://api.github.com/repos/qualcomm/qcom-usb-kernel-drivers/releases?per_page=10";
+/// Shared with the Windows kernel spec; Linux releases carry an `lnx` tag.
+const KERNEL_DRIVER_REPO: &str = "qualcomm/qcom-usb-kernel-drivers";
 const LINUX_TAG_NEEDLE: &str = "lnx";
 const KERNEL_DEB_PACKAGE: &str = "qud";
 const MAX_KERNEL_DRIVER_ZIP_BYTES: u64 = 256 * 1024 * 1024;
@@ -84,9 +79,8 @@ pub fn check_required_drivers() -> DriverStatus {
 fn check_udev_rules() -> DriverStatus {
     let admin_rules = match read_optional_rules(UDEV_ADMIN_RULES_PATH) {
         Ok(contents) => contents,
-        // An administrator override with the same filename takes precedence
-        // over the packaged copy, so an unreadable override is not safely
-        // replaceable by assuming the package file is active.
+        // A same-named admin override wins over the packaged copy, so an
+        // unreadable one cannot be assumed absent.
         Err(_) => return DriverStatus::UdevRulesNoPermission,
     };
     if admin_rules.is_some() {
@@ -95,8 +89,7 @@ fn check_udev_rules() -> DriverStatus {
 
     match read_optional_rules(UDEV_PACKAGE_RULES_PATH) {
         Ok(package_rules) => super::classify_udev_rule_locations(None, package_rules.as_deref()),
-        // File exists but is unreadable (permission or otherwise) — surface a
-        // repairable state rather than silently claiming the rules are fine.
+        // Exists but unreadable: report a repairable state, not "fine".
         Err(_) => DriverStatus::UdevRulesNoPermission,
     }
 }
@@ -134,20 +127,20 @@ pub fn check_driver_update() -> Option<DriverUpdate> {
     }
 }
 
-/// Install (or refresh) the udev rules by re-launching this binary through
-/// `pkexec` with the fixed `--install-udev` flag. Only the binary's own
-/// resolved path is passed — never user input.
-pub fn download_and_install(log: &mut Vec<String>) -> Result<()> {
+/// Kernel mode: install the `qud` package via `pkexec apt-get`. Userspace
+/// mode: re-launch this binary through `pkexec` with the fixed
+/// `--install-udev` flag; only its own resolved path is passed, never user input.
+pub fn download_and_install() -> Result<()> {
     if qcom_driver_mode().is_kernel() {
-        install_kernel_driver(log)
+        install_kernel_driver()
     } else {
-        install_udev_rules(log)
+        install_udev_rules()
     }
 }
 
-fn install_udev_rules(log: &mut Vec<String>) -> Result<()> {
+fn install_udev_rules() -> Result<()> {
     if check_udev_rules() == DriverStatus::Present {
-        live!(log, "[Driver] {}", tr_args!("log_driver_udev_current"));
+        live_tr!("Driver", "log_driver_udev_current");
         return Ok(());
     }
 
@@ -164,8 +157,7 @@ fn install_udev_rules(log: &mut Vec<String>) -> Result<()> {
         )));
     }
 
-    // Require pkexec — never silently fall back to a terminal `sudo` from the
-    // GUI, which has no controlling terminal to prompt on.
+    // No `sudo` fallback: the GUI has no terminal to prompt on.
     let pkexec = resolve_trusted_executable("pkexec").map_err(|e| {
         map_not_found(
             e,
@@ -173,17 +165,13 @@ fn install_udev_rules(log: &mut Vec<String>) -> Result<()> {
         )
     })?;
 
-    live!(
-        log,
-        "[Driver] {}",
-        tr_args!("log_driver_udev_installing", path = exe.display())
-    );
+    live_tr!("Driver", "log_driver_udev_installing", path = exe.display());
     let output = std::process::Command::new(pkexec)
         .arg(&exe)
         .arg("--install-udev")
         .output()
         .map_err(|e| DriverError::Io(std::io::Error::new(e.kind(), format!("pkexec: {e}"))))?;
-    handle_installer_result(&output, log)?;
+    handle_installer_result(&output)?;
 
     // Confirm the write actually landed before reporting success.
     if check_required_drivers() != DriverStatus::Present {
@@ -191,11 +179,11 @@ fn install_udev_rules(log: &mut Vec<String>) -> Result<()> {
             "udev rules still not in place after install",
         )));
     }
-    live!(log, "[Driver] {}", tr_args!("log_driver_udev_installed"));
+    live_tr!("Driver", "log_driver_udev_installed");
     Ok(())
 }
 
-fn install_kernel_driver(log: &mut Vec<String>) -> Result<()> {
+fn install_kernel_driver() -> Result<()> {
     let pkexec = resolve_trusted_executable("pkexec").map_err(|e| {
         map_not_found(
             e,
@@ -208,23 +196,12 @@ fn install_kernel_driver(log: &mut Vec<String>) -> Result<()> {
         map_not_found(e, &hint)
     })?;
 
-    live!(
-        log,
-        "[Driver] {}",
-        ltbox_core::i18n::tr("live_driver_fetch_meta")
-    );
+    live_tr!("Driver", "live_driver_fetch_meta");
     let (tag, asset) = fetch_latest_linux_kernel_release()?;
-    live!(
-        log,
-        "[Driver] {}",
-        tr_args!("live_driver_asset", name = &asset.name)
-    );
+    live_tr!("Driver", "live_driver_asset", name = &asset.name);
 
-    // Private, exclusive temp dir under the process temp root. A predictable
-    // `temp_dir()/ltbox_*_{pid}` path is a classic local symlink / content-
-    // swap race before the elevated `pkexec apt-get install`; create_dir with a
-    // unique name + owner-only mode rejects pre-created paths and keeps the
-    // downloaded package private until install completes.
+    // Exclusive, owner-only, uniquely named temp dir: a predictable path would
+    // allow a symlink / content-swap race before the elevated `apt-get install`.
     let tmp_dir = PrivateTempDir::create("ltbox_qcom_kernel_drv")?;
     let zip_path = tmp_dir.path().join(&asset.name);
     let deb_path = tmp_dir
@@ -237,17 +214,13 @@ fn install_kernel_driver(log: &mut Vec<String>) -> Result<()> {
                 asset.size
             )));
         }
-        download_file(&asset.browser_download_url, &asset.name, &zip_path, log)?;
+        download_file(&asset.browser_download_url, &asset.name, &zip_path)?;
         // The package's maintainer scripts run as root; install only the
         // exact bytes GitHub reports for this release asset.
         ltbox_core::crypto::verify_github_sha256_digest(&zip_path, asset.digest.as_deref())
             .map_err(|e| DriverError::Parse(e.to_string()))?;
         extract_first_deb(&zip_path, &deb_path)?;
-        live!(
-            log,
-            "[Driver] {}",
-            ltbox_core::i18n::tr("live_driver_running_package_installer")
-        );
+        live_tr!("Driver", "live_driver_running_package_installer");
         let output = std::process::Command::new(pkexec)
             .arg(apt_get)
             .arg("install")
@@ -255,17 +228,13 @@ fn install_kernel_driver(log: &mut Vec<String>) -> Result<()> {
             .arg(&deb_path)
             .output()
             .map_err(|e| DriverError::Io(std::io::Error::new(e.kind(), format!("pkexec: {e}"))))?;
-        handle_installer_result(&output, log)?;
+        handle_installer_result(&output)?;
         if check_kernel_driver() != DriverStatus::Present {
             return Err(DriverError::Io(std::io::Error::other(
                 "kernel driver package still not installed after installer finished",
             )));
         }
-        live!(
-            log,
-            "[Driver] {}",
-            ltbox_core::i18n::tr("live_driver_install_finished")
-        );
+        live_tr!("Driver", "live_driver_install_finished");
         Ok(())
     })();
     drop(tmp_dir);
@@ -321,10 +290,8 @@ fn verify_private_dir(path: &Path) -> Result<()> {
     #[cfg(unix)]
     {
         use std::os::unix::fs::PermissionsExt;
-        // Owner-only: reject group/other bits so a pre-existing open umask or
-        // unexpected mode does not leave the package world-readable before
-        // `pkexec`. We created this directory moments ago, so ownership is
-        // the creating process's euid by construction.
+        // Reject group/other bits so the package is never exposed before
+        // `pkexec`; ownership is ours, as we just created the directory.
         let mode = meta.permissions().mode() & 0o777;
         if mode & 0o077 != 0 {
             return Err(DriverError::Io(std::io::Error::other(format!(
@@ -337,13 +304,11 @@ fn verify_private_dir(path: &Path) -> Result<()> {
 }
 
 fn fetch_latest_linux_kernel_release() -> Result<(String, GithubAsset)> {
-    let meta_agent = ltbox_core::downloader::build_agent();
-    let releases: Vec<GithubRelease> = meta_agent
-        .get(KERNEL_RELEASES_API)
-        .call()?
-        .body_mut()
-        .read_json()
-        .map_err(|e| DriverError::Parse(e.to_string()))?;
+    // Through GitHubClient, like the Windows lookup: its CI token, retries and
+    // cache keep shared-runner anonymous rate limits (HTTP 403) away.
+    let releases: Vec<GithubRelease> = GitHubClient::new(KERNEL_DRIVER_REPO)
+        .and_then(|client| client.releases())
+        .map_err(|error| DriverError::Http(error.to_string()))?;
 
     let release = select_latest_linux_kernel_release(releases).ok_or(DriverError::NoAsset)?;
     let tag = release.tag_name.clone();
@@ -355,9 +320,8 @@ fn fetch_latest_linux_kernel_release() -> Result<(String, GithubAsset)> {
     Ok((tag, asset))
 }
 
-/// Pick the newest published stable Linux kernel release that ships a QUD zip.
-/// Drafts and prereleases are rejected before tag/asset matching; among the
-/// remaining candidates the highest `published_at` wins.
+/// Newest (by `published_at`) non-draft, non-prerelease `lnx` release that
+/// ships a QUD zip.
 fn select_latest_linux_kernel_release(releases: Vec<GithubRelease>) -> Option<GithubRelease> {
     let mut matching: Vec<GithubRelease> = releases
         .into_iter()
@@ -393,24 +357,15 @@ fn installed_kernel_driver_version() -> Option<String> {
     }
 }
 
-fn download_file(
-    url: &str,
-    name: &str,
-    dst: &std::path::Path,
-    log: &mut Vec<String>,
-) -> Result<()> {
+fn download_file(url: &str, name: &str, dst: &std::path::Path) -> Result<()> {
     use ltbox_core::downloader::{DownloadEvent, stream_with_progress};
 
     let agent = ltbox_core::downloader::build_agent();
     let display_name = name.to_string();
     let progress_key = ltbox_core::live_sink::progress_key("driver-download");
-    stream_with_progress(&agent, url, dst, log, move |log, event| match event {
+    stream_with_progress(&agent, url, dst, move |event| match event {
         DownloadEvent::Start => {
-            live!(
-                log,
-                "[Driver] {}",
-                tr_args!("live_driver_downloading", name = &display_name)
-            );
+            live_tr!("Driver", "live_driver_downloading", name = &display_name);
         }
         DownloadEvent::ProgressPct {
             downloaded_mb,
@@ -456,15 +411,12 @@ fn download_file(
             downloaded_mb,
             elapsed_s,
         } => {
-            live!(
-                log,
-                "[Driver] {}",
-                tr_args!(
-                    "live_driver_dl_done",
-                    name = &display_name,
-                    size = ltbox_core::log_format::decimal_bytes(downloaded_mb * 1_000_000.0),
-                    elapsed = ltbox_core::log_format::elapsed(elapsed_s),
-                )
+            live_tr!(
+                "Driver",
+                "live_driver_dl_done",
+                name = &display_name,
+                size = ltbox_core::log_format::decimal_bytes(downloaded_mb * 1_000_000.0),
+                elapsed = ltbox_core::log_format::elapsed(elapsed_s)
             );
         }
     })
@@ -549,12 +501,12 @@ fn classify_installer_exit(code: Option<i32>) -> InstallerExit {
     }
 }
 
-fn handle_installer_result(output: &std::process::Output, log: &mut Vec<String>) -> Result<()> {
+fn handle_installer_result(output: &std::process::Output) -> Result<()> {
     match classify_installer_exit(output.status.code()) {
         InstallerExit::Success => Ok(()),
         exit => {
             for line in capped_installer_output(&output.stdout, &output.stderr) {
-                live!(log, "[Driver] {}", line);
+                live!("[Driver] {}", line);
             }
             match exit {
                 InstallerExit::Cancelled => Err(DriverError::InstallCancelled),
@@ -738,19 +690,15 @@ mod tests {
                 fetch_latest_linux_kernel_release().map_err(|error| error.to_string())?;
             let temp = tempfile::tempdir().map_err(|error| error.to_string())?;
             let archive_path = temp.path().join(&asset.name);
-            ltbox_core::downloader::download_to_file(
-                &asset.browser_download_url,
-                &archive_path,
-                &mut Vec::new(),
-            )
-            .map_err(|error| error.to_string())?;
+            ltbox_core::downloader::download_to_file(&asset.browser_download_url, &archive_path)
+                .map_err(|error| error.to_string())?;
             let file = std::fs::File::open(&archive_path).map_err(|error| error.to_string())?;
             let mut archive = zip::ZipArchive::new(file).map_err(|error| error.to_string())?;
             let has_deb = (0..archive.len()).any(|index| {
                 archive
                     .by_index(index)
                     .ok()
-                    .is_some_and(|entry| entry.name().ends_with(".deb"))
+                    .is_some_and(|entry| entry.name().is_ok_and(|name| name.ends_with(".deb")))
             });
             if !has_deb {
                 return Err("selected QUD zip contains no .deb package".to_string());

@@ -144,7 +144,7 @@ impl Monitor {
 }
 
 pub fn probe() -> Result<Snapshot, String> {
-    ltbox_device::selection::ensure_single_usb_target().map_err(|e| e.to_string())?;
+    ltbox_device::selection::ensure_unambiguous_target().map_err(|e| e.to_string())?;
     let mut adb = AdbManager::new();
     // LTBox falls through to Fastboot/EDL for offline/inaccessible ADB.
     let state = adb.check_device_state().ok().flatten();

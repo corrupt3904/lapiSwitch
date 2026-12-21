@@ -41,9 +41,9 @@ impl StageIo for NativeStage {
         self.device.read_avb(&mut self.session, partition, log)
     }
 
-    fn scan(&mut self, log: &mut Vec<String>) -> Result<Vec<Partition>, String> {
+    fn scan(&mut self, _log: &mut Vec<String>) -> Result<Vec<Partition>, String> {
         self.session
-            .scan_partitions(0..=5, log)
+            .scan_partitions(0..=5)
             .map_err(|error| error.to_string())?
             .into_iter()
             .map(|part| {
@@ -79,12 +79,12 @@ impl StageIo for NativeStage {
             .map_err(|error| error.to_string())
     }
 
-    fn confirm_proinfo_absent(&mut self, log: &mut Vec<String>) -> Result<(), String> {
+    fn confirm_proinfo_absent(&mut self, _log: &mut Vec<String>) -> Result<(), String> {
         let work =
             tempfile::tempdir_in(self.device.scratch_dir()).map_err(|error| error.to_string())?;
         match self
             .session
-            .dump_partition("proinfo", &work.path().join("proinfo.img"), 0, 0, log)
+            .dump_partition("proinfo", &work.path().join("proinfo.img"), 0, 0)
         {
             Err(EdlError::PartitionNotFound(_)) => Ok(()),
             Ok(()) => Err(crate::msg!("core_proinfo_appeared")),
@@ -96,19 +96,12 @@ impl StageIo for NativeStage {
         &mut self,
         part: &Partition,
         output: &Path,
-        log: &mut Vec<String>,
+        _log: &mut Vec<String>,
     ) -> Result<(), String> {
         part.size_bytes()?;
         let sectors = usize::try_from(part.num_sectors).map_err(|error| error.to_string())?;
         self.session
-            .dump_partition_at(
-                &part.name,
-                output,
-                part.lun,
-                part.start_sector,
-                sectors,
-                log,
-            )
+            .dump_partition_at(&part.name, output, part.lun, part.start_sector, sectors)
             .map_err(|error| error.to_string())
     }
 
@@ -116,7 +109,7 @@ impl StageIo for NativeStage {
         &mut self,
         part: &Partition,
         image: &Path,
-        log: &mut Vec<String>,
+        _log: &mut Vec<String>,
     ) -> Result<(), String> {
         part.size_bytes()?;
         self.session
@@ -126,15 +119,14 @@ impl StageIo for NativeStage {
                 part.lun,
                 &part.start_sector.to_string(),
                 part.num_sectors,
-                log,
             )
             .map_err(|error| error.to_string())
     }
 
-    fn reset(&mut self, mode: ResetMode, log: &mut Vec<String>) -> Result<(), String> {
+    fn reset(&mut self, mode: ResetMode, _log: &mut Vec<String>) -> Result<(), String> {
         match mode {
-            ResetMode::System => self.session.reset(log),
-            ResetMode::Edl => self.session.reset_to_edl(log),
+            ResetMode::System => self.session.reset(),
+            ResetMode::Edl => self.session.reset_to_edl(),
         }
         .map_err(|error| error.to_string())
     }

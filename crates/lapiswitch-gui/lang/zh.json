@@ -256,6 +256,8 @@
   "live_driver_install_cancelled": "驱动安装已取消。请重试，并在管理员权限提示中选择允许。",
   "live_driver_install_finished": "安装完成。建议重启电脑。",
   "live_driver_installer_failed": "驱动安装程序已退出，代码 {exit}。",
+  "live_driver_installer_pnputil_fallback": "Windows 拒绝了安装程序的 pnputil 选项，将直接用 pnputil 完成安装；请允许 Windows 提示",
+  "err_no_hardcoded_lun": "{partition} 没有 LUN 映射。",
   "live_driver_progress_chunked": "{name}：{downloaded}（{speed}/s）",
   "live_driver_progress_pct": "{name}：{pct}%（{downloaded} / {total}，{speed}/s）",
   "live_driver_running_installer": "正在启动已签名的驱动安装程序，请允许 Windows 的管理员权限请求",

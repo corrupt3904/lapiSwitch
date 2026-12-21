@@ -256,6 +256,8 @@
   "live_driver_install_cancelled": "Driver installation was cancelled. Try again and approve the administrator permission prompt.",
   "live_driver_install_finished": "Installation finished. Rebooting your computer is recommended.",
   "live_driver_installer_failed": "Driver installer exited with code {exit}.",
+  "live_driver_installer_pnputil_fallback": "Windows rejected the installer's pnputil options; finishing the install with pnputil directly. Approve the Windows prompt.",
+  "err_no_hardcoded_lun": "No LUN mapping for {partition}",
   "live_driver_progress_chunked": "{name}: {downloaded} ({speed}/s)",
   "live_driver_progress_pct": "{name}: {pct}% ({downloaded} / {total}, {speed}/s)",
   "live_driver_running_installer": "Launching the signed driver installer — approve the Windows prompt",

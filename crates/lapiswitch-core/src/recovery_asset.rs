@@ -21,12 +21,12 @@ pub fn acquire(device: Device, cache: &Path, log: &mut Vec<String>) -> Result<Pa
         verify(device, &path)?;
         return Ok(path);
     }
-    ltbox_core::live!(
+    crate::live!(
         log,
         "{}",
         crate::msg!("core_twrp_download", device = device, tag = twrp.tag)
     );
-    ltbox_core::downloader::download_to_file(twrp.url, &path, log).map_err(|e| e.to_string())?;
+    ltbox_core::downloader::download_to_file(twrp.url, &path).map_err(|e| e.to_string())?;
     verify(device, &path)?;
     Ok(path)
 }

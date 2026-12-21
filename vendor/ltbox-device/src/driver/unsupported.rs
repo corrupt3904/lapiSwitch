@@ -1,9 +1,6 @@
-//! Non-Windows, non-Linux hosts (macOS today): no driver / udev-rule story.
-//!
-//! macOS needs no kernel driver and no udev rules — libusb claims the Qualcomm
-//! EDL device directly and serial nodes need no extra permission. Every probe
-//! returns a no-op so the GUI's driver banner never fires and the install
-//! button stays inert.
+//! Non-Windows, non-Linux hosts (macOS): no driver or udev rules are needed,
+//! since userspace USB claims the EDL device directly. Probes are no-ops, so
+//! the GUI's driver banner never fires; kernel mode reports unsupported.
 
 use super::{DriverError, DriverStatus, DriverUpdate, Result, qcom_driver_mode};
 
@@ -19,7 +16,7 @@ pub fn check_driver_update() -> Option<DriverUpdate> {
     None
 }
 
-pub fn download_and_install(_log: &mut Vec<String>) -> Result<()> {
+pub fn download_and_install() -> Result<()> {
     Err(DriverError::NotWindows)
 }
 
@@ -34,9 +31,8 @@ mod tests {
 
     #[test]
     fn unsupported_install_errors_with_not_windows() {
-        let mut log = Vec::new();
         assert!(matches!(
-            download_and_install(&mut log).unwrap_err(),
+            download_and_install().unwrap_err(),
             DriverError::NotWindows
         ));
     }
