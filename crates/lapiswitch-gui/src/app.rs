@@ -147,6 +147,10 @@ enum Message {
     CheckDrivers,
     /// Hide the update notice for the offered driver release.
     SkipDriverUpdate,
+    /// Open the page of the newer lapiSwitch release in the web browser.
+    OpenAppUpdate,
+    /// Hide the notice for that lapiSwitch release.
+    SkipAppUpdate,
     InstallDrivers,
     KillAdb,
     AdbKilled(Result<(), String>),
@@ -219,6 +223,8 @@ struct App {
     driver_restart: bool,
     /// A newer driver release than the installed one, from the last check.
     driver_update: Option<ltbox_device::driver::DriverUpdate>,
+    /// A newer lapiSwitch release than this build.
+    app_update: Option<String>,
     device: crate::device::Monitor,
     deferred: Option<Message>,
     queued: Vec<Task<Message>>,
@@ -325,6 +331,7 @@ impl App {
             driver_error: None,
             driver_restart: false,
             driver_update: None,
+            app_update: None,
             device: crate::device::Monitor::default(),
             deferred: None,
             queued: vec![],
@@ -391,6 +398,7 @@ impl App {
             app.refresh_pending();
             worker::drivers(app.tx.clone());
             app.driver_checking = true;
+            worker::app_update(app.tx.clone());
         }
         let theme = if app.demo {
             Task::none()
@@ -443,6 +451,14 @@ impl App {
             .as_ref()
             .filter(|_| self.driver_updatable())
             .filter(|u| self.preferences.skipped_driver.as_deref() != Some(u.latest.as_str()))
+    }
+    /// The newer lapiSwitch release to show: not during a run, and not after
+    /// the user skipped it.
+    fn app_update_notice(&self) -> Option<&str> {
+        self.app_update
+            .as_deref()
+            .filter(|_| self.activity != Some(Activity::Run))
+            .filter(|version| self.preferences.skipped_release.as_deref() != Some(*version))
     }
     fn drivers_installable(&self) -> bool {
         use ltbox_device::driver::DriverStatus::*;
@@ -1222,6 +1238,20 @@ impl App {
                     self.save_preferences();
                 }
             }
+            Message::OpenAppUpdate => {
+                if let Some(version) = &self.app_update
+                    && !self.demo
+                    && let Err(error) = crate::release::open_page(version)
+                {
+                    self.error = Some(error.to_string());
+                }
+            }
+            Message::SkipAppUpdate => {
+                if let Some(version) = &self.app_update {
+                    self.preferences.skipped_release = Some(version.clone());
+                    self.save_preferences();
+                }
+            }
             Message::CheckDrivers if !self.driver_checking => {
                 self.driver_error = None;
                 if !self.demo {
@@ -1434,6 +1464,7 @@ impl App {
                     }
                 }
             }
+            Event::AppUpdate(update) => self.app_update = update,
             Event::DriverUpdate(mode, update) => {
                 // A result from another mode or an older check is dropped.
                 if !self.driver_checking
@@ -1716,6 +1747,10 @@ impl App {
                     current: "1.0.2.0".into(),
                     latest: "1.0.3.1".into(),
                 });
+            }
+            "app-update" => {
+                self.page = Page::Dashboard;
+                self.app_update = Some("0.2.0".into());
             }
             "disconnected" => {
                 self.page = Page::Confirm;
@@ -2676,6 +2711,22 @@ mod tests {
         assert!(!app.driver_updatable());
     }
     #[test]
+    fn a_newer_release_is_shown_until_skipped_but_not_during_a_run() {
+        let mut app = App::base(true);
+        app.seed_preview("dashboard");
+        app.event(Event::AppUpdate(None));
+        assert!(app.app_update_notice().is_none());
+        app.event(Event::AppUpdate(Some("0.2.0".into())));
+        assert_eq!(app.app_update_notice(), Some("0.2.0"));
+        app.activity = Some(Activity::Run);
+        assert!(app.app_update_notice().is_none());
+        app.activity = None;
+        let _ = app.update(Message::SkipAppUpdate);
+        assert!(app.app_update_notice().is_none());
+        app.event(Event::AppUpdate(Some("0.3.0".into())));
+        assert_eq!(app.app_update_notice(), Some("0.3.0"));
+    }
+    #[test]
     fn country_popup_cancel_keeps_committed_choice_and_apply_invalidates_consent() {
         let mut app = App::base(true);
         app.seed_preview("options");
@@ -3281,6 +3332,7 @@ mod tests {
                 "dashboard-dump-only",
                 "driver-update",
                 "settings-driver-update",
+                "app-update",
                 "dashboard-twrp",
                 "driver-installed",
                 "dashboard-unsupported",

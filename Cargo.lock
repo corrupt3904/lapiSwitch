@@ -2353,6 +2353,7 @@ dependencies = [
  "png 0.18.1",
  "regex",
  "rfd",
+ "semver",
  "serde",
  "serde_json",
  "tempfile",

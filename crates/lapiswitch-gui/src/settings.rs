@@ -375,6 +375,8 @@ pub struct Preferences {
     pub recent_deviceinfo: Vec<PathBuf>,
     /// The driver release whose update notice the user chose not to see again.
     pub skipped_driver: Option<String>,
+    /// The lapiSwitch release whose notice the user chose not to see again.
+    pub skipped_release: Option<String>,
 }
 
 /// How many recent DeviceInfo files are kept.
@@ -390,6 +392,7 @@ impl Default for Preferences {
             dump_root: None,
             recent_deviceinfo: Vec::new(),
             skipped_driver: None,
+            skipped_release: None,
         }
     }
 }

@@ -60,7 +60,7 @@ TWRP에서 DeviceInfo를 백업·변경·검증한 뒤 원본 GPT·Recovery를 �
 
 ## 사용 방법
 
-1. [Releases](https://github.com/corrupt3904/lapiSwitch/releases)에서 Windows ZIP과 `.zip.sha256` 체크섬 파일을 내려받습니다. 체크섬을 확인한 뒤 ZIP의 압축을 풉니다.
+1. [Releases](https://github.com/corrupt3904/lapiSwitch/releases)에서 Windows ZIP과 `.zip.sha256` 체크섬 파일을 내려받습니다. 체크섬을 확인한 뒤 ZIP의 압축을 풉니다. 앱은 시작할 때 GitHub에서 새 릴리즈가 있는지 확인해 페이지 링크만 안내하며, 스스로 업데이트하지는 않습니다.
 2. `lapiSwitch.exe`를 실행합니다. 앱의 USB 드라이버 안내를 확인하고, 필요한 경우 지원되는 드라이버를 설치합니다.
 3. 태블릿을 Android로 부팅하고 USB 디버깅을 켠 뒤 연결합니다. **기기** 화면(왼쪽 메뉴 맨 위 기기 카드)에서 모델과 연결 상태를 확인하고 USB 디버깅 승인 요청을 허용합니다. 변환은 ADB(또는 EDL)에서 시작하며, Fastboot에서는 시작할 수 없습니다.
 4. **DeviceInfo 수정**을 선택하고 EDL 로더를 지정합니다. TWRP에서 DeviceInfo를 읽으면 편집 창에서 값을 바꾸고 변경 내용을 확인한 뒤 적용합니다. 리전을 바꾸는 경우 편집 창에서 해당 리전 펌웨어 폴더를 선택합니다. 펌웨어만 바로 설치하려면 **펌웨어 플래싱 (Region 변경)**을 선택하고 펌웨어 폴더를 지정합니다. 목표 리전은 펌웨어 vendor_boot의 DTB로 정해지며, 이어서 국가 코드와 롤백인덱스 처리를 고른 뒤 최종 확인에서 시작합니다.

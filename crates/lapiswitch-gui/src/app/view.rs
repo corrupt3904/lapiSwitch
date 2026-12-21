@@ -365,7 +365,7 @@ fn navigation(app: &App) -> Element<'_, Message> {
             idle,
             false
         ),
-        container(small(format!("v{} · GPL-3.0", env!("CARGO_PKG_VERSION"))).size(12))
+        container(small(format!("v{} · GPL-3.0", crate::release::version())).size(12))
             .padding(pad(8, 6, 0, 6)),
     ]
     .spacing(4)
@@ -674,6 +674,9 @@ pub(super) fn view(app: &App) -> Element<'_, Message> {
         body = body.push(notification_note(
             app.tr("view_preview_no_device_connections_or_file"),
         ));
+    }
+    if let Some(banner) = dashboard_view::app_update_banner(app) {
+        body = body.push(banner);
     }
     if let Some(banner) = dashboard_view::driver_banner(app) {
         body = body.push(banner);

@@ -60,7 +60,7 @@ Per-device values (model, version limits, TWRP, country-code location and Device
 
 ## Getting started
 
-1. Download the Windows ZIP and its `.zip.sha256` checksum from [Releases](https://github.com/corrupt3904/lapiSwitch/releases). Verify the checksum, then extract the ZIP.
+1. Download the Windows ZIP and its `.zip.sha256` checksum from [Releases](https://github.com/corrupt3904/lapiSwitch/releases). Verify the checksum, then extract the ZIP. At startup the app looks for a newer release on GitHub and only links to its page; it never updates itself.
 2. Run `lapiSwitch.exe`. Follow the app's USB driver guidance and install supported drivers if required.
 3. Boot the tablet to Android, enable USB debugging and connect it. Confirm its model and connection state on the **device card** page (top of the navigation) and approve the USB debugging prompt. Conversion starts from ADB (or EDL); it cannot start from Fastboot.
 4. Select **Edit DeviceInfo** and choose the EDL loader. Once DeviceInfo is read in TWRP, change values in the editor, review the changes and apply. For a region change, choose that region's firmware folder in the editor. To flash firmware directly, select **Firmware flashing (Region change)** and choose the firmware folder; the target region is read from its vendor_boot DTB. Then choose the country code and rollback handling and review the final check.

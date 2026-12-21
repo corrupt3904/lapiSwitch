@@ -10,6 +10,7 @@ mod device;
 mod licenses;
 mod platform_installers;
 mod progress;
+mod release;
 mod settings;
 mod transcript;
 mod wait_control;

@@ -20,6 +20,7 @@ serde = { workspace = true }
 serde_json = { workspace = true }
 dirs = { workspace = true }
 regex = "1"
+semver = { workspace = true }
 png = "0.18"
 
 [build-dependencies]

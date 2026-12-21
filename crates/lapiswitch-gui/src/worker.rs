@@ -100,6 +100,8 @@ pub enum Event {
         ltbox_device::driver::QcomDriverMode,
         Option<ltbox_device::driver::DriverUpdate>,
     ),
+    /// A newer lapiSwitch release than this build.
+    AppUpdate(Option<String>),
     Log(String),
     Transfer(Option<String>),
     LogPath(PathBuf),
@@ -167,6 +169,14 @@ pub fn drivers(tx: Sender<Event>) {
                 std::panic::catch_unwind(ltbox_device::driver::check_driver_update).unwrap_or(None);
             let _ = tx.send(Event::DriverUpdate(mode, update));
         }
+    });
+}
+
+/// Looks once for a newer lapiSwitch release; failures show no notice.
+pub fn app_update(tx: Sender<Event>) {
+    std::thread::spawn(move || {
+        let update = std::panic::catch_unwind(crate::release::check).unwrap_or(None);
+        let _ = tx.send(Event::AppUpdate(update));
     });
 }
 

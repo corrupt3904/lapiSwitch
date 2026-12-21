@@ -256,7 +256,7 @@ pub(super) fn settings(app: &App) -> (Element<'_, Message>, Element<'_, Message>
         small(format!(
             "{} v{}",
             crate::brand::NAME,
-            env!("CARGO_PKG_VERSION")
+            crate::release::version()
         ))
         .into(),
     )

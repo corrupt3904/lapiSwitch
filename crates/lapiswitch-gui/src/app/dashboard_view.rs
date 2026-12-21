@@ -172,6 +172,42 @@ pub(super) fn connection_note(app: &App) -> Element<'_, Message> {
         !app.device.startable(),
     )
 }
+/// A newer lapiSwitch release: only a link, nothing is downloaded.
+pub(super) fn app_update_banner(app: &App) -> Option<Element<'_, Message>> {
+    let version = app.app_update_notice()?;
+    let content = row![
+        icon(fluent::glyph::INFO).color(Severity::Info.icon_color()),
+        column![
+            label(app.tr("dashboard_app_update_available")).size(15),
+            label(
+                app.tr("dashboard_app_update_versions")
+                    .replace("{current}", crate::release::version())
+                    .replace("{latest}", version)
+            )
+            .size(13),
+        ]
+        .spacing(4)
+        .width(Fill),
+        action(
+            app.tr("dashboard_open_release_page"),
+            Message::OpenAppUpdate,
+            true,
+        ),
+        iced::widget::button(label(app.tr("dashboard_dont_show_again")).size(14))
+            .padding([6, 12])
+            .style(fluent::subtle_style)
+            .on_press(Message::SkipAppUpdate),
+    ]
+    .spacing(12)
+    .align_y(Alignment::Center);
+    Some(
+        container(content)
+            .padding([12, 16])
+            .width(Fill)
+            .style(Severity::Info.style())
+            .into(),
+    )
+}
 pub(super) fn driver_banner(app: &App) -> Option<Element<'_, Message>> {
     if app.driver_update_notice().is_some() && app.activity != Some(Activity::Install) {
         // Optional: work goes on with the installed driver.
