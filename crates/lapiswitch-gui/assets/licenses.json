@@ -858,7 +858,7 @@
     },
     {
       "name": "clipboard-win",
-      "version": "5.4.1",
+      "version": "5.5.0",
       "license": "BSL-1.0",
       "source": "https://raw.githubusercontent.com/DoumanAsh/clipboard-win/3b27cf2bfd1adcfa6e0264eb51c1025ddaf0f342/LICENSE",
       "notices": [
@@ -3362,7 +3362,7 @@
     },
     {
       "name": "pin-project-lite",
-      "version": "0.2.17",
+      "version": "0.2.19",
       "license": "Apache-2.0 OR MIT",
       "source": "",
       "notices": [
@@ -4082,7 +4082,7 @@
     },
     {
       "name": "rustls-webpki",
-      "version": "0.103.15",
+      "version": "0.103.17",
       "license": "ISC",
       "source": "",
       "notices": [
@@ -4170,7 +4170,7 @@
     },
     {
       "name": "serde",
-      "version": "1.0.229",
+      "version": "1.0.230",
       "license": "MIT OR Apache-2.0",
       "source": "",
       "notices": [
@@ -4186,7 +4186,7 @@
     },
     {
       "name": "serde_core",
-      "version": "1.0.229",
+      "version": "1.0.230",
       "license": "MIT OR Apache-2.0",
       "source": "",
       "notices": [
@@ -4202,7 +4202,7 @@
     },
     {
       "name": "serde_derive",
-      "version": "1.0.229",
+      "version": "1.0.230",
       "license": "MIT OR Apache-2.0",
       "source": "",
       "notices": [
@@ -4218,7 +4218,7 @@
     },
     {
       "name": "serde_json",
-      "version": "1.0.151",
+      "version": "1.0.157",
       "license": "MIT OR Apache-2.0",
       "source": "",
       "notices": [
@@ -4862,7 +4862,7 @@
     },
     {
       "name": "tokio",
-      "version": "1.53.2",
+      "version": "1.55.0",
       "license": "MIT",
       "source": "",
       "notices": [
@@ -5398,7 +5398,7 @@
     },
     {
       "name": "webpki-roots",
-      "version": "1.0.9",
+      "version": "1.0.12",
       "license": "CDLA-Permissive-2.0",
       "source": "",
       "notices": [
