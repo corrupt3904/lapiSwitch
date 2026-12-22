@@ -83,6 +83,20 @@ mod tests {
         assert_eq!(names(&p), ["3.bin", "6.bin", "4.bin", "2.bin"]);
     }
     #[test]
+    fn recent_images_keep_the_order_they_were_chosen_in() {
+        let paths =
+            |names: &str| -> Vec<PathBuf> { names.chars().map(|c| c.to_string().into()).collect() };
+        let mut p = Preferences::default();
+        assert!(p.remember_images(&paths("ab")));
+        assert!(!p.remember_images(&paths("ab")));
+        assert!(p.remember_images(&paths("cb")));
+        assert_eq!(p.recent_images, paths("cba"));
+        assert!(p.remember_images(&paths("1234567")));
+        assert_eq!(p.recent_images, paths("12345"));
+        assert!(p.forget_image(Path::new("1")) && !p.forget_image(Path::new("1")));
+        assert!(p.recent_deviceinfo.is_empty());
+    }
+    #[test]
     fn every_language_has_every_key_the_sources_use() {
         let manifest = Path::new(env!("CARGO_MANIFEST_DIR"));
         let mut gui = vec![];
@@ -373,6 +387,8 @@ pub struct Preferences {
     pub dump_root: Option<PathBuf>,
     /// DeviceInfo files parsed with a determined model, latest first.
     pub recent_deviceinfo: Vec<PathBuf>,
+    /// Inspected image files, latest first.
+    pub recent_images: Vec<PathBuf>,
     /// The driver release whose update notice the user chose not to see again.
     pub skipped_driver: Option<String>,
     /// The lapiSwitch release whose notice the user chose not to see again.
@@ -391,10 +407,24 @@ impl Default for Preferences {
             storage_root: None,
             dump_root: None,
             recent_deviceinfo: Vec::new(),
+            recent_images: Vec::new(),
             skipped_driver: None,
             skipped_release: None,
         }
     }
+}
+/// Puts `path` first in a list of recent files, once.
+fn remember(recent: &mut Vec<PathBuf>, path: &Path) -> bool {
+    let before = recent.clone();
+    recent.retain(|p| p != path);
+    recent.insert(0, path.to_path_buf());
+    recent.truncate(RECENT_MAX);
+    *recent != before
+}
+fn forget(recent: &mut Vec<PathBuf>, path: &Path) -> bool {
+    let count = recent.len();
+    recent.retain(|p| p != path);
+    recent.len() != count
 }
 impl Preferences {
     pub fn storage_root(&self, data: &Path) -> PathBuf {
@@ -405,17 +435,24 @@ impl Preferences {
     /// Puts a parsed DeviceInfo file first among the recent ones, once.
     /// Returns whether the list changed.
     pub fn remember_deviceinfo(&mut self, path: &Path) -> bool {
-        let before = self.recent_deviceinfo.clone();
-        self.recent_deviceinfo.retain(|p| p != path);
-        self.recent_deviceinfo.insert(0, path.to_path_buf());
-        self.recent_deviceinfo.truncate(RECENT_MAX);
-        self.recent_deviceinfo != before
+        remember(&mut self.recent_deviceinfo, path)
+    }
+    /// Puts inspected images first among the recent ones, in their order.
+    /// Returns whether the list changed.
+    pub fn remember_images(&mut self, paths: &[PathBuf]) -> bool {
+        let before = self.recent_images.clone();
+        for path in paths.iter().take(RECENT_MAX).rev() {
+            remember(&mut self.recent_images, path);
+        }
+        self.recent_images != before
+    }
+    /// Removes an image from the recent ones; returns whether it was there.
+    pub fn forget_image(&mut self, path: &Path) -> bool {
+        forget(&mut self.recent_images, path)
     }
     /// Removes a file from the recent ones; returns whether it was there.
     pub fn forget_deviceinfo(&mut self, path: &Path) -> bool {
-        let count = self.recent_deviceinfo.len();
-        self.recent_deviceinfo.retain(|p| p != path);
-        self.recent_deviceinfo.len() != count
+        forget(&mut self.recent_deviceinfo, path)
     }
     pub fn load(path: &Path) -> Self {
         std::fs::metadata(path)

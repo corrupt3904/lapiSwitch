@@ -561,7 +561,7 @@ fn region_notice(app: &App) -> iced::widget::Container<'_, Message> {
 /// Average width of a path character in 14px text.
 pub(super) const PATH_CHAR: f32 = 8.2;
 /// Width left for a group row's value next to a control `control` wide.
-fn value_width(app: &App, control: f32) -> f32 {
+pub(super) fn value_width(app: &App, control: f32) -> f32 {
     // Navigation, page padding and the scrollbar gutter.
     let page = (app.window_width - 290.0 - 36.0).min(1000.0) - 18.0 - 8.0;
     page - 32.0 - FIELD_KEY - 16.0 - control
@@ -775,18 +775,28 @@ pub(super) fn view(app: &App) -> Element<'_, Message> {
         Page::Settings => super::settings_view::settings(app),
         Page::Resume => resume(app),
     };
-    body = body
-        .push(
-            scrollable(
-                container(content)
-                    .max_width(1000)
-                    .padding(pad(4, 18, 24, 0)),
-            )
-            .direction(fluent::thin_scrollbar())
-            .style(fluent::scroll_style)
-            .width(Fill)
-            .height(Fill),
+    // The image report fills the page down to the footer and scrolls itself.
+    let page: Element<'_, Message> = if app.page == Page::ImageInfo && app.advanced.report.is_some()
+    {
+        container(content)
+            .max_width(1000)
+            .padding(pad(4, 18, 4, 0))
+            .height(Fill)
+            .into()
+    } else {
+        scrollable(
+            container(content)
+                .max_width(1000)
+                .padding(pad(4, 18, 24, 0)),
         )
+        .direction(fluent::thin_scrollbar())
+        .style(fluent::scroll_style)
+        .width(Fill)
+        .height(Fill)
+        .into()
+    };
+    body = body
+        .push(page)
         .push(container(footer).max_width(1000).padding(pad(0, 18, 0, 0)));
     let root: Element<'_, Message> = container(
         row![
@@ -1706,10 +1716,14 @@ pub(super) fn loader_row(app: &App) -> Element<'_, Message> {
         Picker::Loader,
     )
 }
-/// The recently parsed DeviceInfo files: a row opens its file, × removes
-/// it from the list. A file that is gone can only be removed.
-fn recent_deviceinfo(app: &App) -> Option<Element<'_, Message>> {
-    let recent = &app.preferences.recent_deviceinfo;
+/// Recently used files: a row opens its file, × removes it from the list. A
+/// file that is gone can only be removed.
+pub(super) fn recent_files<'a>(
+    app: &'a App,
+    recent: &'a [std::path::PathBuf],
+    open_message: fn(std::path::PathBuf) -> Message,
+    forget_message: fn(std::path::PathBuf) -> Message,
+) -> Option<Element<'a, Message>> {
     if recent.is_empty() {
         return None;
     }
@@ -1735,7 +1749,7 @@ fn recent_deviceinfo(app: &App) -> Option<Element<'_, Message>> {
         let open = button(line)
             .padding([11, 16])
             .width(Fill)
-            .on_press_maybe((exists && !app.busy()).then(|| Message::ParseRecent(path.clone())))
+            .on_press_maybe((exists && !app.busy()).then(|| open_message(path.clone())))
             .style(|theme, status| {
                 let mut style = fluent::subtle_style(theme, status);
                 style.border.radius = 0.0.into();
@@ -1743,7 +1757,7 @@ fn recent_deviceinfo(app: &App) -> Option<Element<'_, Message>> {
             });
         let remove = button(icon(glyph::CLOSE).size(11).color(muted()))
             .padding([8, 10])
-            .on_press(Message::ParseForget(path.clone()))
+            .on_press(forget_message(path.clone()))
             .style(fluent::subtle_style);
         rows.push(
             row![open, remove]
@@ -1804,7 +1818,12 @@ fn parse_page(app: &App) -> (Element<'_, Message>, Element<'_, Message>) {
         group(rows),
     ]
     .spacing(16)
-    .extend(recent_deviceinfo(app));
+    .extend(recent_files(
+        app,
+        &app.preferences.recent_deviceinfo,
+        Message::ParseRecent,
+        Message::ParseForget,
+    ));
     let mut ready = false;
     if let Some(parsed) = parsed {
         if parsed.view.is_some() {

@@ -25,6 +25,10 @@ pub(super) enum AdvancedMessage {
     Open(Page),
     PickImages,
     ImagesPicked(Option<Vec<PathBuf>>),
+    /// Choose a recent image, or remove it from the list.
+    RecentImage(PathBuf),
+    ForgetImage(PathBuf),
+    Inspect,
     /// Selecting and scrolling in the image report.
     Report(text_editor::Action),
     Convert,
@@ -75,6 +79,8 @@ pub(super) struct Advanced {
     sort: Option<(Column, bool)>,
     /// The review of the partition changes is open.
     pub review: bool,
+    /// The chosen images and, once inspected, their report.
+    images: Vec<PathBuf>,
     pub report: Option<text_editor::Content>,
     pub xml_source: Option<PathBuf>,
     pub xml_output: Option<PathBuf>,
@@ -236,6 +242,9 @@ impl App {
         match result {
             Ok(report) => {
                 self.advanced.report = Some(text_editor::Content::with_text(&report));
+                if self.preferences.remember_images(&self.advanced.images) {
+                    self.save_preferences();
+                }
             }
             Err(error) => self.error = Some(error),
         }
@@ -279,8 +288,7 @@ impl App {
         if let Some(paths) = paths {
             self.error = None;
             self.advanced.report = None;
-            self.activity = Some(Activity::Inspect);
-            worker::inspect_images(self.tx.clone(), paths);
+            self.advanced.images = paths;
         }
     }
     pub(super) fn advanced_update(&mut self, message: AdvancedMessage) -> Task<Message> {
@@ -289,15 +297,35 @@ impl App {
                 self.page = page;
                 self.agreed = false;
                 self.error = None;
+                if page == Page::ImageInfo {
+                    self.advanced.images.clear();
+                    self.advanced.report = None;
+                }
             }
             AdvancedMessage::PickImages if self.demo => {
-                self.images_reported(Ok(DEMO_REPORT.into()));
+                self.images_picked(Some(vec![
+                    r"D:\TB520FU_ROW_OPEN_USER_Q29300.0_A17_ZUI_18.5.10.037_ST_260929\image\boot.img".into(),
+                    r"D:\TB520FU_ROW_OPEN_USER_Q29300.0_A17_ZUI_18.5.10.037_ST_260929\image\recovery.img".into(),
+                ]));
             }
             AdvancedMessage::PickImages => {
                 self.activity = Some(Activity::Dialog);
+                // Start where the latest image was.
+                let start = self
+                    .advanced
+                    .images
+                    .iter()
+                    .chain(&self.preferences.recent_images)
+                    .filter_map(|path| path.parent())
+                    .find(|folder| folder.is_dir())
+                    .map(std::path::Path::to_path_buf);
                 return Task::perform(
-                    async {
-                        let files = rfd::AsyncFileDialog::new()
+                    async move {
+                        let mut dialog = rfd::AsyncFileDialog::new();
+                        if let Some(start) = start {
+                            dialog = dialog.set_directory(start);
+                        }
+                        let files = dialog
                             .add_filter("Image", &["img"])
                             .add_filter("*", &["*"])
                             .pick_files()
@@ -308,6 +336,23 @@ impl App {
                 );
             }
             AdvancedMessage::ImagesPicked(_) => {}
+            AdvancedMessage::RecentImage(path) => self.images_picked(Some(vec![path])),
+            AdvancedMessage::ForgetImage(path) => {
+                if self.preferences.forget_image(&path) {
+                    self.save_preferences();
+                }
+            }
+            AdvancedMessage::Inspect if self.advanced.images.is_empty() => {}
+            AdvancedMessage::Inspect => {
+                self.error = None;
+                self.advanced.report = None;
+                if self.demo {
+                    self.images_reported(Ok(DEMO_REPORT.into()));
+                } else {
+                    self.activity = Some(Activity::Inspect);
+                    worker::inspect_images(self.tx.clone(), self.advanced.images.clone());
+                }
+            }
             AdvancedMessage::Report(action) => {
                 // Read-only: only selecting and scrolling pass through.
                 if let Some(report) = &mut self.advanced.report
@@ -494,9 +539,53 @@ pub(super) fn page(app: &App) -> (Element<'_, Message>, Element<'_, Message>) {
     .spacing(16);
     (content.into(), space().into())
 }
+/// How many chosen images are named before the rest is only counted.
+const NAMES_SHOWN: usize = 8;
 pub(super) fn image_info(app: &App) -> (Element<'_, Message>, Element<'_, Message>) {
     let mut content =
         column![title(app, "view_image_info", "view_image_info_description")].spacing(16);
+    let images = &app.advanced.images;
+    let text = |value: String| {
+        label(value)
+            .size(14)
+            .color(muted())
+            .wrapping(widget::text::Wrapping::WordOrGlyph)
+    };
+    let mut names: Vec<_> = images
+        .iter()
+        .take(NAMES_SHOWN)
+        .map(|path| path.file_name().unwrap_or_default().to_string_lossy())
+        .collect();
+    if images.len() > NAMES_SHOWN {
+        names.push(format!("… (+{})", images.len() - NAMES_SHOWN).into());
+    }
+    let mut chosen = column![].spacing(2);
+    if names.is_empty() {
+        chosen = chosen.push(text(app.tr("view_not_selected").into()));
+    } else {
+        chosen = chosen.push(text(names.join(", ")).color(ink()));
+    }
+    // The file dialog chooses files of one folder.
+    if let Some(folder) = images.first().and_then(|path| path.parent()) {
+        chosen = chosen.push(
+            text(short_path(folder, value_width(app, 120.0)))
+                .size(13)
+                .wrapping(widget::text::Wrapping::None),
+        );
+    }
+    let chosen = group_row(
+        app.tr("view_image_files"),
+        chosen.into(),
+        Some(
+            action(
+                app.tr("view_choose_file"),
+                send(AdvancedMessage::PickImages),
+                !app.busy(),
+            )
+            .into(),
+        ),
+    );
+    content = content.push(group(vec![chosen]));
     if app.activity == Some(Activity::Inspect) {
         content = content.push(small(app.tr("view_inspecting_images")));
     }
@@ -507,9 +596,17 @@ pub(super) fn image_info(app: &App) -> (Element<'_, Message>, Element<'_, Messag
                 .font(REPORT_FONT)
                 .size(13)
                 .padding(12)
-                .height(420)
-                .wrapping(iced::widget::text::Wrapping::WordOrGlyph),
+                .height(Fill)
+                // Long paths and hashes have no spaces to break at.
+                .wrapping(iced::widget::text::Wrapping::Glyph),
         );
+    } else {
+        content = content.extend(recent_files(
+            app,
+            &app.preferences.recent_images,
+            |path| send(AdvancedMessage::RecentImage(path)),
+            |path| send(AdvancedMessage::ForgetImage(path)),
+        ));
     }
     let mut buttons = row![space().width(Fill), back(app)].spacing(12);
     if app.advanced.report.is_some() {
@@ -523,9 +620,9 @@ pub(super) fn image_info(app: &App) -> (Element<'_, Message>, Element<'_, Messag
         );
     }
     buttons = buttons.push(action(
-        app.tr("view_choose_images"),
-        send(AdvancedMessage::PickImages),
-        !app.busy(),
+        app.tr("view_inspect"),
+        send(AdvancedMessage::Inspect),
+        !app.busy() && !images.is_empty(),
     ));
     (content.into(), buttons.into())
 }
@@ -1008,6 +1105,30 @@ mod tests {
         assert_eq!(first(&app), index(&app, "userdata"));
         let _ = app.update(send(AdvancedMessage::Sort(Column::Size)));
         assert_eq!(first(&app), 0);
+    }
+
+    #[test]
+    fn images_are_chosen_then_inspected_and_forgotten_when_the_page_opens_again() {
+        let mut app = open(Page::ImageInfo);
+        let _ = app.update(send(AdvancedMessage::Inspect));
+        assert!(app.advanced.report.is_none(), "nothing is chosen");
+        let _ = app.update(send(AdvancedMessage::PickImages));
+        assert_eq!(app.advanced.images.len(), 2);
+        assert!(app.advanced.report.is_none());
+        assert!(app.preferences.recent_images.is_empty());
+        // A cancelled dialog keeps the choice.
+        let _ = app.update(send(AdvancedMessage::ImagesPicked(None)));
+        let _ = app.update(send(AdvancedMessage::Inspect));
+        assert!(app.advanced.report.is_some());
+        assert_eq!(app.preferences.recent_images, app.advanced.images);
+
+        let recent = app.preferences.recent_images[1].clone();
+        let _ = app.update(send(AdvancedMessage::Open(Page::ImageInfo)));
+        assert!(app.advanced.images.is_empty() && app.advanced.report.is_none());
+        let _ = app.update(send(AdvancedMessage::RecentImage(recent.clone())));
+        assert_eq!(app.advanced.images, std::slice::from_ref(&recent));
+        let _ = app.update(send(AdvancedMessage::ForgetImage(recent)));
+        assert_eq!(app.preferences.recent_images.len(), 1);
     }
 
     #[test]

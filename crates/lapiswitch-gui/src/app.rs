@@ -2164,8 +2164,10 @@ impl App {
             "advanced" => self.page = Page::Advanced,
             "image-info" | "image-info-empty" => {
                 self.page = Page::ImageInfo;
+                self.preferences.recent_images = vec!["Demo/image/vbmeta.img".into()];
                 if screen == "image-info" {
                     let _ = self.update(Message::Advanced(advanced::AdvancedMessage::PickImages));
+                    let _ = self.update(Message::Advanced(advanced::AdvancedMessage::Inspect));
                 }
             }
             "convert-xml" => {
