@@ -2,6 +2,7 @@ name: Weekly checks
 
 # Things that break without a change of ours: new advisories for the libraries
 # in use, moved or replaced files that the app downloads, and new LTBox releases.
+# The tests on Apple silicon are also here, because its runners are often busy.
 on:
   schedule:
     - cron: '17 4 * * 1'
@@ -56,6 +57,27 @@ jobs:
           echo "LTBox ${latest} is out; last checked: ${CHECKED}. [Changes](${changes})" >> "${GITHUB_STEP_SUMMARY}"
           echo "::error title=New LTBox release::LTBox ${latest} is out; last checked: ${CHECKED}. ${changes}"
           exit 1
+
+  # Cancelled after 15 minutes when no runner is free; rerun it then. Also run
+  # this workflow by hand before a release.
+  test-macos-arm64:
+    name: Test macos-arm64
+    runs-on: macos-26
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+      - name: Install the Rust toolchain of rust-toolchain.toml
+        timeout-minutes: 10
+        run: rustup toolchain install
+      - name: Clippy
+        run: >-
+          cargo clippy --locked --all-targets
+          -p lapiswitch-core -p lapiswitch-gui -p lapiswitch-cli -p lapiswitch-devices
+          -- -D warnings
+      - name: Test
+        run: cargo test --workspace --locked --no-fail-fast
+      - name: Test the vendored qdl
+        run: cargo test -p qdl --lib --locked
 
   downloads:
     name: Downloads / ${{ matrix.name }}
