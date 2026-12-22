@@ -227,7 +227,7 @@ fn nav_marker<'a>(selected: bool, height: f32) -> Element<'a, Message> {
 /// Locked while an operation runs.
 fn navigation(app: &App) -> Element<'_, Message> {
     let current = nav_section(app);
-    let idle = !app.busy();
+    let idle = !app.busy() && !app.partitions_listed();
     let supported = !app.device.unsupported_model();
     let writable = supported && !app.device.dump_only();
     let item = |index: usize,

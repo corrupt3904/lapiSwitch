@@ -156,11 +156,15 @@ fn is_chosen(row: &Row, page: Page) -> bool {
 const SEARCH: &str = "partition-search";
 
 impl App {
+    /// The partitions of a device waiting in EDL are listed. The side menu is
+    /// locked meanwhile, so that Cancel boots the device again.
+    pub(super) fn partitions_listed(&self) -> bool {
+        self.page.partitions() && self.advanced.rows.is_some()
+    }
     /// The partition search can be typed into: it is shown and no dialog
     /// covers it.
     fn partition_search_open(&self) -> bool {
-        self.page.partitions()
-            && self.advanced.rows.is_some()
+        self.partitions_listed()
             && self.activity.is_none()
             && !self.advanced.review
             && !self.close_warning
@@ -1186,8 +1190,9 @@ mod tests {
             if let Some(mode) = mode {
                 app.device.snapshot.mode = mode;
             }
+            assert!(app.partitions_listed(), "the side menu is locked");
             let _ = app.update(send(AdvancedMessage::Cancel));
-            assert!(app.advanced.rows.is_none());
+            assert!(!app.partitions_listed() && app.advanced.rows.is_none());
             assert_eq!(app.page, page);
             assert_eq!(app.notice.is_some(), rebooted);
         }

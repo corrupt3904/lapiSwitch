@@ -1814,7 +1814,7 @@ impl App {
             Subscription::none()
         };
         // Clicks give the keyboard back to the partition search.
-        let clicks = if self.page.partitions() && self.advanced.rows.is_some() {
+        let clicks = if self.partitions_listed() {
             iced::event::listen_with(|event, _, _| match event {
                 iced::Event::Mouse(
                     iced::mouse::Event::ButtonPressed(_) | iced::mouse::Event::ButtonReleased(_),
