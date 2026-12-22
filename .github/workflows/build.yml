@@ -2,7 +2,8 @@ name: Build
 
 # Every push is checked and built for all platforms; the packages are kept as
 # workflow artifacts. A `v*` tag also puts them into a draft release, which is
-# only published by hand.
+# only published by hand. A manual run with a tag name rehearses that release:
+# the same packages and checks, but no tag and no draft.
 on:
   push:
     branches: [main]
@@ -11,9 +12,14 @@ on:
   pull_request:
     paths-ignore: ['**/*.md']
   workflow_dispatch:
+    inputs:
+      rehearse:
+        description: 'Rehearse the release of this tag, such as v0.1.0-pre.3 (empty: normal build)'
+        type: string
+        default: ''
 
 concurrency:
-  group: build-${{ github.ref }}
+  group: build-${{ github.ref }}-${{ inputs.rehearse }}
   cancel-in-progress: ${{ !startsWith(github.ref, 'refs/tags/') }}
 
 permissions:
@@ -34,19 +40,27 @@ jobs:
     timeout-minutes: 5
     outputs:
       label: ${{ steps.label.outputs.label }}
+      # The tag that is released or rehearsed, otherwise empty.
+      release: ${{ steps.label.outputs.release }}
     steps:
       - uses: actions/checkout@v7
       - id: label
         # v0.1.0-pre.2 must be built from version 0.1.0.
+        env:
+          TAG: ${{ startsWith(github.ref, 'refs/tags/') && github.ref_name || inputs.rehearse }}
         run: |
           version="$(sed -n -E 's/^version = "([^"]+)".*/\1/p' Cargo.toml | head -1)"
-          if [[ "${GITHUB_REF}" == refs/tags/* ]]; then
-            base="${GITHUB_REF_NAME%%-*}"
-            if [[ "${base}" != "v${version}" ]]; then
-              echo "::error::Tag ${GITHUB_REF_NAME} does not match version ${version} in Cargo.toml."
+          if [[ -n "${TAG}" ]]; then
+            if [[ ! "${TAG}" =~ ^v[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.]+)?$ ]]; then
+              echo "::error::The tag must look like v0.1.0 or v0.1.0-pre.2."
               exit 1
             fi
-            echo "label=${GITHUB_REF_NAME}" >> "${GITHUB_OUTPUT}"
+            if [[ "${TAG%%-*}" != "v${version}" ]]; then
+              echo "::error::Tag ${TAG} does not match version ${version} in Cargo.toml."
+              exit 1
+            fi
+            echo "label=${TAG}" >> "${GITHUB_OUTPUT}"
+            echo "release=${TAG}" >> "${GITHUB_OUTPUT}"
           else
             echo "label=${GITHUB_SHA:0:7}" >> "${GITHUB_OUTPUT}"
           fi
@@ -102,7 +116,7 @@ jobs:
       - name: Advisories
         # A new advisory must not fail an unrelated push, only a release.
         id: advisories
-        continue-on-error: ${{ !startsWith(github.ref, 'refs/tags/') }}
+        continue-on-error: ${{ !startsWith(github.ref, 'refs/tags/') && !inputs.rehearse }}
         run: cargo deny --locked check advisories
       - name: Report advisories
         if: ${{ !cancelled() && steps.advisories.outcome == 'failure' }}
@@ -127,7 +141,7 @@ jobs:
     env:
       PACKAGE: lapiSwitch-${{ needs.version.outputs.label }}-${{ matrix.name }}
       # The version shown in the app and compared with newer releases.
-      LAPISWITCH_RELEASE: ${{ startsWith(github.ref, 'refs/tags/v') && github.ref_name || '' }}
+      LAPISWITCH_RELEASE: ${{ needs.version.outputs.release }}
     steps:
       - uses: actions/checkout@v7
       - name: Install Linux libraries
@@ -185,9 +199,27 @@ jobs:
           if-no-files-found: error
           compression-level: 0
 
+  verify:
+    name: Check the release files
+    needs: [version, build]
+    if: needs.version.outputs.release != ''
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    env:
+      TAG: ${{ needs.version.outputs.release }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: lapiSwitch-*
+          path: dist
+          merge-multiple: true
+      - name: Files, checksums and the version in every program
+        run: bash misc/check-release.sh dist "${TAG}"
+
   release:
     name: Draft release
-    needs: [version, test, dependencies, build]
+    needs: [version, test, dependencies, build, verify]
     if: startsWith(github.ref, 'refs/tags/v')
     runs-on: ubuntu-24.04
     timeout-minutes: 10

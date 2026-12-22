@@ -1,7 +1,7 @@
 name: Weekly checks
 
 # Things that break without a change of ours: new advisories for the libraries
-# in use, and moved or replaced files that the app downloads.
+# in use, moved or replaced files that the app downloads, and new LTBox releases.
 on:
   schedule:
     - cron: '17 4 * * 1'
@@ -34,6 +34,28 @@ jobs:
         with:
           tool: cargo-deny@0.22.3
       - run: cargo deny --locked check
+
+  ltbox:
+    name: New LTBox release
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    env:
+      # The last LTBox release that was compared with this repository. Raise it
+      # after looking at a newer one, also when nothing had to be taken over.
+      CHECKED: v3.4.0
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      # Fails on purpose: GitHub only sends a mail for a failed run.
+      - run: |
+          latest="$(gh api repos/miner7222/LTBox/releases/latest --jq .tag_name)"
+          if [[ "${latest}" == "${CHECKED}" ]]; then
+            echo "LTBox ${latest} was already checked."
+            exit 0
+          fi
+          changes="https://github.com/miner7222/LTBox/compare/${CHECKED}...${latest}"
+          echo "LTBox ${latest} is out; last checked: ${CHECKED}. [Changes](${changes})" >> "${GITHUB_STEP_SUMMARY}"
+          echo "::error title=New LTBox release::LTBox ${latest} is out; last checked: ${CHECKED}. ${changes}"
+          exit 1
 
   downloads:
     name: Downloads / ${{ matrix.name }}
