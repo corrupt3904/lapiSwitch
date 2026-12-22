@@ -356,7 +356,7 @@ fn navigation(app: &App) -> Element<'_, Message> {
             app.tr("view_simple_firmware_flashing"),
             Message::Simple,
             idle,
-            false
+            true
         ),
         space().height(Fill),
         container(divider).padding([6, 6]),
@@ -1860,11 +1860,55 @@ fn dump(app: &App) -> (Element<'_, Message>, Element<'_, Message>) {
         ),
     )
 }
-/// Simple firmware flash setup: the package folder, what is skipped and
-/// consent.
+/// Simple firmware flash setup: the package folder, what its images say and
+/// consent. The values are only shown, never compared with the device.
 fn simple_flash(app: &App) -> (Element<'_, Message>, Element<'_, Message>) {
-    let location = app.simple.as_ref();
-    let content = column![
+    let location = app.simple.as_ref().map(|(location, _)| location);
+    let details = app.simple.as_ref().map(|(_, details)| details);
+    // A dash before a package is chosen, else the value or "not determined".
+    let value = |text: Option<String>| -> Element<'_, Message> {
+        match (details, text) {
+            (None, _) => label("—").size(14).color(muted()).into(),
+            (_, Some(text)) => label(text).size(14).into(),
+            (_, None) => label(app.tr("view_not_determined"))
+                .size(14)
+                .color(muted())
+                .into(),
+        }
+    };
+    let mut rows = vec![
+        group_row(
+            app.tr("view_model_number"),
+            value(details.and_then(|d| d.model.clone())),
+            None,
+        ),
+        group_row(
+            app.tr("view_build_number"),
+            value(details.and_then(|d| d.build.clone())),
+            None,
+        ),
+        group_row(
+            app.tr("view_region"),
+            value(details.and_then(|d| d.region.map(|region| region.token().into()))),
+            None,
+        ),
+    ];
+    for (index, name) in [
+        app.tr("view_rollback_index_boot"),
+        app.tr("view_rollback_index_vbmeta_system"),
+        app.tr("view_rollback_index_recovery"),
+        app.tr("view_rollback_index_vbmeta"),
+    ]
+    .into_iter()
+    .enumerate()
+    {
+        rows.push(group_row(
+            name,
+            value(details.and_then(|d| d.rollback[index].map(|index| index.to_string()))),
+            None,
+        ));
+    }
+    let mut content = column![
         title(
             app,
             "view_simple_firmware_flashing",
@@ -1889,34 +1933,22 @@ fn simple_flash(app: &App) -> (Element<'_, Message>, Element<'_, Message>) {
                 .size(14)
                 .color(muted())
                 .into(),
-                None,
+                Some(small(app.tr("view_loader_chosen_automatically")).into()),
             ),
         ]),
-        group(vec![
-            model_row(app),
-            group_row(
-                app.tr("view_user_data"),
-                label(app.tr("view_depends_on_the_package"))
-                    .size(14)
-                    .color(fluent::p().caution)
-                    .into(),
-                None,
-            ),
-            group_row(
-                app.tr("view_safety_checks"),
-                label(app.tr("view_safety_checks_skipped"))
-                    .size(14)
-                    .color(danger())
-                    .into(),
-                None,
-            ),
-        ]),
-        small(app.tr("view_encrypted_x_files_are_decrypted_to")),
-        checkbox(app.agreed)
-            .label(app.tr("view_simple_flash_agree"))
-            .on_toggle(Message::Agree),
     ]
     .spacing(14);
+    if app.activity == Some(Activity::Inspect) {
+        content = content.push(small(app.tr("view_reading_firmware_information")));
+    }
+    content = content
+        .push(group(rows))
+        .push(small(app.tr("view_encrypted_x_files_are_decrypted_to")))
+        .push(
+            checkbox(app.agreed)
+                .label(app.tr("view_simple_flash_agree"))
+                .on_toggle(Message::Agree),
+        );
     (
         content.into(),
         start_footer(
@@ -1930,6 +1962,7 @@ fn simple_flash(app: &App) -> (Element<'_, Message>, Element<'_, Message>) {
                     Message::Start,
                     app.can_start(),
                 )
+                .style(fluent::danger_style)
                 .into(),
             ],
         ),

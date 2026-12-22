@@ -8,11 +8,13 @@ use std::path::{Path, PathBuf};
 
 use ltbox_device::edl::{self, RawprogramMode, RawprogramXml};
 
+use crate::avb_info;
 use crate::device::Device;
 use crate::firmware::{self, FirmwareError};
 use crate::live;
 use crate::prepare::native::NativeDevice;
 use crate::prepare::{Connection, DeviceIo, PrepareError};
+use crate::region::Region;
 
 /// The flashable folder of a package and the EDL loader shipped with it.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -35,6 +37,51 @@ pub fn locate(folder: &Path) -> Result<Location, FirmwareError> {
         .find_map(|name| firmware::find_loader(&image_dir, name))
         .ok_or_else(|| FirmwareError::LoaderMissing(names[0], image_dir.display().to_string()))?;
     Ok(Location { image_dir, loader })
+}
+
+/// The images whose rollback index is shown, in display order.
+pub const INDEXED_IMAGES: [&str; 4] = ["boot", "vbmeta_system", "recovery", "vbmeta"];
+
+/// What the package's images say about it, for display only: a value that
+/// cannot be read is `None` and never stops a simple flash.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct Details {
+    pub model: Option<String>,
+    pub build: Option<String>,
+    pub region: Option<Region>,
+    /// In the order of [`INDEXED_IMAGES`].
+    pub rollback: [Option<u64>; 4],
+}
+
+/// Reads the package's images; the device is not contacted.
+pub fn read_details(image_dir: &Path) -> Details {
+    let read = |name: &str| avb_info::read_avb(&image_dir.join(format!("{name}.img"))).ok();
+    let images = INDEXED_IMAGES.map(read);
+    let fingerprint = images[1].as_ref().and_then(|avb| avb.build_fingerprint());
+    let fingerprint = fingerprint.as_deref();
+    let device = fingerprint.and_then(Device::identify);
+    let region = std::fs::read(image_dir.join("vendor_boot.img"))
+        .ok()
+        .and_then(|image| {
+            // Without a known model, any device's region marker may fit.
+            Device::all()
+                .filter(|known| device.is_none_or(|device| device == *known))
+                .find_map(|known| crate::vendor_boot::region(known.region_marker(), &image).ok())
+        });
+    Details {
+        model: device
+            .map(|device| device.model().to_owned())
+            .or_else(|| fingerprint.and_then(|text| fingerprint_part(text, 1))),
+        build: fingerprint.and_then(|text| fingerprint_part(text, 4)),
+        region,
+        rollback: images.map(|avb| avb.map(|avb| avb.rollback_index)),
+    }
+}
+
+/// A part of `brand/product/device:release/id/incremental:type/tags`.
+fn fingerprint_part(fingerprint: &str, index: usize) -> Option<String> {
+    let part = fingerprint.split('/').nth(index)?.split(':').next()?.trim();
+    (!part.is_empty()).then(|| part.to_owned())
 }
 
 /// A package ready to be written: the XML files LTBox selects for a flash.
@@ -282,6 +329,27 @@ mod tests {
             file_names(package.patch.iter().map(PathBuf::as_path)),
             "patch4.xml"
         );
+    }
+
+    #[test]
+    fn the_build_number_and_product_come_from_the_fingerprint() {
+        let fp = "qti/TB520FU/TB520FU:16/BQ2A/ZUXOS_1.5.10.186_260408_PRC:user/release-keys";
+        assert_eq!(fingerprint_part(fp, 1).as_deref(), Some("TB520FU"));
+        assert_eq!(
+            fingerprint_part(fp, 4).as_deref(),
+            Some("ZUXOS_1.5.10.186_260408_PRC")
+        );
+        assert_eq!(fingerprint_part("custom", 4), None);
+    }
+
+    #[test]
+    fn unreadable_images_leave_the_details_empty_without_refusing_the_package() {
+        let root = package_folder();
+        let image = root.path().join("image");
+        std::fs::write(image.join("boot.img"), b"not an avb image").unwrap();
+        std::fs::write(image.join("vendor_boot.img"), b"no region").unwrap();
+        assert_eq!(read_details(&image), Details::default());
+        assert!(open_package(root.path(), &mut vec![]).is_ok());
     }
 
     struct Fake {

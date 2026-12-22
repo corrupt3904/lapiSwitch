@@ -69,7 +69,7 @@ impl App {
         } else if self.page == Page::Simple {
             self.launch(
                 worker::Action::Simple {
-                    folder: self.simple.clone().expect("located package").image_dir,
+                    folder: self.simple.clone().expect("located package").0.image_dir,
                 },
                 RunKind::Simple,
             );

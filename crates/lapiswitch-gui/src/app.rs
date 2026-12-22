@@ -188,9 +188,12 @@ struct App {
     region: Option<Region>,
     folder: Option<PathBuf>,
     report: Option<FirmwareReport>,
-    /// The package chosen for a simple flash; only its folder and loader
-    /// were looked up.
-    simple: Option<lapiswitch_core::simple_flash::Location>,
+    /// The package chosen for a simple flash and what its images say, which
+    /// is only shown.
+    simple: Option<(
+        lapiswitch_core::simple_flash::Location,
+        lapiswitch_core::simple_flash::Details,
+    )>,
     country: Option<String>,
     rollback_mode: lapiswitch_core::deviceinfo::RollbackMode,
     rollback_open: bool,
@@ -1367,14 +1370,10 @@ impl App {
                 worker::validate(self.tx.clone(), path);
             }
             Picker::SimpleFirmware => {
+                self.simple = None;
                 self.agreed = false;
-                match lapiswitch_core::simple_flash::locate(&path) {
-                    Ok(location) => self.simple = Some(location),
-                    Err(error) => {
-                        self.simple = None;
-                        self.error = Some(error.to_string());
-                    }
-                }
+                self.activity = Some(Activity::Inspect);
+                worker::find_simple(self.tx.clone(), path);
             }
             Picker::Output if self.page == Page::Settings => {
                 let previous = self.preferences.storage_root.replace(path.clone());
@@ -1467,6 +1466,16 @@ impl App {
                     }
                     Err(error) => {
                         self.report = None;
+                        self.error = Some(error);
+                    }
+                }
+            }
+            Event::SimpleFound(result) => {
+                self.activity = None;
+                match result {
+                    Ok(found) => self.simple = Some(found),
+                    Err(error) => {
+                        self.simple = None;
                         self.error = Some(error);
                     }
                 }
@@ -1684,10 +1693,23 @@ impl App {
                 let root = PathBuf::from(
                     r"D:\TB520FU_ROW_OPEN_USER_Q29300.0_A17_ZUI_18.5.10.037_ST_260929",
                 );
-                self.simple = Some(lapiswitch_core::simple_flash::Location {
-                    image_dir: root.join("image"),
-                    loader: root.join("image").join("xbl_s_devprg_ns.melf"),
-                });
+                self.simple = Some((
+                    lapiswitch_core::simple_flash::Location {
+                        image_dir: root.join("image"),
+                        loader: root.join("image").join("xbl_s_devprg_ns.melf"),
+                    },
+                    lapiswitch_core::simple_flash::Details {
+                        model: Some("TB520FU".into()),
+                        build: Some("ZUI_18.5.10.037_260929_ROW".into()),
+                        region: Some(Region::Row),
+                        rollback: [
+                            Some(1775347200),
+                            Some(1775347200),
+                            Some(1775347200),
+                            Some(0),
+                        ],
+                    },
+                ));
             }
             Picker::DumpRoot => self.preferences.dump_root = Some("Demo/dumps".into()),
             Picker::DeviceInfoFile => {

@@ -12,6 +12,7 @@ use lapiswitch_core::firmware::{FirmwareReport, check_firmware};
 use lapiswitch_core::prepare::{Connection, DeviceIo, native::NativeDevice};
 use lapiswitch_core::recovery_flow::EditRequest;
 use lapiswitch_core::region::Region;
+use lapiswitch_core::simple_flash;
 use lapiswitch_core::stage1::{self, native::NativeStage};
 use lapiswitch_core::state::Request as RunRequest;
 use lapiswitch_core::state::{FlashOptions, ResumeAction, RunState, StateStore};
@@ -84,6 +85,8 @@ pub enum Action {
 #[derive(Debug, Clone)]
 pub enum Event {
     Validated(Result<FirmwareReport, String>),
+    /// The package chosen for a simple flash and what its images say.
+    SimpleFound(Result<(simple_flash::Location, simple_flash::Details), String>),
     ConfirmEdlStart(Sender<bool>),
     ConfirmUnrecognizedFirmware(Sender<bool>),
     /// Keep mode in TWRP: firmware indices are below DeviceInfo. `true`
@@ -128,6 +131,19 @@ pub fn validate(tx: Sender<Event>, folder: PathBuf) {
             Err(_) => Event::Validated(Err(lapiswitch_core::msg!("run_validate_crashed"))),
         };
         let _ = tx.send(event);
+    });
+}
+
+/// Finds a simple flash's folder and loader and reads what is shown of it.
+pub fn find_simple(tx: Sender<Event>, folder: PathBuf) {
+    std::thread::spawn(move || {
+        let result = std::panic::catch_unwind(|| {
+            let location = simple_flash::locate(&folder).map_err(|e| e.to_string())?;
+            let details = simple_flash::read_details(&location.image_dir);
+            Ok((location, details))
+        })
+        .unwrap_or_else(|_| Err(lapiswitch_core::msg!("run_validate_crashed")));
+        let _ = tx.send(Event::SimpleFound(result));
     });
 }
 
@@ -436,7 +452,7 @@ fn run(request: Request, tx: &Sender<Event>) -> Result<Vec<String>, String> {
                 )
             }
             Action::Simple { folder } => {
-                use lapiswitch_core::simple_flash::{self, Stage};
+                use simple_flash::Stage;
                 let _ = tx.send(Event::Progress(Step::Check));
                 // An unfinished run still needs the device it changed.
                 if pending(&request.state_path)?.is_some() {
