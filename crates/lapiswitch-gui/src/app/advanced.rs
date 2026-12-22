@@ -212,6 +212,7 @@ impl App {
     /// The device left EDL or its scan ended; probe it again at once.
     fn edl_activity_ended(&mut self) {
         self.activity = None;
+        self.close_warning = false;
         self.transfer_line = None;
         self.device.next = std::time::Instant::now();
     }
@@ -1157,6 +1158,18 @@ mod tests {
         assert_eq!(app.advanced.images, std::slice::from_ref(&recent));
         let _ = app.update(send(AdvancedMessage::ForgetImage(recent)));
         assert_eq!(app.preferences.recent_images.len(), 1);
+    }
+
+    #[test]
+    fn closing_while_the_partitions_are_read_asks_first() {
+        let mut app = open(Page::PartitionDump);
+        app.activity = Some(Activity::Edl);
+        let _ = app.update(Message::Close);
+        assert!(app.close_warning);
+        drop(app.view());
+        // The question goes away with the work it is about.
+        app.event(Event::Partitions(Ok(demo_partitions())));
+        assert!(!app.close_warning && app.activity.is_none());
     }
 
     #[test]

@@ -85,7 +85,7 @@ The default data location is `%LOCALAPPDATA%\lapiSwitch`:
 
 Change the log and backup folder under **Settings → Logs and backup location**; settings and the run record always stay in `%LOCALAPPDATA%\lapiSwitch`. Keep the complete backup folder and saved records together.
 
-Use **Restore original** in the navigation to restore the backed-up GPT, Recovery and vendor_boot configuration and, when DeviceInfo was changed, the complete original DeviceInfo. **This does not roll back the entire installed firmware.**
+Use **Restore original** in the navigation to restore the backed-up GPT, Recovery and vendor_boot configuration and, when DeviceInfo was changed, the complete original DeviceInfo. It only undoes a run that stopped partway: the backup of a run that finished or started installing firmware is refused. **This does not roll back the entire installed firmware.**
 
 Resume and restore depend on the available evidence. If the DeviceInfo write result cannot be established or backup verification fails, the app may refuse automatic recovery.
 

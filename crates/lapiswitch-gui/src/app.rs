@@ -59,6 +59,14 @@ impl Page {
     fn partitions(self) -> bool {
         matches!(self, Self::PartitionDump | Self::PartitionFlash)
     }
+    /// The page has the Start button of a new run.
+    fn starts_run(self) -> bool {
+        self.partitions()
+            || matches!(
+                self,
+                Self::Confirm | Self::Edit | Self::Bootloader | Self::Dump | Self::Simple
+            )
+    }
 }
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 enum Activity {
@@ -969,7 +977,10 @@ impl App {
             Message::RunArchived(result) => return self.run_archived(result),
             Message::Close if self.activity == Some(Activity::Archive) => {}
             Message::Close => {
-                if matches!(self.activity, Some(Activity::Run | Activity::Install)) {
+                if matches!(
+                    self.activity,
+                    Some(Activity::Run | Activity::Install | Activity::Edl)
+                ) {
                     self.close_warning = true;
                 } else {
                     return iced::exit();

@@ -3,15 +3,8 @@ use super::*;
 
 impl App {
     pub(super) fn can_archive_run(&self) -> bool {
-        matches!(
-            self.page,
-            Page::Confirm
-                | Page::Edit
-                | Page::Bootloader
-                | Page::Simple
-                | Page::PartitionDump
-                | Page::PartitionFlash
-        ) && self.can_start()
+        self.page.starts_run()
+            && self.can_start()
             && self.pending.is_some()
             && !self.fix.confirm
             && !self.country_open
@@ -21,17 +14,7 @@ impl App {
 
     pub(super) fn start_conversion(&mut self) -> Task<Message> {
         self.refresh_pending();
-        if !matches!(
-            self.page,
-            Page::Confirm
-                | Page::Edit
-                | Page::Bootloader
-                | Page::Dump
-                | Page::Simple
-                | Page::PartitionDump
-                | Page::PartitionFlash
-        ) || !self.can_start()
-        {
+        if !self.page.starts_run() || !self.can_start() {
             self.error = self.start_blocker().map(str::to_owned);
             return Task::none();
         }
@@ -61,17 +44,7 @@ impl App {
     pub(super) fn start_verified(&mut self) {
         // A second instance may have left a run while the device was probed.
         self.refresh_pending();
-        if !matches!(
-            self.page,
-            Page::Confirm
-                | Page::Edit
-                | Page::Bootloader
-                | Page::Dump
-                | Page::Simple
-                | Page::PartitionDump
-                | Page::PartitionFlash
-        ) || !self.can_start()
-        {
+        if !self.page.starts_run() || !self.can_start() {
             self.error = self.start_blocker().map(str::to_owned);
         } else if let Some(pending) = &self.pending {
             self.archive_confirmation = Some(pending.state.clone());
@@ -376,6 +349,31 @@ mod tests {
         let mut app = simple();
         let _ = app.update(Message::Simple);
         assert!(!app.agreed && app.page == Page::Simple);
+    }
+
+    #[test]
+    fn every_page_that_starts_a_run_can_archive_an_unfinished_one() {
+        for (screen, page) in [
+            ("confirm-pending", Page::Confirm),
+            ("deviceinfo-edit", Page::Edit),
+            ("bootloader", Page::Bootloader),
+            ("dump", Page::Dump),
+            ("simple-flash", Page::Simple),
+            ("partition-dump", Page::PartitionDump),
+            ("partition-flash", Page::PartitionFlash),
+        ] {
+            let mut app = App::base(true);
+            app.seed_preview(screen);
+            assert_eq!(app.page, page);
+            app.agreed = true;
+            app.pending = ready().pending;
+            assert!(app.can_start(), "{screen}: {:?}", app.start_blocker());
+            let _ = app.update(Message::Start);
+            assert!(app.archive_confirmation.is_some(), "{screen}");
+            assert!(app.can_archive_run(), "{screen}");
+            let _ = app.update(Message::ConfirmArchiveRun);
+            assert_eq!(app.activity, Some(Activity::Archive), "{screen}");
+        }
     }
 
     #[test]

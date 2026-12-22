@@ -713,14 +713,8 @@ fn run(request: Request, tx: &Sender<Event>) -> Result<Vec<String>, String> {
                 if let Some(state) = store.load()?
                     && state.backup_dir.canonicalize().map_err(|e| e.to_string())?
                         == backup.path().canonicalize().map_err(|e| e.to_string())?
-                    && matches!(
-                        state.recovery.phase,
-                        lapiswitch_core::recovery_flow::Phase::FirmwareWriting
-                            | lapiswitch_core::recovery_flow::Phase::FinalReboot
-                            | lapiswitch_core::recovery_flow::Phase::Done
-                    )
                 {
-                    return Err(lapiswitch_core::msg!("run_restore_firmware_started"));
+                    lapiswitch_core::recovery_flow::ensure_restorable(state.recovery.phase)?;
                 }
                 let mut device = NativeDevice::new(backup.path())?;
                 device.ensure_single_target()?;

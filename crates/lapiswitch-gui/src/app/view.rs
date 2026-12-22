@@ -802,10 +802,12 @@ pub(super) fn view(app: &App) -> Element<'_, Message> {
             panel(
                 column![
                     label(app.tr("view_close_the_running_operation")).size(24),
-                    label(if app.activity == Some(Activity::Install) {
-                        app.tr("view_the_driver_installer_is_running_please")
-                    } else {
-                        app.tr("view_closing_during_writes_can_leave_the")
+                    label(match app.activity {
+                        Some(Activity::Install) => {
+                            app.tr("view_the_driver_installer_is_running_please")
+                        }
+                        Some(Activity::Edl) => app.tr("view_closing_in_edl_can_leave_the"),
+                        _ => app.tr("view_closing_during_writes_can_leave_the"),
                     }),
                     row![
                         space().width(Fill),

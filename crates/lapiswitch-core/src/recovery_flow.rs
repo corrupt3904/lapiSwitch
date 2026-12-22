@@ -515,6 +515,16 @@ pub fn stage(
     Ok(())
 }
 
+/// Only a run that stopped before its end is restored: not once its firmware
+/// installation has started, nor when it finished, with or without firmware.
+pub fn ensure_restorable(phase: Phase) -> Result<(), String> {
+    match phase {
+        Phase::FirmwareWriting => Err(crate::msg!("core_backup_firmware_started")),
+        Phase::FinalReboot | Phase::Done => Err(crate::msg!("core_backup_run_finished")),
+        _ => Ok(()),
+    }
+}
+
 /// Verify immutable backup and identity before using frozen coordinates. No misc
 /// restore and no old DeviceInfo replay, including on error paths.
 pub fn restore_originals(
@@ -526,12 +536,7 @@ pub fn restore_originals(
     let journal = backup.path().join("recovery_progress.json");
     if journal.exists() {
         let progress: Progress = backup::read_json(&journal)?;
-        if matches!(
-            progress.phase,
-            Phase::FirmwareWriting | Phase::FinalReboot | Phase::Done
-        ) {
-            return Err(crate::msg!("core_restore_blocked_firmware"));
-        }
+        ensure_restorable(progress.phase)?;
     } else if backup.transaction_stage()? != TransactionStage::BackupVerified {
         return Err(crate::msg!("core_restore_blocked_no_progress"));
     }

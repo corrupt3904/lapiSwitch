@@ -151,13 +151,8 @@ pub fn assess(backup: &VerifiedBackup) -> Result<Assessment, String> {
     match progress(backup) {
         Err(e) => Ok(Assessment::Unknown(e)),
         Ok(p) => {
-            if p.as_ref().is_some_and(|p| {
-                matches!(
-                    p.phase,
-                    Phase::FirmwareWriting | Phase::FinalReboot | Phase::Done
-                )
-            }) {
-                return Err(crate::msg!("core_backup_firmware_started"));
+            if let Some(p) = &p {
+                ensure_restorable(p.phase)?;
             }
             Ok(classify(backup, p.as_ref()).unwrap_or_else(Assessment::Unknown))
         }
@@ -561,13 +556,8 @@ pub fn run_from_twrp(
 ) -> Result<Vec<String>, String> {
     backup.verify()?;
     let p = progress(backup)?;
-    if p.as_ref().is_some_and(|p| {
-        matches!(
-            p.phase,
-            Phase::FirmwareWriting | Phase::FinalReboot | Phase::Done
-        )
-    }) {
-        return Err(crate::msg!("core_backup_firmware_started"));
+    if let Some(p) = &p {
+        ensure_restorable(p.phase)?;
     }
     let (dir, mut j) = open_journal(backup)?;
     recovery.verify_identity(backup)?;

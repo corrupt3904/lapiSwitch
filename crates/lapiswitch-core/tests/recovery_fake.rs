@@ -1400,6 +1400,25 @@ fn restoration_classifies_durable_intent_and_real_final_dumps_not_file_presence(
     assert!(restore::assess(&s.backup).is_err());
 }
 
+#[test]
+fn a_finished_run_is_refused_without_naming_a_firmware_installation() {
+    let mut s = Setup::new(Slot::A, RollbackMode::Reset);
+    let started = lapiswitch_core::msg!("core_backup_firmware_started");
+    let finished = lapiswitch_core::msg!("core_backup_run_finished");
+    for (phase, reason) in [
+        (Phase::FirmwareWriting, &started),
+        (Phase::FinalReboot, &finished),
+        (Phase::Done, &finished),
+    ] {
+        recovery_flow::checkpoint(&mut s.state, &s.store, phase).unwrap();
+        let refused = recovery_flow::restore::assess(&s.backup);
+        assert_eq!(&refused.unwrap_err(), reason);
+        let error = recovery_flow::restore_originals(&mut s.disk, &s.backup, &mut vec![]);
+        assert_eq!(&error.unwrap_err(), reason);
+    }
+    assert!(s.disk.writes.is_empty());
+}
+
 struct NeverConnect;
 impl recovery_flow::restore::Connector for NeverConnect {
     type Recovery = RestoreInfo;
