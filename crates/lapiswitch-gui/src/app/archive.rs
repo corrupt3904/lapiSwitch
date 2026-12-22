@@ -5,7 +5,12 @@ impl App {
     pub(super) fn can_archive_run(&self) -> bool {
         matches!(
             self.page,
-            Page::Confirm | Page::Edit | Page::Bootloader | Page::Simple
+            Page::Confirm
+                | Page::Edit
+                | Page::Bootloader
+                | Page::Simple
+                | Page::PartitionDump
+                | Page::PartitionFlash
         ) && self.can_start()
             && self.pending.is_some()
             && !self.fix.confirm
@@ -18,7 +23,13 @@ impl App {
         self.refresh_pending();
         if !matches!(
             self.page,
-            Page::Confirm | Page::Edit | Page::Bootloader | Page::Dump | Page::Simple
+            Page::Confirm
+                | Page::Edit
+                | Page::Bootloader
+                | Page::Dump
+                | Page::Simple
+                | Page::PartitionDump
+                | Page::PartitionFlash
         ) || !self.can_start()
         {
             self.error = self.start_blocker().map(str::to_owned);
@@ -26,6 +37,12 @@ impl App {
         }
         if let Some(pending) = &self.pending {
             self.archive_confirmation = Some(pending.state.clone());
+            return Task::none();
+        }
+        if self.needs_partition_review() {
+            self.advanced.review = true;
+            self.agreed = false;
+            self.error = None;
             return Task::none();
         }
         self.begin_start_probe()
@@ -46,12 +63,20 @@ impl App {
         self.refresh_pending();
         if !matches!(
             self.page,
-            Page::Confirm | Page::Edit | Page::Bootloader | Page::Dump | Page::Simple
+            Page::Confirm
+                | Page::Edit
+                | Page::Bootloader
+                | Page::Dump
+                | Page::Simple
+                | Page::PartitionDump
+                | Page::PartitionFlash
         ) || !self.can_start()
         {
             self.error = self.start_blocker().map(str::to_owned);
         } else if let Some(pending) = &self.pending {
             self.archive_confirmation = Some(pending.state.clone());
+        } else if self.page.partitions() {
+            self.start_partitions();
         } else if self.page == Page::Dump {
             self.launch(
                 worker::Action::Dump {

@@ -28,6 +28,49 @@ impl NativeStage {
     }
 }
 
+/// The partitions in the GPTs of LUN 0–5.
+pub(crate) fn scan_partitions(session: &mut EdlSession) -> Result<Vec<Partition>, String> {
+    session
+        .scan_partitions(0..=5)
+        .map_err(|error| error.to_string())?
+        .into_iter()
+        .map(|part| {
+            let row = Partition {
+                name: part.name,
+                lun: part.lun,
+                start_sector: part.start_sector,
+                num_sectors: part.num_sectors,
+            };
+            if row.size_bytes()? != part.size_bytes {
+                return Err(crate::msg!("core_sector_size"));
+            }
+            Ok(row)
+        })
+        .collect()
+}
+
+/// Refuses partitions that are not where a scan found them.
+pub(crate) fn validate_partitions(
+    session: &mut EdlSession,
+    snapshot: &[Partition],
+) -> Result<(), String> {
+    let rows = snapshot
+        .iter()
+        .map(|part| {
+            Ok(GptPartitionInfo {
+                name: part.name.clone(),
+                lun: part.lun,
+                start_sector: part.start_sector,
+                num_sectors: part.num_sectors,
+                size_bytes: part.size_bytes()?,
+            })
+        })
+        .collect::<Result<Vec<_>, String>>()?;
+    session
+        .validate_partition_snapshot(&rows)
+        .map_err(|error| error.to_string())
+}
+
 impl StageIo for NativeStage {
     fn ensure_single_target(&mut self) -> Result<(), String> {
         self.device.ensure_single_target()
@@ -42,41 +85,11 @@ impl StageIo for NativeStage {
     }
 
     fn scan(&mut self, _log: &mut Vec<String>) -> Result<Vec<Partition>, String> {
-        self.session
-            .scan_partitions(0..=5)
-            .map_err(|error| error.to_string())?
-            .into_iter()
-            .map(|part| {
-                let row = Partition {
-                    name: part.name,
-                    lun: part.lun,
-                    start_sector: part.start_sector,
-                    num_sectors: part.num_sectors,
-                };
-                if row.size_bytes()? != part.size_bytes {
-                    return Err(crate::msg!("core_sector_size"));
-                }
-                Ok(row)
-            })
-            .collect()
+        scan_partitions(&mut self.session)
     }
 
     fn validate_snapshot(&mut self, snapshot: &[Partition]) -> Result<(), String> {
-        let rows = snapshot
-            .iter()
-            .map(|part| {
-                Ok(GptPartitionInfo {
-                    name: part.name.clone(),
-                    lun: part.lun,
-                    start_sector: part.start_sector,
-                    num_sectors: part.num_sectors,
-                    size_bytes: part.size_bytes()?,
-                })
-            })
-            .collect::<Result<Vec<_>, String>>()?;
-        self.session
-            .validate_partition_snapshot(&rows)
-            .map_err(|error| error.to_string())
+        validate_partitions(&mut self.session, snapshot)
     }
 
     fn confirm_proinfo_absent(&mut self, _log: &mut Vec<String>) -> Result<(), String> {

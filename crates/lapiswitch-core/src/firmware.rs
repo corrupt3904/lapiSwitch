@@ -284,6 +284,12 @@ pub(crate) fn find_zst(dir: &Path, depth: u32) -> Result<Option<PathBuf>, Firmwa
     Ok(None)
 }
 
+pub(crate) fn has_extension(path: &Path, extension: &str) -> bool {
+    path.extension()
+        .and_then(|s| s.to_str())
+        .is_some_and(|x| x.eq_ignore_ascii_case(extension))
+}
+
 /// LTBox `decrypt_rawprogram_x_files`: every `.x` except the encrypted Sahara
 /// manifest becomes `<stem>.xml` next to it, overwriting an existing one.
 pub fn decrypt_x_files(dir: &Path) -> Result<usize, FirmwareError> {
@@ -293,9 +299,7 @@ pub fn decrypt_x_files(dir: &Path) -> Result<usize, FirmwareError> {
         .map(|e| e.path())
         .filter(|p| {
             p.is_file()
-                && p.extension()
-                    .and_then(|s| s.to_str())
-                    .is_some_and(|x| x.eq_ignore_ascii_case("x"))
+                && has_extension(p, "x")
                 && !ltbox_core::sahara_xml::is_encrypted_manifest_filename(p)
         })
         .collect();

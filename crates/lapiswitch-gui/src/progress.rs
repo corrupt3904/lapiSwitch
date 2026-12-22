@@ -11,6 +11,9 @@ pub enum Flow {
     Bootloader,
     /// Simple firmware flash: the package as it is, nothing else.
     Simple,
+    /// Partitions saved from or changed on the device, as in LTBox.
+    PartitionDump,
+    PartitionFlash,
 }
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Step {
@@ -25,6 +28,8 @@ pub enum Step {
     Edl,
     Originals,
     Firmware,
+    DumpPartitions,
+    WritePartitions,
     Finish,
 }
 impl Step {
@@ -40,6 +45,8 @@ impl Step {
             Self::Edl => language.tr("step_connect_edl"),
             Self::Originals => language.tr("step_restore_verify"),
             Self::Firmware => language.tr("step_install_firmware"),
+            Self::DumpPartitions => language.tr("step_dump_partitions"),
+            Self::WritePartitions => language.tr("step_write_partitions"),
             Self::Finish => language.tr("step_finish_reboot"),
         }
     }
@@ -50,7 +57,10 @@ impl Flow {
             // Early preparation 20%, firmware 79%, successful finalization 1%.
             const BOUNDS: [f32; 11] = [0., 2., 4., 8., 10., 12., 14., 17., 20., 99., 100.];
             (BOUNDS[index], BOUNDS[index + 1])
-        } else if self == Self::Simple {
+        } else if matches!(
+            self,
+            Self::Simple | Self::PartitionDump | Self::PartitionFlash
+        ) {
             const BOUNDS: [f32; 5] = [0., 2., 5., 99., 100.];
             (BOUNDS[index], BOUNDS[index + 1])
         } else {
@@ -75,6 +85,8 @@ impl Flow {
             ],
             Self::Restore => &[Check, Edl, Originals, Finish],
             Self::Simple => &[Check, Edl, Firmware, Finish],
+            Self::PartitionDump => &[Check, Edl, DumpPartitions, Finish],
+            Self::PartitionFlash => &[Check, Edl, WritePartitions, Finish],
             Self::Bootloader => &[
                 Check,
                 Device,
@@ -155,7 +167,11 @@ impl RunProgress {
         self.step(step);
     }
     pub fn firmware_bytes(&mut self, completed: u64, total: u64) {
-        if self.complete || self.flow.steps()[self.current] != Step::Firmware || total == 0 {
+        let transfers = matches!(
+            self.flow.steps()[self.current],
+            Step::Firmware | Step::DumpPartitions | Step::WritePartitions
+        );
+        if self.complete || !transfers || total == 0 {
             return;
         }
         // Only bytes written since the step began count, so the earlier
@@ -197,6 +213,8 @@ mod tests {
             Flow::Dump,
             Flow::Bootloader,
             Flow::Simple,
+            Flow::PartitionDump,
+            Flow::PartitionFlash,
         ] {
             let mut progress = RunProgress::new(flow);
             for (index, step) in flow.steps().iter().enumerate() {

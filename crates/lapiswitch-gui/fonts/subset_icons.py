@@ -10,6 +10,7 @@ import pathlib
 import sys
 
 from fontTools import subset
+from fontTools.pens.ttGlyphPen import TTGlyphPen
 from fontTools.ttLib import TTFont
 
 ICONS = {
@@ -31,6 +32,27 @@ ICONS = {
     0xEA39: "dismiss_circle",
 }
 FAMILY = "lapiSwitch Icons"
+
+
+
+def add_tiles(font):
+    """Draw E80A, a grid of nine tiles, over the whole em square."""
+    em = font["head"].unitsPerEm
+    tile, step = em * 24 // 100, em * 38 // 100
+    pen = TTGlyphPen(None)
+    for x in range(0, 3 * step, step):
+        for y in range(0, 3 * step, step):
+            pen.moveTo((x, y))
+            pen.lineTo((x, y + tile))
+            pen.lineTo((x + tile, y + tile))
+            pen.lineTo((x + tile, y))
+            pen.closePath()
+    font.setGlyphOrder(font.getGlyphOrder() + ["uniE80A"])
+    font["glyf"]["uniE80A"] = pen.glyph()
+    font["hmtx"]["uniE80A"] = (em, 0)
+    for table in font["cmap"].tables:
+        table.cmap[0xE80A] = "uniE80A"
+
 
 font = TTFont(sys.argv[1], recalcTimestamp=False)
 mapping = {code: f"ic_fluent_{name}_20_regular" for code, name in ICONS.items()}
@@ -57,6 +79,8 @@ em -= 2 * margin
 font["head"].unitsPerEm = em
 font["hhea"].ascent = font["OS/2"].sTypoAscender = font["OS/2"].usWinAscent = em
 font["hhea"].descent = font["OS/2"].sTypoDescender = font["OS/2"].usWinDescent = 0
+
+add_tiles(font)
 
 for name_id, value in {
     0: "Copyright (c) 2020 Microsoft Corporation. MIT License.",

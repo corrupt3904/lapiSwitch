@@ -53,7 +53,19 @@ pub struct Details {
     pub build: Option<String>,
     pub region: Option<Region>,
     /// In the order of [`INDEXED_IMAGES`].
-    pub rollback: [Option<u64>; 4],
+    pub rollback: Rollback,
+}
+
+/// A rollback index for each of [`INDEXED_IMAGES`].
+pub type Rollback = [Option<u64>; 4];
+
+/// The rollback indices of a package's images, for display only.
+pub fn read_rollback(image_dir: &Path) -> Rollback {
+    INDEXED_IMAGES.map(|name| {
+        avb_info::read_avb(&image_dir.join(format!("{name}.img")))
+            .ok()
+            .map(|avb| avb.rollback_index)
+    })
 }
 
 /// Reads the package's images; the device is not contacted.
@@ -230,6 +242,38 @@ pub fn run<D: FlashIo>(
     log: &mut Vec<String>,
 ) -> Result<Vec<String>, String> {
     stage(Stage::Edl);
+    let (started_in, mut session) = enter_edl(device, &package.location.loader, log)?;
+
+    stage(Stage::Firmware);
+    let mut writing = false;
+    if let Err(error) = device.flash(&mut session, package, &mut || writing = true) {
+        if writing {
+            return Err(crate::msg!("core_simple_interrupted", error = error));
+        }
+        leave_edl(device, &mut session, started_in, log);
+        return Err(crate::msg!("core_simple_not_started", error = error));
+    }
+
+    stage(Stage::Finish);
+    // Lenovo packages write only the _a partitions.
+    device
+        .set_active_a(&mut session)
+        .map_err(|error| crate::msg!("core_simple_slot", error = error))?;
+    Ok(device
+        .reboot(&mut session)
+        .err()
+        .map(|error| crate::msg!("core_simple_reboot", error = error))
+        .into_iter()
+        .collect())
+}
+
+/// Opens an EDL session from Android, TWRP or EDL and says where the device
+/// was. Fastboot is refused.
+pub(crate) fn enter_edl<D: DeviceIo>(
+    device: &mut D,
+    loader: &Path,
+    log: &mut Vec<String>,
+) -> Result<(Connection, D::Session), String> {
     device.ensure_single_target()?;
     let started_in = device.detect()?;
     match started_in {
@@ -250,41 +294,28 @@ pub fn run<D: FlashIo>(
             device.wait_edl()?;
         }
     }
-    let mut session = device.open_edl(&package.location.loader, log)?;
+    Ok((started_in, device.open_edl(loader, log)?))
+}
 
-    stage(Stage::Firmware);
-    let mut writing = false;
-    if let Err(error) = device.flash(&mut session, package, &mut || writing = true) {
-        if writing {
-            return Err(crate::msg!("core_simple_interrupted", error = error));
-        }
-        // Nothing was written: leave the device as it was found.
-        let left = if started_in == Connection::Edl {
-            device.reset_to_edl(&mut session, log)
-        } else {
-            device.reboot(&mut session)
-        };
-        if let Err(reset) = left {
-            live!(
-                log,
-                "{}",
-                crate::msg!("core_edl_reset_failed", reset = reset)
-            );
-        }
-        return Err(crate::msg!("core_simple_not_started", error = error));
+/// Nothing was written: leaves the device as it was found.
+pub(crate) fn leave_edl<D: FlashIo>(
+    device: &mut D,
+    session: &mut D::Session,
+    started_in: Connection,
+    log: &mut Vec<String>,
+) {
+    let left = if started_in == Connection::Edl {
+        device.reset_to_edl(session, log)
+    } else {
+        device.reboot(session)
+    };
+    if let Err(reset) = left {
+        live!(
+            log,
+            "{}",
+            crate::msg!("core_edl_reset_failed", reset = reset)
+        );
     }
-
-    stage(Stage::Finish);
-    // Lenovo packages write only the _a partitions.
-    device
-        .set_active_a(&mut session)
-        .map_err(|error| crate::msg!("core_simple_slot", error = error))?;
-    Ok(device
-        .reboot(&mut session)
-        .err()
-        .map(|error| crate::msg!("core_simple_reboot", error = error))
-        .into_iter()
-        .collect())
 }
 
 impl FlashIo for NativeDevice {

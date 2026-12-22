@@ -117,7 +117,7 @@ fn error_note<'a>(error: &str) -> Element<'a, Message> {
     infobar(Severity::Error, error.to_owned())
 }
 /// A serious caution before acting: a red bar with a warning triangle.
-fn warning_note<'a>(value: impl Into<String>) -> Element<'a, Message> {
+pub(super) fn warning_note<'a>(value: impl Into<String>) -> Element<'a, Message> {
     infobar_with(glyph::WARNING, Severity::Error, value)
 }
 pub(super) fn notification<'a>(
@@ -190,6 +190,11 @@ fn nav_section(app: &App) -> usize {
         Page::Edit => 2,
         Page::Bootloader => 7,
         Page::Simple => 8,
+        Page::Advanced
+        | Page::ImageInfo
+        | Page::ConvertXml
+        | Page::PartitionDump
+        | Page::PartitionFlash => 9,
         Page::Recovery => 3,
         Page::Settings => 4,
         Page::Dump => 5,
@@ -200,6 +205,7 @@ fn nav_section(app: &App) -> usize {
             RunKind::Bootloader => 7,
             RunKind::Dump => 5,
             RunKind::Simple => 8,
+            RunKind::PartitionDump | RunKind::PartitionFlash => 9,
             RunKind::Restore => 3,
             RunKind::Resume => 0,
         },
@@ -358,6 +364,14 @@ fn navigation(app: &App) -> Element<'_, Message> {
             idle,
             true
         ),
+        item(
+            9,
+            glyph::TOOLS,
+            app.tr("view_advanced_tasks"),
+            Message::Advanced(super::advanced::AdvancedMessage::Open(Page::Advanced)),
+            idle,
+            false
+        ),
         space().height(Fill),
         container(divider).padding([6, 6]),
         item(
@@ -394,7 +408,7 @@ fn flash_steps(app: &App) -> [&'static str; 3] {
     ]
 }
 /// Fluent settings group: rows in one card, separated by hairlines.
-fn group<'a>(rows: Vec<Element<'a, Message>>) -> Element<'a, Message> {
+pub(super) fn group<'a>(rows: Vec<Element<'a, Message>>) -> Element<'a, Message> {
     let mut content = column![];
     for (i, row) in rows.into_iter().enumerate() {
         if i > 0 {
@@ -413,7 +427,7 @@ fn group<'a>(rows: Vec<Element<'a, Message>>) -> Element<'a, Message> {
         .into()
 }
 /// A row of a group: name, value and an optional control on the right.
-fn group_row<'a>(
+pub(super) fn group_row<'a>(
     name: &'static str,
     value: Element<'a, Message>,
     control: Option<Element<'a, Message>>,
@@ -593,7 +607,10 @@ fn country_value(app: &App) -> String {
 }
 /// The start footer: a problem in an InfoBar right above the buttons, or
 /// a step not done yet as a muted hint beside them.
-fn start_footer<'a>(app: &'a App, buttons: [Element<'a, Message>; 2]) -> Element<'a, Message> {
+pub(super) fn start_footer<'a>(
+    app: &'a App,
+    buttons: [Element<'a, Message>; 2],
+) -> Element<'a, Message> {
     issue_footer(app.start_issue(), buttons)
 }
 /// `start_footer` for a given reason, e.g. the original restore's.
@@ -658,6 +675,11 @@ fn deviceinfo_task(app: &App) -> bool {
         | Page::Bootloader
         | Page::Dump
         | Page::Simple
+        | Page::Advanced
+        | Page::ImageInfo
+        | Page::ConvertXml
+        | Page::PartitionDump
+        | Page::PartitionFlash
         | Page::Parse
         | Page::ParseView
         | Page::Recovery => true,
@@ -667,6 +689,8 @@ fn deviceinfo_task(app: &App) -> bool {
                 | RunKind::Bootloader
                 | RunKind::Dump
                 | RunKind::Simple
+                | RunKind::PartitionDump
+                | RunKind::PartitionFlash
                 | RunKind::Restore
         ),
         _ => false,
@@ -737,6 +761,10 @@ pub(super) fn view(app: &App) -> Element<'_, Message> {
         Page::Bootloader => bootloader(app),
         Page::Dump => dump(app),
         Page::Simple => simple_flash(app),
+        Page::Advanced => super::advanced::page(app),
+        Page::ImageInfo => super::advanced::image_info(app),
+        Page::ConvertXml => super::advanced::convert_xml(app),
+        Page::PartitionDump | Page::PartitionFlash => super::advanced::partitions(app),
         Page::Parse => parse_page(app),
         Page::ParseView => parse_result_page(app),
         Page::Firmware => firmware(app),
@@ -937,6 +965,8 @@ pub(super) fn view(app: &App) -> Element<'_, Message> {
         Some(wait_ui::modal(app, ticket))
     } else if app.archive_confirmation.is_some() {
         Some(archive::modal(app))
+    } else if app.advanced.review {
+        Some(super::advanced::review(app))
     } else if app.fix.confirm {
         Some(conflicts::modal(app))
     } else if app.country_open {
@@ -1100,12 +1130,7 @@ fn firmware(app: &App) -> (Element<'_, Message>, Element<'_, Message>) {
                 ),
                 group_row(
                     app.tr("view_rollback_indices"),
-                    label(format!(
-                        "boot {} · vbmeta_system {}",
-                        report.indices.boot, report.indices.vbmeta_system
-                    ))
-                    .size(14)
-                    .into(),
+                    rollback_list(app, &app.report_rollback),
                     None,
                 ),
             ]));
@@ -1441,6 +1466,18 @@ fn progress(app: &App) -> (Element<'_, Message>, Element<'_, Message>) {
             "view_dumping_deviceinfo",
             "view_keep_usb_connected_after_the_dump",
         )
+    } else if app.run_kind == RunKind::PartitionDump {
+        title(
+            app,
+            "view_partition_dump",
+            "view_keep_usb_connected_each_step_advances",
+        )
+    } else if app.run_kind == RunKind::PartitionFlash {
+        title(
+            app,
+            "view_partition_flash",
+            "view_keep_usb_connected_each_step_advances",
+        )
     } else if app.run_kind == RunKind::Simple {
         title(
             app,
@@ -1482,14 +1519,19 @@ fn progress(app: &App) -> (Element<'_, Message>, Element<'_, Message>) {
         }
         content = content.push(table);
     }
-    if app.progress.flow.steps()[app.progress.current] == Step::Firmware
+    let step = app.progress.flow.steps()[app.progress.current];
+    if matches!(step, Step::Firmware | Step::WritePartitions)
         && let Some(progress) = &app.flash
     {
         content = content.push(small(format!(
             "{} · {}%  /  {} {}",
             progress.partition,
             progress.percent,
-            app.tr("view_firmware_transfer"),
+            if step == Step::Firmware {
+                app.tr("view_firmware_transfer")
+            } else {
+                step.title(app.preferences.language)
+            },
             if progress.operation_total_bytes > 0 {
                 format!(
                     "{:.0}%",
@@ -1527,6 +1569,8 @@ fn result(app: &App) -> (Element<'_, Message>, Element<'_, Message>) {
             RunKind::Bootloader => app.tr("view_bootloader_relock_completed"),
             RunKind::Dump => app.tr("view_deviceinfo_dump_complete"),
             RunKind::Simple => app.tr("view_simple_flash_completed"),
+            RunKind::PartitionDump => app.tr("view_partition_dump_completed"),
+            RunKind::PartitionFlash => app.tr("view_partition_flash_completed"),
             _ => app.tr("view_firmware_flashing_completed"),
         }
     } else {
@@ -1558,6 +1602,8 @@ fn result(app: &App) -> (Element<'_, Message>, Element<'_, Message>) {
                     RunKind::Bootloader => app.tr("view_bootloader_and_the_original_configuration"),
                     RunKind::Dump => app.tr("view_deviceinfo_was_saved_and_the_original"),
                     RunKind::Simple => app.tr("view_simple_flash_written_check_boot"),
+                    RunKind::PartitionDump => app.tr("view_partitions_were_saved"),
+                    RunKind::PartitionFlash => app.tr("view_partitions_were_changed"),
                     _ => app.tr("view_firmware_writes_and_final_steps_are"),
                 },
             ));
@@ -1567,8 +1613,7 @@ fn result(app: &App) -> (Element<'_, Message>, Element<'_, Message>) {
         }
         Some(Err(error)) => {
             content = content.push(error_note(error));
-            // A simple flash makes no backup to restore.
-            if app.run_kind != RunKind::Simple {
+            if !app.run_kind.without_backup() {
                 content = content.push(small(app.tr("view_review_the_backup_and_saved_run")));
             }
         }
@@ -1594,7 +1639,8 @@ fn result(app: &App) -> (Element<'_, Message>, Element<'_, Message>) {
         )
     };
     let mut places = vec![];
-    if app.result.as_ref().is_some_and(Result::is_ok)
+    // A partition dump that failed may still have saved some partitions.
+    if (app.run_kind == RunKind::PartitionDump || app.result.as_ref().is_some_and(Result::is_ok))
         && let Some(folder) = &app.dump_folder
     {
         places.push(open_row(app.tr("view_dump_folder"), folder));
@@ -1618,7 +1664,7 @@ fn result(app: &App) -> (Element<'_, Message>, Element<'_, Message>) {
     // A finished run needs no restore; Home becomes the main action.
     let footer = if success {
         row![space().width(Fill), export.style(soft_style), home]
-    } else if app.run_kind == RunKind::Simple {
+    } else if app.run_kind.without_backup() {
         row![space().width(Fill), home.style(soft_style), export]
     } else {
         row![
@@ -1633,7 +1679,7 @@ fn result(app: &App) -> (Element<'_, Message>, Element<'_, Message>) {
 /// DeviceInfo edit setup. Values are chosen later from the live DeviceInfo
 /// read in TWRP; only the EDL loader is needed now.
 /// A group row with a chosen path, shortened to fit, and its picker button.
-fn path_row<'a>(
+pub(super) fn path_row<'a>(
     app: &'a App,
     name: &'static str,
     path: Option<&std::path::Path>,
@@ -1651,7 +1697,7 @@ fn path_row<'a>(
     )
 }
 /// The EDL loader row shared by the DeviceInfo edit and dump pages.
-fn loader_row(app: &App) -> Element<'_, Message> {
+pub(super) fn loader_row(app: &App) -> Element<'_, Message> {
     path_row(
         app,
         app.tr("view_edl_loader"),
@@ -1911,6 +1957,26 @@ fn simple_flash(app: &App) -> (Element<'_, Message>, Element<'_, Message>) {
         ),
     )
 }
+/// The rollback index of each image, one below the other.
+fn rollback_list<'a>(
+    app: &App,
+    rollback: &lapiswitch_core::simple_flash::Rollback,
+) -> Element<'a, Message> {
+    let mut list = column![].spacing(8);
+    for (name, index) in lapiswitch_core::simple_flash::INDEXED_IMAGES
+        .iter()
+        .zip(rollback)
+    {
+        list = list.push(row![
+            label(*name).size(14).color(muted()).width(150),
+            match index {
+                Some(index) => label(index.to_string()).size(14),
+                None => label(app.tr("view_not_determined")).size(14).color(muted()),
+            },
+        ]);
+    }
+    list.into()
+}
 /// The chosen package's model, build number, region and rollback indices.
 fn simple_details<'a>(
     app: &'a App,
@@ -1928,16 +1994,6 @@ fn simple_details<'a>(
     } else {
         value(details.build.clone())
     };
-    let mut rollback = column![].spacing(8);
-    for (name, index) in lapiswitch_core::simple_flash::INDEXED_IMAGES
-        .iter()
-        .zip(details.rollback)
-    {
-        rollback = rollback.push(row![
-            label(*name).size(14).color(muted()).width(150),
-            value(index.map(|index| index.to_string())),
-        ]);
-    }
     group(vec![
         group_row(
             app.tr("view_model_number"),
@@ -1950,7 +2006,11 @@ fn simple_details<'a>(
             value(details.region.map(|region| region.token().into())).into(),
             None,
         ),
-        group_row(app.tr("view_rollback_indices"), rollback.into(), None),
+        group_row(
+            app.tr("view_rollback_indices"),
+            rollback_list(app, &details.rollback),
+            None,
+        ),
     ])
 }
 fn edit(app: &App) -> (Element<'_, Message>, Element<'_, Message>) {

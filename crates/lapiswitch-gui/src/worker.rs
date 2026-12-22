@@ -11,6 +11,7 @@ use lapiswitch_core::backup::{self, BackupBuilder, VerifiedBackup};
 use lapiswitch_core::device::Device;
 use lapiswitch_core::deviceinfo::{RollbackMode, map};
 use lapiswitch_core::firmware::{FirmwareReport, check_firmware};
+use lapiswitch_core::partitions;
 use lapiswitch_core::prepare::{Connection, DeviceIo, native::NativeDevice};
 use lapiswitch_core::recovery_flow::EditRequest;
 use lapiswitch_core::region::Region;
@@ -18,6 +19,7 @@ use lapiswitch_core::simple_flash;
 use lapiswitch_core::stage1::{self, native::NativeStage};
 use lapiswitch_core::state::Request as RunRequest;
 use lapiswitch_core::state::{FlashOptions, ResumeAction, RunState, StateStore};
+use lapiswitch_core::storage::Partition;
 use lapiswitch_core::workflow::native::{NativeWorkflow, SystemClock};
 
 #[derive(Debug, Clone)]
@@ -77,6 +79,17 @@ pub enum Action {
     Simple {
         folder: PathBuf,
     },
+    /// Saves partitions into their own folder under `dump_root`.
+    PartitionDump {
+        loader: PathBuf,
+        partitions: Vec<Partition>,
+        dump_root: PathBuf,
+    },
+    /// Writes and erases partitions, without a backup.
+    PartitionFlash {
+        loader: PathBuf,
+        changes: Vec<partitions::Change>,
+    },
     Resume,
     Restore {
         backup: PathBuf,
@@ -86,7 +99,17 @@ pub enum Action {
 
 #[derive(Debug, Clone)]
 pub enum Event {
-    Validated(Result<FirmwareReport, String>),
+    /// The firmware and its images' rollback indices, which are only shown.
+    Validated(Result<(FirmwareReport, simple_flash::Rollback), String>),
+    /// The device's partitions; it waits in EDL afterwards.
+    Partitions(Result<Vec<Partition>, String>),
+    /// The device was told to reboot from EDL.
+    LeftEdl(Result<(), String>),
+    ImageReport(Result<String, String>),
+    /// How many `.x` files were converted, and into which folder.
+    XmlConverted(Result<(usize, PathBuf), String>),
+    /// Bytes done and in total of a partition dump.
+    Transferred(u64, u64),
     /// The package chosen for a simple flash and what its images say.
     SimpleFound(Result<(simple_flash::Location, simple_flash::Details), String>),
     /// The full build number searched for in this image folder.
@@ -131,10 +154,88 @@ pub enum Event {
 pub fn validate(tx: Sender<Event>, folder: PathBuf) {
     std::thread::spawn(move || {
         let event = match std::panic::catch_unwind(|| check_firmware(&folder, None)) {
-            Ok(result) => Event::Validated(result.map_err(|e| e.to_string())),
+            Ok(result) => Event::Validated(
+                result
+                    .map(|report| {
+                        let rollback = simple_flash::read_rollback(&report.image_dir);
+                        (report, rollback)
+                    })
+                    .map_err(|e| e.to_string()),
+            ),
             Err(_) => Event::Validated(Err(lapiswitch_core::msg!("run_validate_crashed"))),
         };
         let _ = tx.send(event);
+    });
+}
+
+/// Runs `work` on its own thread and sends its result, even after a panic.
+fn background<T: Send + 'static>(
+    tx: Sender<Event>,
+    event: fn(Result<T, String>) -> Event,
+    work: impl FnOnce() -> Result<T, String> + Send + 'static,
+) {
+    std::thread::spawn(move || {
+        let result = std::panic::catch_unwind(std::panic::AssertUnwindSafe(work))
+            .unwrap_or_else(|_| Err(lapiswitch_core::msg!("run_crashed")));
+        let _ = tx.send(event(result));
+    });
+}
+
+pub fn inspect_images(tx: Sender<Event>, paths: Vec<PathBuf>) {
+    background(tx, Event::ImageReport, move || {
+        lapiswitch_core::images::report(&paths)
+    });
+}
+
+pub fn convert_xml(tx: Sender<Event>, source: PathBuf, output: PathBuf) {
+    background(tx, Event::XmlConverted, move || {
+        let count = lapiswitch_core::images::convert_xml(&source, &output)?;
+        Ok((count, output))
+    });
+}
+
+/// Calls `work` with a device adapter while no other run owns the device.
+fn with_device<T>(
+    state_path: &Path,
+    loader: &Path,
+    work: impl FnOnce(&mut NativeDevice) -> Result<T, String>,
+) -> Result<T, String> {
+    let store = StateStore::new(state_path.to_owned());
+    let _lock = store.lock()?;
+    refuse_unfinished(state_path)?;
+    if !loader.is_file() {
+        return Err(lapiswitch_core::msg!(
+            "run_loader_missing",
+            loader = loader.display()
+        ));
+    }
+    let scratch = tempfile::tempdir().map_err(|e| e.to_string())?;
+    work(&mut NativeDevice::new(scratch.path())?)
+}
+
+/// An unfinished run still needs the device it changed.
+fn refuse_unfinished(state_path: &Path) -> Result<(), String> {
+    if pending(state_path)?.is_some() {
+        return Err(lapiswitch_core::msg!("run_simple_unfinished"));
+    }
+    Ok(())
+}
+
+/// Reads the device's partitions and leaves it waiting in EDL.
+pub fn scan_partitions(tx: Sender<Event>, loader: PathBuf, state_path: PathBuf) {
+    background(tx, Event::Partitions, move || {
+        with_device(&state_path, &loader, |device| {
+            partitions::scan(device, &loader, &mut vec![])
+        })
+    });
+}
+
+/// Boots the device that a partition scan left in EDL.
+pub fn leave_edl(tx: Sender<Event>, loader: PathBuf, state_path: PathBuf) {
+    background(tx, Event::LeftEdl, move || {
+        with_device(&state_path, &loader, |device| {
+            partitions::reboot(device, &loader, &mut vec![])
+        })
     });
 }
 
@@ -362,6 +463,15 @@ pub fn launch(request: Request, tx: Sender<Event>) {
     });
 }
 
+fn partition_stage(tx: &Sender<Event>, stage: partitions::Stage, work: Step) {
+    use partitions::Stage;
+    let _ = tx.send(Event::Progress(match stage {
+        Stage::Edl => Step::Edl,
+        Stage::Partitions => work,
+        Stage::Finish => Step::Finish,
+    }));
+}
+
 fn run(request: Request, tx: &Sender<Event>) -> Result<Vec<String>, String> {
     // Fail before contacting hardware if the operation transcript cannot start.
     let transcript = crate::transcript::Transcript::create(&request.log_dir, request.mask_serial)?;
@@ -472,10 +582,7 @@ fn run(request: Request, tx: &Sender<Event>) -> Result<Vec<String>, String> {
             Action::Simple { folder } => {
                 use simple_flash::Stage;
                 let _ = tx.send(Event::Progress(Step::Check));
-                // An unfinished run still needs the device it changed.
-                if pending(&request.state_path)?.is_some() {
-                    return Err(lapiswitch_core::msg!("run_simple_unfinished"));
-                }
+                refuse_unfinished(&request.state_path)?;
                 let package =
                     simple_flash::open_package(&folder, &mut log).map_err(|e| e.to_string())?;
                 // Nothing is read from the device; only the adapter needs a
@@ -492,6 +599,46 @@ fn run(request: Request, tx: &Sender<Event>) -> Result<Vec<String>, String> {
                             Stage::Finish => Step::Finish,
                         }));
                     },
+                    &mut log,
+                )
+            }
+            Action::PartitionDump {
+                loader,
+                partitions,
+                dump_root,
+            } => {
+                let _ = tx.send(Event::Progress(Step::Check));
+                refuse_unfinished(&request.state_path)?;
+                let seconds = std::time::SystemTime::now()
+                    .duration_since(std::time::UNIX_EPOCH)
+                    .map_err(|e| e.to_string())?
+                    .as_secs();
+                let folder = dump_root.join(format!("Partition_Dump_{seconds}"));
+                std::fs::create_dir_all(&folder)
+                    .map_err(|error| format!("{}: {error}", folder.display()))?;
+                let _ = tx.send(Event::Dumped(folder.clone()));
+                let scratch = tempfile::tempdir().map_err(|e| e.to_string())?;
+                partitions::dump(
+                    &mut NativeDevice::new(scratch.path())?,
+                    &loader,
+                    &partitions,
+                    &folder,
+                    &mut |stage| partition_stage(tx, stage, Step::DumpPartitions),
+                    &mut |done, total| {
+                        let _ = tx.send(Event::Transferred(done, total));
+                    },
+                    &mut log,
+                )
+            }
+            Action::PartitionFlash { loader, changes } => {
+                let _ = tx.send(Event::Progress(Step::Check));
+                refuse_unfinished(&request.state_path)?;
+                let scratch = tempfile::tempdir().map_err(|e| e.to_string())?;
+                partitions::apply(
+                    &mut NativeDevice::new(scratch.path())?,
+                    &loader,
+                    &changes,
+                    &mut |stage| partition_stage(tx, stage, Step::WritePartitions),
                     &mut log,
                 )
             }

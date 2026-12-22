@@ -1,3 +1,4 @@
+mod advanced;
 mod archive;
 mod conflicts;
 mod country_view;
@@ -34,6 +35,12 @@ enum Page {
     Bootloader,
     /// Simple firmware flash setup: the package folder and consent.
     Simple,
+    /// The list of LTBox's advanced tasks, then a page for each.
+    Advanced,
+    ImageInfo,
+    ConvertXml,
+    PartitionDump,
+    PartitionFlash,
     /// DeviceInfo dump setup: EDL loader, save location and consent.
     Dump,
     /// DeviceInfo parsing setup: the file and its device's field map.
@@ -48,9 +55,16 @@ enum Page {
     Settings,
     Resume,
 }
+impl Page {
+    fn partitions(self) -> bool {
+        matches!(self, Self::PartitionDump | Self::PartitionFlash)
+    }
+}
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 enum Activity {
     Inspect,
+    /// Reading the partitions or rebooting in EDL, outside a run.
+    Edl,
     Dialog,
     Install,
     Archive,
@@ -66,8 +80,19 @@ enum RunKind {
     Bootloader,
     Dump,
     Simple,
+    PartitionDump,
+    PartitionFlash,
     Resume,
     Restore,
+}
+impl RunKind {
+    /// LTBox's own tasks, which neither back up nor need a restore.
+    fn without_backup(self) -> bool {
+        matches!(
+            self,
+            Self::Simple | Self::PartitionDump | Self::PartitionFlash
+        )
+    }
 }
 #[derive(Debug, Clone, Copy)]
 enum Picker {
@@ -80,6 +105,11 @@ enum Picker {
     Export,
     DumpRoot,
     DeviceInfoFile,
+    XmlSource,
+    XmlOutput,
+    /// The file to write to the partition of this row.
+    PartitionImage(usize),
+    ImageReport,
 }
 #[derive(Debug, Clone)]
 enum Message {
@@ -110,6 +140,7 @@ enum Message {
     /// Remove a file from the recent DeviceInfo files.
     ParseForget(PathBuf),
     Editor(editor::EditorMessage),
+    Advanced(advanced::AdvancedMessage),
     Recovery,
     Settings,
     Resume,
@@ -188,6 +219,9 @@ struct App {
     region: Option<Region>,
     folder: Option<PathBuf>,
     report: Option<FirmwareReport>,
+    /// The rollback indices of that firmware's images, only shown.
+    report_rollback: lapiswitch_core::simple_flash::Rollback,
+    advanced: advanced::Advanced,
     /// The package chosen for a simple flash and what its images say, which
     /// is only shown.
     simple: Option<(
@@ -308,6 +342,8 @@ impl App {
             region: None,
             folder: None,
             report: None,
+            report_rollback: Default::default(),
+            advanced: Default::default(),
             simple: None,
             simple_search: None,
             country: None,
@@ -494,8 +530,10 @@ impl App {
     /// mid-transfer can drop an EDL link on some USB controllers. The badge
     /// shows the run instead of a mode, and a finished run probes at once.
     fn device_poll_due(&self) -> bool {
-        !matches!(self.activity, Some(Activity::Install | Activity::Run))
-            && !self.adb_killing
+        !matches!(
+            self.activity,
+            Some(Activity::Install | Activity::Run | Activity::Edl)
+        ) && !self.adb_killing
             && !self.fix.closing
             && self.deferred.is_none()
             && std::time::Instant::now() >= self.device.next
@@ -522,6 +560,8 @@ impl App {
                     | RunKind::Bootloader
                     | RunKind::Dump
                     | RunKind::Simple
+                    | RunKind::PartitionDump
+                    | RunKind::PartitionFlash
             ),
             _ => false,
         }
@@ -548,8 +588,8 @@ impl App {
     /// buttons; a step not done yet (`None`) is only a quiet hint.
     fn start_issue(&self) -> Option<(Option<fluent::Severity>, &'static str)> {
         use fluent::Severity::{Error, Warning};
-        // A simple flash checks no model, as in LTBox.
-        let any_model = self.page == Page::Simple;
+        // LTBox's own tasks check no model.
+        let any_model = self.page == Page::Simple || self.page.partitions();
         let issue = if self.busy() {
             (None, self.tr("app_wait_for_the_current_operation_to"))
         } else if self.deferred.is_some() {
@@ -591,6 +631,8 @@ impl App {
             } else {
                 return None;
             }
+        } else if self.page.partitions() {
+            (None, self.partition_hint()?)
         } else if self.page == Page::Dump {
             if self.loader.is_none() {
                 (None, self.tr("app_select_the_edl_loader_file"))
@@ -743,6 +785,8 @@ impl App {
             RunKind::Dump => Flow::Dump,
             RunKind::Bootloader => Flow::Bootloader,
             RunKind::Simple => Flow::Simple,
+            RunKind::PartitionDump => Flow::PartitionDump,
+            RunKind::PartitionFlash => Flow::PartitionFlash,
             _ => Flow::Recovery,
         });
         self.wait_control = worker::WaitControl::default();
@@ -758,6 +802,7 @@ impl App {
         self.rollback_confirmation = None;
         self.editor = None;
         self.dump_folder = None;
+        self.advanced.review = false;
         self.recovery_transition = None;
         self.recovery_detail = None;
         self.logs.clear();
@@ -809,6 +854,7 @@ impl App {
                     | Message::KillAdb
                     | Message::CloseFix
                     | Message::ConfirmCloseFix
+                    | Message::Advanced(advanced::AdvancedMessage::Reboot)
             )
         {
             self.deferred = Some(message);
@@ -910,6 +956,9 @@ impl App {
                 }
             }
             Message::Picked(picker, path) => return self.picked(picker, path),
+            Message::Advanced(advanced::AdvancedMessage::ImagesPicked(paths)) => {
+                self.images_picked(paths);
+            }
             Message::Exported(result) => {
                 self.activity = None;
                 match result {
@@ -1059,6 +1108,15 @@ impl App {
                 ) => {}
             Message::CancelArchiveRun => self.archive_confirmation = None,
             Message::ConfirmArchiveRun => return self.confirm_archive_run(),
+            _ if self.advanced.review
+                && !matches!(
+                    message,
+                    Message::Advanced(advanced::AdvancedMessage::ReviewClose)
+                        | Message::Agree(_)
+                        | Message::Start
+                        | Message::StartVerified
+                ) => {}
+            Message::Advanced(message) => return self.advanced_update(message),
             Message::Next => {
                 self.error = None;
                 self.page = match self.page {
@@ -1082,6 +1140,10 @@ impl App {
                     Page::Confirm => Page::Firmware,
                     Page::Settings => self.return_page,
                     Page::ParseView => Page::Parse,
+                    Page::ImageInfo
+                    | Page::ConvertXml
+                    | Page::PartitionDump
+                    | Page::PartitionFlash => Page::Advanced,
                     _ => Page::Dashboard,
                 };
             }
@@ -1336,6 +1398,8 @@ impl App {
                             | Picker::Output
                             | Picker::Backup
                             | Picker::EditorFirmware
+                            | Picker::XmlSource
+                            | Picker::XmlOutput
                             | Picker::DumpRoot => {
                                 dialog.pick_folder().await.map(|f| f.path().to_owned())
                             }
@@ -1347,6 +1411,17 @@ impl App {
                             Picker::DeviceInfoFile => dialog
                                 .add_filter("DeviceInfo", &["bin"])
                                 .pick_file()
+                                .await
+                                .map(|f| f.path().to_owned()),
+                            Picker::PartitionImage(_) => dialog
+                                .add_filter("Partition image", advanced::PARTITION_EXTENSIONS)
+                                .add_filter("*", &["*"])
+                                .pick_file()
+                                .await
+                                .map(|f| f.path().to_owned()),
+                            Picker::ImageReport => dialog
+                                .set_file_name("image-report.txt")
+                                .save_file()
                                 .await
                                 .map(|f| f.path().to_owned()),
                             Picker::Export => dialog
@@ -1419,6 +1494,17 @@ impl App {
                 self.agreed = false;
             }
             Picker::EditorFirmware => self.editor_firmware_picked(Some(path)),
+            Picker::XmlSource => self.xml_source_picked(path),
+            Picker::XmlOutput => self.advanced.xml_output = Some(path),
+            Picker::PartitionImage(index) => self.partition_image_picked(index, path),
+            Picker::ImageReport => {
+                if let Some(report) = &self.advanced.report {
+                    match std::fs::write(&path, report.text()) {
+                        Ok(()) => self.notice = Some(self.tr("app_report_saved").into()),
+                        Err(error) => self.error = Some(format!("{}: {error}", path.display())),
+                    }
+                }
+            }
             Picker::DeviceInfoFile => {
                 let opened = lapiswitch_core::deviceinfo::parse::open(&path);
                 self.parse_opened(opened);
@@ -1473,7 +1559,8 @@ impl App {
             Event::Validated(result) => {
                 self.activity = None;
                 match result {
-                    Ok(report) => {
+                    Ok((report, rollback)) => {
+                        self.report_rollback = rollback;
                         // The package's vendor_boot DTB decides the target.
                         self.region = Some(report.region);
                         self.report = Some(report);
@@ -1495,6 +1582,11 @@ impl App {
                     }
                 }
             }
+            Event::Partitions(result) => self.partitions_scanned(result),
+            Event::LeftEdl(result) => self.left_edl(result),
+            Event::ImageReport(result) => self.images_reported(result),
+            Event::XmlConverted(result) => self.xml_converted(result),
+            Event::Transferred(done, total) => self.progress.firmware_bytes(done, total),
             Event::SimpleBuild(folder, build) => {
                 if let Some((location, details)) = &mut self.simple
                     && location.image_dir == folder
@@ -1626,6 +1718,10 @@ impl App {
 
                 self.transfer_line = None;
                 self.page = Page::Result;
+                // A partition flash may have changed what was read.
+                if self.run_kind == RunKind::PartitionFlash && result.is_ok() {
+                    self.advanced.rows = None;
+                }
                 self.result = Some(result);
                 self.device.next = std::time::Instant::now();
                 self.refresh_pending();
@@ -1703,6 +1799,15 @@ impl App {
                     r"D:\TB520FU_ROW_OPEN_USER_Q29300.0_A17_ZUI_18.5.10.037_ST_260929\image".into(),
                 );
                 self.report = Some(demo_report(region));
+                self.report_rollback = DEMO_ROLLBACK;
+            }
+            Picker::XmlSource => self.xml_source_picked("Demo/firmware/image".into()),
+            Picker::XmlOutput => self.advanced.xml_output = Some("Demo/xml".into()),
+            Picker::PartitionImage(index) => {
+                if let Some(row) = self.advanced.rows.as_mut().and_then(|r| r.get_mut(index)) {
+                    let file = format!("Demo/{}.img", row.partition.name);
+                    row.plan = Some(advanced::Plan::Write(file.into()));
+                }
             }
             Picker::Backup => {
                 self.recovery_folder = Some("Demo/backup/TB520FU".into());
@@ -1724,12 +1829,7 @@ impl App {
                             "TB520FU_ROW_OPEN_USER_Q29300.0_A17_ZUI_18.5.10.037_ST_260929".into(),
                         ),
                         region: Some(Region::Row),
-                        rollback: [
-                            Some(1775347200),
-                            Some(1775347200),
-                            Some(1775347200),
-                            Some(0),
-                        ],
+                        rollback: DEMO_ROLLBACK,
                     },
                 ));
             }
@@ -1760,7 +1860,9 @@ impl App {
             Picker::Output => {
                 let _ = self.picked(Picker::Output, Some("Demo/lapiSwitch".into()));
             }
-            Picker::Export => self.notice = Some(self.tr("app_preview_does_not_save_files").into()),
+            Picker::Export | Picker::ImageReport => {
+                self.notice = Some(self.tr("app_preview_does_not_save_files").into())
+            }
         }
     }
     fn seed_preview(&mut self, screen: &str) {
@@ -2058,6 +2160,60 @@ impl App {
                     self.demo_pick(Picker::SimpleFirmware);
                     self.agreed = true;
                 }
+            }
+            "advanced" => self.page = Page::Advanced,
+            "image-info" | "image-info-empty" => {
+                self.page = Page::ImageInfo;
+                if screen == "image-info" {
+                    let _ = self.update(Message::Advanced(advanced::AdvancedMessage::PickImages));
+                }
+            }
+            "convert-xml" => {
+                self.page = Page::ConvertXml;
+                self.demo_pick(Picker::XmlSource);
+                let _ = self.update(Message::Advanced(advanced::AdvancedMessage::Convert));
+            }
+            "partition-dump" | "partition-flash" | "partition-scan" | "partition-review" => {
+                self.page = if screen == "partition-dump" {
+                    Page::PartitionDump
+                } else {
+                    Page::PartitionFlash
+                };
+                self.loader = Some("Demo/loader.melf".into());
+                self.preferences.dump_root = Some("Demo/dumps".into());
+                if screen != "partition-scan" {
+                    self.device.snapshot = crate::device::Snapshot {
+                        mode: crate::device::Mode::Edl,
+                        ..Default::default()
+                    };
+                    self.event(Event::Partitions(Ok(advanced::demo_partitions())));
+                    self.demo_pick(Picker::PartitionImage(7));
+                    if let Some(rows) = &mut self.advanced.rows {
+                        rows[0].selected = true;
+                        rows[1].plan = Some(advanced::Plan::Erase);
+                        rows[10].selected = true;
+                    }
+                    self.advanced.review = screen == "partition-review";
+                }
+            }
+            "partition-dump-progress" => {
+                self.reset_progress(RunKind::PartitionDump);
+                self.progress.step(Step::DumpPartitions);
+                self.event(Event::Transferred(0, 100));
+                self.event(Event::Transferred(42, 100));
+            }
+            "partition-dump-result" | "partition-flash-result" => {
+                let dump = screen == "partition-dump-result";
+                self.reset_progress(if dump {
+                    RunKind::PartitionDump
+                } else {
+                    RunKind::PartitionFlash
+                });
+                if dump {
+                    self.dump_folder = Some(r"Demo\dumps\Partition_Dump_1792800000".into());
+                }
+                self.log_path = Some(r"Demo\logs\lapiSwitch_2026-12-23_120000.log".into());
+                self.event(Event::Finished(Ok(vec![])));
             }
             "simple-flash-progress" => {
                 self.reset_progress(RunKind::Simple);
@@ -2553,6 +2709,12 @@ fn demo_saved_state(stage: Stage) -> lapiswitch_core::state::RunState {
         dump_root: None,
     }
 }
+const DEMO_ROLLBACK: lapiswitch_core::simple_flash::Rollback = [
+    Some(1775347200),
+    Some(1775347200),
+    Some(1775347200),
+    Some(0),
+];
 fn demo_report(region: Region) -> FirmwareReport {
     FirmwareReport {
         device: lapiswitch_core::device::Device::find("TB520FU").expect("demo device"),
@@ -2988,7 +3150,7 @@ mod tests {
         app.report = None;
         app.activity = Some(Activity::Inspect);
         for region in [Region::Prc, Region::Row] {
-            app.event(Event::Validated(Ok(demo_report(region))));
+            app.event(Event::Validated(Ok((demo_report(region), DEMO_ROLLBACK))));
             assert_eq!(app.region, Some(region));
             assert!(app.activity.is_none());
         }
@@ -3156,7 +3318,10 @@ mod tests {
         // Continue needs a checked firmware.
         let _ = app.update(Message::Next);
         assert!(!app.country_open);
-        app.event(Event::Validated(Ok(demo_report(Region::Prc))));
+        app.event(Event::Validated(Ok((
+            demo_report(Region::Prc),
+            DEMO_ROLLBACK,
+        ))));
         assert_eq!(app.region, Some(Region::Prc));
         // Cancelling the country stays on the firmware check.
         let _ = app.update(Message::Next);
@@ -3447,6 +3612,17 @@ mod tests {
                 "region-notice",
                 "edl-start-warning",
                 "deviceinfo-edit",
+                "advanced",
+                "image-info",
+                "image-info-empty",
+                "convert-xml",
+                "partition-scan",
+                "partition-dump",
+                "partition-flash",
+                "partition-review",
+                "partition-dump-progress",
+                "partition-dump-result",
+                "partition-flash-result",
                 "dump",
                 "dump-only",
                 "dashboard-dump-only",
