@@ -75,7 +75,9 @@ jobs:
         include:
           - { name: windows-x64, runner: windows-2025 }
           - { name: linux-x64, runner: ubuntu-24.04 }
-          # Intel, because no Apple silicon runner was often free within 15 minutes.
+          # Both slices of the universal app are tested natively. GitHub cancels a
+          # job after 15 minutes without a free Apple silicon runner; rerun it then.
+          - { name: macos-arm64, runner: macos-26 }
           - { name: macos-x64, runner: macos-26-intel }
     steps:
       - uses: actions/checkout@v7
@@ -136,9 +138,8 @@ jobs:
           - { name: windows-arm64, runner: windows-2025, target: aarch64-pc-windows-msvc }
           - { name: linux-x64, runner: ubuntu-24.04, target: x86_64-unknown-linux-gnu }
           - { name: linux-arm64, runner: ubuntu-24.04-arm, target: aarch64-unknown-linux-gnu }
-          # Both slices of the universal app; see misc/macos/make-app.sh. Intel as
-          # for the tests.
-          - { name: macos-universal, runner: macos-26-intel, target: aarch64-apple-darwin x86_64-apple-darwin }
+          # Both slices of the universal app; see misc/macos/make-app.sh.
+          - { name: macos-universal, runner: macos-26, target: aarch64-apple-darwin x86_64-apple-darwin }
     env:
       PACKAGE: lapiSwitch-${{ needs.version.outputs.label }}-${{ matrix.name }}
       # The version shown in the app and compared with newer releases.
