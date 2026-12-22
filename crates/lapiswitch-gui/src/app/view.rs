@@ -187,10 +187,10 @@ fn nav_section(app: &App) -> usize {
     match app.page {
         Page::Dashboard | Page::Resume => 0,
         Page::Firmware | Page::Confirm => 1,
-        Page::Edit => 2,
         Page::Bootloader => 7,
-        Page::Simple => 8,
         Page::Advanced
+        | Page::Edit
+        | Page::Simple
         | Page::ImageInfo
         | Page::ConvertXml
         | Page::PartitionDump
@@ -201,11 +201,9 @@ fn nav_section(app: &App) -> usize {
         Page::Parse | Page::ParseView => 6,
         Page::Progress | Page::Result => match app.run_kind {
             RunKind::Convert => 1,
-            RunKind::Edit => 2,
             RunKind::Bootloader => 7,
             RunKind::Dump => 5,
-            RunKind::Simple => 8,
-            RunKind::PartitionDump | RunKind::PartitionFlash => 9,
+            RunKind::Edit | RunKind::Simple | RunKind::PartitionDump | RunKind::PartitionFlash => 9,
             RunKind::Restore => 3,
             RunKind::Resume => 0,
         },
@@ -346,23 +344,6 @@ fn navigation(app: &App) -> Element<'_, Message> {
             Message::Parse,
             idle,
             false
-        ),
-        item(
-            2,
-            glyph::EDIT,
-            app.tr("view_edit_deviceinfo"),
-            Message::Edit,
-            idle && writable,
-            false
-        ),
-        // Works like LTBox's: the connected model is not checked.
-        item(
-            8,
-            glyph::WARNING,
-            app.tr("view_simple_firmware_flashing"),
-            Message::Simple,
-            idle,
-            true
         ),
         item(
             9,

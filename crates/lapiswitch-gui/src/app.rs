@@ -1140,7 +1140,9 @@ impl App {
                     Page::Confirm => Page::Firmware,
                     Page::Settings => self.return_page,
                     Page::ParseView => Page::Parse,
-                    Page::ImageInfo
+                    Page::Edit
+                    | Page::Simple
+                    | Page::ImageInfo
                     | Page::ConvertXml
                     | Page::PartitionDump
                     | Page::PartitionFlash => Page::Advanced,

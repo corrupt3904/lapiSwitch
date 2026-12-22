@@ -14,7 +14,6 @@ from fontTools.pens.ttGlyphPen import TTGlyphPen
 from fontTools.ttLib import TTFont
 
 ICONS = {
-    0xE70F: "edit",
     0xE711: "dismiss",
     0xE713: "settings",
     0xE721: "search",

@@ -378,7 +378,7 @@
   "step_restore_verify": "Restore / verify",
   "step_write_partitions": "Write and erase partitions",
   "view_about_the_region_change": "About the region change",
-  "view_advanced_description": "Advanced tools from LTBox. Choose a task.",
+  "view_advanced_description": "Choose a task. The red ones write to the device, so take care.",
   "view_advanced_tasks": "Advanced tasks",
   "view_agreed_to_the_notice": "I have read all the precautions given beforehand and agree to them.",
   "view_all_32_are_written_as_0": "Set all 32 rollback indices to 0 to allow firmware with lower rollback indices to be installed.",

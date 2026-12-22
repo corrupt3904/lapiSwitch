@@ -378,7 +378,7 @@
   "step_restore_verify": "復元・検証",
   "step_write_partitions": "パーティションの書き込み・消去",
   "view_about_the_region_change": "リージョン変更について",
-  "view_advanced_description": "LTBox の高度なツールです。作業を選んでください。",
+  "view_advanced_description": "作業を選んでください。赤い項目はデバイスに直接書き込むため、注意してください。",
   "view_advanced_tasks": "高度な作業",
   "view_agreed_to_the_notice": "事前に案内された注意事項をすべて確認し、これに同意します。",
   "view_all_32_are_written_as_0": "32 個のロールバックインデックスをすべて 0 に設定し、インデックスがより低いファームウェアもインストールできるようにします。",

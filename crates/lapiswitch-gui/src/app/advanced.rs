@@ -478,60 +478,88 @@ fn back(app: &App) -> Element<'_, Message> {
 }
 /// The list of the advanced tasks.
 pub(super) fn page(app: &App) -> (Element<'_, Message>, Element<'_, Message>) {
-    let task = |name: &'static str, detail: &'static str, page: Page, danger: bool| {
-        let heading = label(name).size(15);
-        button(
-            row![
-                column![
-                    if danger {
-                        heading.color(fluent::p().danger)
-                    } else {
-                        heading
-                    },
-                    small(detail)
+    let task =
+        |name: &'static str, detail: &'static str, message: Message, enabled: bool, risky: bool| {
+            let enabled = enabled && !app.busy();
+            let color = match (enabled, risky) {
+                (false, _) => muted(),
+                (true, true) => fluent::p().danger,
+                (true, false) => ink(),
+            };
+            let mut heading = row![].spacing(8).align_y(Alignment::Center);
+            if risky {
+                heading = heading.push(icon(glyph::WARNING).size(16).color(color));
+            }
+            button(
+                row![
+                    column![
+                        heading.push(label(name).size(15).color(color)),
+                        small(detail)
+                    ]
+                    .spacing(4)
+                    .width(Fill),
+                    icon(glyph::CHEVRON).size(12).color(muted())
                 ]
-                .spacing(4)
-                .width(Fill),
-                icon(glyph::CHEVRON).size(12).color(muted())
-            ]
-            .spacing(16)
-            .align_y(Alignment::Center),
-        )
-        .padding([14, 16])
-        .width(Fill)
-        .on_press_maybe((!app.busy()).then(|| send(AdvancedMessage::Open(page))))
-        .style(|theme, status| {
-            let mut style = fluent::subtle_style(theme, status);
-            style.border.radius = 0.0.into();
-            style
-        })
-        .into()
-    };
+                .spacing(16)
+                .align_y(Alignment::Center),
+            )
+            .padding([14, 16])
+            .width(Fill)
+            .on_press_maybe(enabled.then_some(message))
+            .style(|theme, status| {
+                let mut style = fluent::subtle_style(theme, status);
+                style.border.radius = 0.0.into();
+                style
+            })
+            .into()
+        };
+    let open = |page| send(AdvancedMessage::Open(page));
+    let writable = !app.device.unsupported_model() && !app.device.dump_only();
     let content = column![
         title(app, "view_advanced_tasks", "view_advanced_description"),
         group(vec![
             task(
                 app.tr("view_image_info"),
                 app.tr("view_image_info_description"),
-                Page::ImageInfo,
+                open(Page::ImageInfo),
+                true,
                 false,
             ),
             task(
                 app.tr("view_convert_xml"),
                 app.tr("view_convert_xml_description"),
-                Page::ConvertXml,
+                open(Page::ConvertXml),
+                true,
                 false,
             ),
             task(
                 app.tr("view_partition_dump"),
                 app.tr("view_partition_dump_description"),
-                Page::PartitionDump,
+                open(Page::PartitionDump),
+                true,
                 false,
+            ),
+            // The tasks that write to the device come last, marked as risky.
+            task(
+                app.tr("view_edit_deviceinfo"),
+                app.tr("view_read_the_device_s_deviceinfo_in"),
+                Message::Edit,
+                writable,
+                true,
+            ),
+            // Works like LTBox's: the connected model is not checked.
+            task(
+                app.tr("view_simple_firmware_flashing"),
+                app.tr("view_simple_flash_description"),
+                Message::Simple,
+                true,
+                true,
             ),
             task(
                 app.tr("view_partition_flash"),
                 app.tr("view_partition_flash_description"),
-                Page::PartitionFlash,
+                open(Page::PartitionFlash),
+                true,
                 true,
             ),
         ]),
@@ -1140,6 +1168,18 @@ mod tests {
             Page::PartitionFlash,
         ] {
             let mut app = open(page);
+            let _ = app.update(Message::Back);
+            assert_eq!(app.page, Page::Advanced);
+        }
+        // The two tasks with their own messages belong to the list too.
+        let mut app = open(Page::Advanced);
+        let _ = app.update(Message::Edit);
+        assert_eq!(app.page, Page::Edit);
+        let _ = app.update(Message::TaskNoticeClose(false));
+        assert_eq!(app.page, Page::Advanced);
+        for message in [Message::Edit, Message::Simple] {
+            let _ = app.update(message);
+            assert!(matches!(app.page, Page::Edit | Page::Simple));
             let _ = app.update(Message::Back);
             assert_eq!(app.page, Page::Advanced);
         }

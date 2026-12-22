@@ -148,7 +148,6 @@ pub(crate) const ICON_FONT: &[u8] = include_bytes!("../../fonts/lapiSwitchIcons.
 /// Segoe MDL2 Assets code points.
 pub(crate) mod glyph {
     pub const HELP: char = '\u{E9CE}';
-    pub const EDIT: char = '\u{E70F}';
     pub const TOOLS: char = '\u{E80A}';
     pub const FLASH: char = '\u{E896}';
     pub const HISTORY: char = '\u{E81C}';
@@ -452,7 +451,7 @@ mod tests {
             .filter_map(|line| line.split_once(": char = '\\u{")?.1.split_once('}'))
             .map(|(code, _)| u32::from_str_radix(code, 16).unwrap())
             .collect();
-        assert_eq!(codes.len(), 17);
+        assert_eq!(codes.len(), 16);
         for code in codes {
             let glyph = font.charmap().map(code);
             let bounds = glyph.and_then(|glyph| metrics.bounds(glyph));

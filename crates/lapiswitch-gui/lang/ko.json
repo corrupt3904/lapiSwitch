@@ -378,7 +378,7 @@
   "step_restore_verify": "원본 복구·검증",
   "step_write_partitions": "파티션 쓰기·삭제",
   "view_about_the_region_change": "리전 변경 안내",
-  "view_advanced_description": "LTBox의 고급 도구입니다. 필요한 작업을 선택하세요.",
+  "view_advanced_description": "필요한 작업을 선택하세요. 빨간색 작업은 기기에 직접 쓰므로 주의하세요.",
   "view_advanced_tasks": "고급 작업",
   "view_agreed_to_the_notice": "사전에 안내된 주의사항을 모두 확인하였으며, 이에 동의합니다.",
   "view_all_32_are_written_as_0": "롤백 인덱스 32개를 모두 0으로 설정해, 롤백 인덱스가 더 낮은 펌웨어도 설치할 수 있도록 합니다.",

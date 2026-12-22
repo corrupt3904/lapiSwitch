@@ -378,7 +378,7 @@
   "step_restore_verify": "还原 · 验证",
   "step_write_partitions": "写入和擦除分区",
   "view_about_the_region_change": "关于区域更改",
-  "view_advanced_description": "来自 LTBox 的高级工具。请选择任务。",
+  "view_advanced_description": "请选择任务。红色任务会直接写入设备，请谨慎操作。",
   "view_advanced_tasks": "高级任务",
   "view_agreed_to_the_notice": "我已阅读事先告知的所有注意事项，并表示同意。",
   "view_all_32_are_written_as_0": "将全部 32 个回滚索引设为 0，以允许安装回滚索引更低的固件。",
