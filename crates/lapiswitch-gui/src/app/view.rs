@@ -1869,7 +1869,11 @@ fn simple_flash(app: &App) -> (Element<'_, Message>, Element<'_, Message>) {
     let value = |text: Option<String>| -> Element<'_, Message> {
         match (details, text) {
             (None, _) => label("—").size(14).color(muted()).into(),
-            (_, Some(text)) => label(text).size(14).into(),
+            // A full build number has no spaces to break at.
+            (_, Some(text)) => label(text)
+                .size(14)
+                .wrapping(iced::widget::text::Wrapping::WordOrGlyph)
+                .into(),
             (_, None) => label(app.tr("view_not_determined"))
                 .size(14)
                 .color(muted())
@@ -1884,7 +1888,14 @@ fn simple_flash(app: &App) -> (Element<'_, Message>, Element<'_, Message>) {
         ),
         group_row(
             app.tr("view_build_number"),
-            value(details.and_then(|d| d.build.clone())),
+            if app.simple.is_some() && app.simple_search.is_some() {
+                label(app.tr("view_searching"))
+                    .size(14)
+                    .color(muted())
+                    .into()
+            } else {
+                value(details.and_then(|d| d.build.clone()))
+            },
             None,
         ),
         group_row(

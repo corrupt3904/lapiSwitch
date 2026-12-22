@@ -2,6 +2,8 @@
 use crate::progress::Step;
 pub(crate) use crate::wait_control::{WaitControl, WaitTicket};
 use std::path::{Path, PathBuf};
+use std::sync::Arc;
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::mpsc::{self, Sender};
 use std::time::Duration;
 
@@ -87,6 +89,8 @@ pub enum Event {
     Validated(Result<FirmwareReport, String>),
     /// The package chosen for a simple flash and what its images say.
     SimpleFound(Result<(simple_flash::Location, simple_flash::Details), String>),
+    /// The full build number searched for in this image folder.
+    SimpleBuild(PathBuf, Option<String>),
     ConfirmEdlStart(Sender<bool>),
     ConfirmUnrecognizedFirmware(Sender<bool>),
     /// Keep mode in TWRP: firmware indices are below DeviceInfo. `true`
@@ -135,7 +139,8 @@ pub fn validate(tx: Sender<Event>, folder: PathBuf) {
 }
 
 /// Finds a simple flash's folder and loader and reads what is shown of it.
-pub fn find_simple(tx: Sender<Event>, folder: PathBuf) {
+/// The full build number follows in its own event, unless `stop` was set.
+pub fn find_simple(tx: Sender<Event>, folder: PathBuf, stop: Arc<AtomicBool>) {
     std::thread::spawn(move || {
         let result = std::panic::catch_unwind(|| {
             let location = simple_flash::locate(&folder).map_err(|e| e.to_string())?;
@@ -143,7 +148,20 @@ pub fn find_simple(tx: Sender<Event>, folder: PathBuf) {
             Ok((location, details))
         })
         .unwrap_or_else(|_| Err(lapiswitch_core::msg!("run_validate_crashed")));
+        let image_dir = result
+            .as_ref()
+            .ok()
+            .map(|(location, _)| location.image_dir.clone());
         let _ = tx.send(Event::SimpleFound(result));
+        let Some(image_dir) = image_dir else { return };
+        let stopped = || stop.load(Ordering::Relaxed);
+        let build = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+            simple_flash::find_build_number(&image_dir, &stopped)
+        }))
+        .unwrap_or(None);
+        if !stopped() {
+            let _ = tx.send(Event::SimpleBuild(image_dir, build));
+        }
     });
 }
 

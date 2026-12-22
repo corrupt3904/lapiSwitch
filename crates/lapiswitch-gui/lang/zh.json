@@ -535,6 +535,7 @@
   "view_saved_stage": "已保存的阶段",
   "view_saved_state_needs_attention_before_a": "需要先确认已保存的操作，才能开始新的操作。",
   "view_saved_transcript": "自动保存的日志",
+  "view_searching": "正在 super 镜像中查找…",
   "view_select_confirm_if_normal_boot_is": "如果设备可以正常开机，请点击“确认”；否则请点击“取消”。",
   "view_settings": "设置",
   "view_signing_key": "签名密钥",

@@ -535,6 +535,7 @@
   "view_saved_stage": "保存された段階",
   "view_saved_state_needs_attention_before_a": "保存された作業を確認する必要があります。新しい作業は開始できません。",
   "view_saved_transcript": "自動保存されたログ",
+  "view_searching": "super イメージを検索中…",
   "view_select_confirm_if_normal_boot_is": "正常に起動できる場合は「OK」、できない場合は「キャンセル」を押してください。",
   "view_settings": "設定",
   "view_signing_key": "署名鍵",

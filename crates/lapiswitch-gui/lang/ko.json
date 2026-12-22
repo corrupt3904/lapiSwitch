@@ -535,6 +535,7 @@
   "view_saved_stage": "현재 단계",
   "view_saved_state_needs_attention_before_a": "저장된 작업 확인이 필요합니다. 새 작업은 시작할 수 없습니다.",
   "view_saved_transcript": "자동 저장 로그",
+  "view_searching": "super 이미지에서 찾는 중…",
   "view_select_confirm_if_normal_boot_is": "기기가 정상적으로 부팅될 수 있는 상태라면 ‘확인’을, 그렇지 않다면 ‘취소’를 눌러 주세요.",
   "view_settings": "설정",
   "view_signing_key": "서명 키",

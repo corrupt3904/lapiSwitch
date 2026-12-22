@@ -194,6 +194,9 @@ struct App {
         lapiswitch_core::simple_flash::Location,
         lapiswitch_core::simple_flash::Details,
     )>,
+    /// Set to end the search for that package's full build number; `None`
+    /// when no search runs.
+    simple_search: Option<std::sync::Arc<std::sync::atomic::AtomicBool>>,
     country: Option<String>,
     rollback_mode: lapiswitch_core::deviceinfo::RollbackMode,
     rollback_open: bool,
@@ -306,6 +309,7 @@ impl App {
             folder: None,
             report: None,
             simple: None,
+            simple_search: None,
             country: None,
             rollback_mode: lapiswitch_core::deviceinfo::RollbackMode::Reset,
             rollback_open: false,
@@ -766,7 +770,14 @@ impl App {
             let _ = ltbox_core::live_sink::drain();
         }
     }
+    fn stop_simple_search(&mut self) {
+        if let Some(stop) = self.simple_search.take() {
+            stop.store(true, std::sync::atomic::Ordering::Relaxed);
+        }
+    }
     fn launch(&mut self, action: worker::Action, kind: RunKind) {
+        // The disk belongs to the run.
+        self.stop_simple_search();
         self.reset_progress(kind);
         if self.demo {
             self.demo_ticks = 1;
@@ -1373,7 +1384,10 @@ impl App {
                 self.simple = None;
                 self.agreed = false;
                 self.activity = Some(Activity::Inspect);
-                worker::find_simple(self.tx.clone(), path);
+                self.stop_simple_search();
+                let stop = std::sync::Arc::default();
+                self.simple_search = Some(std::sync::Arc::clone(&stop));
+                worker::find_simple(self.tx.clone(), path, stop);
             }
             Picker::Output if self.page == Page::Settings => {
                 let previous = self.preferences.storage_root.replace(path.clone());
@@ -1476,7 +1490,18 @@ impl App {
                     Ok(found) => self.simple = Some(found),
                     Err(error) => {
                         self.simple = None;
+                        self.simple_search = None;
                         self.error = Some(error);
+                    }
+                }
+            }
+            Event::SimpleBuild(folder, build) => {
+                if let Some((location, details)) = &mut self.simple
+                    && location.image_dir == folder
+                {
+                    self.simple_search = None;
+                    if build.is_some() {
+                        details.build = build;
                     }
                 }
             }
@@ -1700,7 +1725,9 @@ impl App {
                     },
                     lapiswitch_core::simple_flash::Details {
                         model: Some("TB520FU".into()),
-                        build: Some("ZUI_18.5.10.037_260929_ROW".into()),
+                        build: Some(
+                            "TB520FU_ROW_OPEN_USER_Q29300.0_A17_ZUI_18.5.10.037_ST_260929".into(),
+                        ),
                         region: Some(Region::Row),
                         rollback: [
                             Some(1775347200),

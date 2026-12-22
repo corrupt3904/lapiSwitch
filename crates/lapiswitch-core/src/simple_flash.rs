@@ -4,6 +4,7 @@
 //! and DeviceInfo is not touched. Whether user data is erased is decided by
 //! the package's own rawprogram files.
 
+use std::io::Read;
 use std::path::{Path, PathBuf};
 
 use ltbox_device::edl::{self, RawprogramMode, RawprogramXml};
@@ -47,6 +48,8 @@ pub const INDEXED_IMAGES: [&str; 4] = ["boot", "vbmeta_system", "recovery", "vbm
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct Details {
     pub model: Option<String>,
+    /// The fingerprint's incremental, shown when [`find_build_number`] finds
+    /// no full build number.
     pub build: Option<String>,
     pub region: Option<Region>,
     /// In the order of [`INDEXED_IMAGES`].
@@ -76,6 +79,58 @@ pub fn read_details(image_dir: &Path) -> Details {
         region,
         rollback: images.map(|avb| avb.map(|avb| avb.rollback_index)),
     }
+}
+
+/// Lenovo's full build number, as OTA queries use it, e.g.
+/// `TB522FU_CN_OPEN_USER_Q00012.0_A16_ZUXOS_2.0.13.057_ST_260702`.
+const BUILD_NUMBER: &str = r"(?-u)TB[A-Z0-9]+_[A-Z0-9]+_OPEN_USER_Q[0-9]+(?:\.[0-9]+)?_[A-Z0-9]+_[A-Z0-9]+_[0-9]+(?:\.[0-9]+){2,}_ST_[0-9]{6}";
+
+/// Finds the full build number in the package's `super*.img` files. They hold
+/// gigabytes, so the search ends at the first match and when `stop` is true.
+pub fn find_build_number(image_dir: &Path, stop: &dyn Fn() -> bool) -> Option<String> {
+    let mut images: Vec<(u32, PathBuf)> = std::fs::read_dir(image_dir)
+        .ok()?
+        .flatten()
+        .filter_map(|entry| {
+            let name = entry.file_name().to_string_lossy().to_ascii_lowercase();
+            let part = name.strip_prefix("super")?.strip_suffix(".img")?;
+            let number = match part {
+                "" => 0,
+                _ => part.strip_prefix('_')?.parse().ok()?,
+            };
+            Some((number, entry.path()))
+        })
+        .collect();
+    images.sort();
+    let pattern = regex::bytes::Regex::new(BUILD_NUMBER).expect("build number pattern");
+    images.iter().find_map(|(_, path)| {
+        let file = std::fs::File::open(path).ok()?;
+        search(file, &pattern, 8 * 1024 * 1024, stop)
+    })
+}
+
+/// Searches a stream in blocks, keeping enough of each block's end for a
+/// match that crosses into the next one.
+fn search(
+    mut source: impl Read,
+    pattern: &regex::bytes::Regex,
+    block: usize,
+    stop: &dyn Fn() -> bool,
+) -> Option<String> {
+    const KEEP: usize = 256;
+    let mut buffer = vec![0; KEEP + block];
+    let mut kept = 0;
+    while !stop() {
+        let read = source.read(&mut buffer[kept..]).ok().filter(|n| *n > 0)?;
+        let filled = kept + read;
+        if let Some(found) = pattern.find(&buffer[..filled]) {
+            return Some(String::from_utf8_lossy(found.as_bytes()).into_owned());
+        }
+        let start = filled.saturating_sub(KEEP);
+        buffer.copy_within(start..filled, 0);
+        kept = filled - start;
+    }
+    None
 }
 
 /// A part of `brand/product/device:release/id/incremental:type/tags`.
@@ -340,6 +395,48 @@ mod tests {
             Some("ZUXOS_1.5.10.186_260408_PRC")
         );
         assert_eq!(fingerprint_part("custom", 4), None);
+    }
+
+    const BUILD: &str = "TB522FU_CN_OPEN_USER_Q00012.0_A16_ZUXOS_2.0.13.057_ST_260702";
+
+    #[test]
+    fn the_full_build_number_is_found_in_any_super_part_and_across_blocks() {
+        let root = tempfile::tempdir().unwrap();
+        assert_eq!(find_build_number(root.path(), &|| false), None);
+        std::fs::write(root.path().join("super_1.img"), vec![0u8; 5000]).unwrap();
+        std::fs::write(root.path().join("super_empty.img"), "TB1_A_OPEN_USER").unwrap();
+        let mut image = vec![0u8; 3000];
+        image.extend(format!("version={BUILD}\n").bytes());
+        std::fs::write(root.path().join("super_10.img"), &image).unwrap();
+        assert_eq!(
+            find_build_number(root.path(), &|| false).as_deref(),
+            Some(BUILD)
+        );
+        assert_eq!(find_build_number(root.path(), &|| true), None);
+        let pattern = regex::bytes::Regex::new(BUILD_NUMBER).unwrap();
+        for block in [1, 7, 64, 3001, 3040] {
+            assert_eq!(
+                search(&image[..], &pattern, block, &|| false).as_deref(),
+                Some(BUILD),
+                "{block}"
+            );
+        }
+        for other in [
+            "TB520FU_ROW_OPEN_USER_Q00002.0_W_ZUI_17.5.10.362_ST_260719",
+            "TB710FU_CN_OPEN_USER_Q00019_A16_ZUI_17.5.04.470_ST_260625",
+        ] {
+            assert!(pattern.is_match(other.as_bytes()), "{other}");
+        }
+    }
+
+    #[test]
+    #[ignore = "Set LAPISWITCH_SUPER_DIR to a folder with real super_*.img files."]
+    fn real_super_images_name_their_build() {
+        let folder = std::env::var("LAPISWITCH_SUPER_DIR").unwrap();
+        let start = std::time::Instant::now();
+        let found = find_build_number(Path::new(&folder), &|| false);
+        println!("{found:?} in {:?}", start.elapsed());
+        assert!(found.is_some());
     }
 
     #[test]

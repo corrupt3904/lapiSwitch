@@ -2316,6 +2316,7 @@ dependencies = [
  "lapiswitch-devices",
  "ltbox-core",
  "ltbox-device",
+ "regex",
  "roxmltree 0.21.1",
  "serde",
  "serde_json",

@@ -366,4 +366,25 @@ mod tests {
         assert_eq!(app.run_kind, RunKind::Simple);
         assert_eq!(app.progress.flow, crate::progress::Flow::Simple);
     }
+
+    #[test]
+    fn the_searched_build_number_replaces_the_fingerprint_value_of_its_package_only() {
+        let mut app = simple();
+        let folder = app.simple.as_ref().unwrap().0.image_dir.clone();
+        let build = |app: &App| app.simple.as_ref().unwrap().1.build.clone();
+        let short = build(&app);
+        app.simple_search = Some(Default::default());
+        app.event(Event::SimpleBuild("other".into(), Some("X".into())));
+        assert!(app.simple_search.is_some() && build(&app) == short);
+        // Searching never blocks the start; nothing found keeps the value.
+        assert!(app.can_start());
+        app.event(Event::SimpleBuild(folder.clone(), None));
+        assert!(app.simple_search.is_none() && build(&app) == short);
+        app.event(Event::SimpleBuild(folder, Some("FULL".into())));
+        assert_eq!(build(&app).as_deref(), Some("FULL"));
+        let stop: std::sync::Arc<std::sync::atomic::AtomicBool> = Default::default();
+        app.simple_search = Some(stop.clone());
+        let _ = app.update(Message::Start);
+        assert!(stop.load(std::sync::atomic::Ordering::Relaxed));
+    }
 }
