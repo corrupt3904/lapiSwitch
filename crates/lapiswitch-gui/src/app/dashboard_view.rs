@@ -242,7 +242,7 @@ pub(super) fn driver_banner(app: &App) -> Option<Element<'_, Message>> {
     if app.drivers_ready() && app.activity != Some(Activity::Install) {
         return app.driver_restart.then(|| {
             closable_note(
-                app.tr("dashboard_reconnect_usb_after_driver_installation_restart"),
+                app.tr("dashboard_driver_installed_restart_recommended"),
                 Message::DriverRestartClose,
             )
         });

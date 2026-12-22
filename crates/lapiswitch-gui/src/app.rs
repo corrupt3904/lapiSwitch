@@ -1561,13 +1561,8 @@ impl App {
                 self.driver_status = None;
                 self.device.next = std::time::Instant::now();
                 match result {
-                    Ok(true) => {
-                        self.driver_restart = true;
-                        self.notice = Some(
-                            self.tr("app_installer_completed_rechecking_drivers_reconnect_usb")
-                                .into(),
-                        );
-                    }
+                    // Announced once the check that follows finds the drivers.
+                    Ok(true) => self.driver_restart = true,
                     Ok(false) => {
                         self.notice = Some(
                             self.tr("app_driver_installation_was_cancelled_use_install")
@@ -1826,10 +1821,6 @@ impl App {
             "driver-installed" => {
                 self.page = Page::Dashboard;
                 self.driver_restart = true;
-                self.notice = Some(
-                    self.tr("app_installer_completed_rechecking_drivers_reconnect_usb")
-                        .into(),
-                );
             }
             "drivers" => {
                 self.page = Page::Dashboard;
@@ -2773,13 +2764,18 @@ mod tests {
         assert!(app.driver_error.is_some());
     }
     #[test]
-    fn driver_notices_close_one_by_one_also_during_a_run() {
+    fn a_finished_driver_installation_shows_one_notice_that_closes_during_a_run() {
         let mut app = App::base(true);
-        app.seed_preview("driver-installed");
+        app.seed_preview("drivers");
+        app.activity = Some(Activity::Install);
+        app.event(Event::DriverInstalled(Ok(true)));
+        assert!(!app.drivers_ready());
+        app.event(Event::Drivers(Ok(
+            ltbox_device::driver::DriverStatus::Present,
+        )));
+        assert!(app.drivers_ready() && app.driver_restart && app.notice.is_none());
+        assert!(dashboard_view::driver_banner(&app).is_some());
         app.activity = Some(Activity::Run);
-        assert!(app.driver_restart && app.notice.is_some());
-        let _ = app.update(Message::NoticeClose);
-        assert!(app.driver_restart && app.notice.is_none());
         let _ = app.update(Message::DriverRestartClose);
         assert!(!app.driver_restart);
         assert!(dashboard_view::driver_banner(&app).is_none());
