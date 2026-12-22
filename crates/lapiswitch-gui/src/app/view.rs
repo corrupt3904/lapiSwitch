@@ -756,9 +756,14 @@ pub(super) fn view(app: &App) -> Element<'_, Message> {
         Page::Settings => super::settings_view::settings(app),
         Page::Resume => resume(app),
     };
-    // The image report fills the page down to the footer and scrolls itself.
-    let page: Element<'_, Message> = if app.page == Page::ImageInfo && app.advanced.report.is_some()
-    {
+    // The image report and the log of a partition dump's EDL work fill the page
+    // down to the footer and scroll themselves.
+    let fills = match app.page {
+        Page::ImageInfo => app.advanced.report.is_some(),
+        Page::PartitionDump => app.activity == Some(Activity::Edl),
+        _ => false,
+    };
+    let page: Element<'_, Message> = if fills {
         container(content)
             .max_width(1000)
             .padding(pad(4, 18, 4, 0))
@@ -1321,6 +1326,10 @@ fn confirm(app: &App) -> (Element<'_, Message>, Element<'_, Message>) {
     )
 }
 pub(super) fn logs(app: &App) -> Element<'_, Message> {
+    logs_with_height(app, 180.into())
+}
+/// The log box; `Fill` needs a page that is not scrolled itself.
+pub(super) fn logs_with_height(app: &App, height: iced::Length) -> Element<'_, Message> {
     let mut lines = app
         .logs
         .iter()
@@ -1336,7 +1345,7 @@ pub(super) fn logs(app: &App) -> Element<'_, Message> {
             .id("operation-logs")
             .width(Fill)
             .anchor_bottom()
-            .height(180),
+            .height(height),
     )
     .padding(14)
     .width(Fill)

@@ -889,7 +889,9 @@ impl App {
                     | Message::KillAdb
                     | Message::CloseFix
                     | Message::ConfirmCloseFix
-                    | Message::Advanced(advanced::AdvancedMessage::Reboot)
+                    | Message::Advanced(
+                        advanced::AdvancedMessage::Reboot | advanced::AdvancedMessage::Cancel
+                    )
             )
         {
             self.deferred = Some(message);
@@ -2243,6 +2245,15 @@ impl App {
                         rows[10].selected = true;
                     }
                     self.advanced.review = screen == "partition-review";
+                }
+            }
+            "partition-dump-scan" => {
+                self.page = Page::PartitionDump;
+                self.loader = Some("Demo/loader.melf".into());
+                self.preferences.dump_root = Some("Demo/dumps".into());
+                self.activity = Some(Activity::Edl);
+                for step in 1..=30 {
+                    self.add_log(format!("[EDL] Demo log line {step}"));
                 }
             }
             "partition-dump-progress" => {
@@ -3713,6 +3724,7 @@ mod tests {
                 "convert-xml",
                 "partition-scan",
                 "partition-dump",
+                "partition-dump-scan",
                 "partition-flash",
                 "partition-review",
                 "partition-dump-progress",

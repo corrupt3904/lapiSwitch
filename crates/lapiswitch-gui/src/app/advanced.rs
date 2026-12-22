@@ -43,6 +43,8 @@ pub(super) enum AdvancedMessage {
     /// Forget the partitions so that they can be read again.
     Rescan,
     Reboot,
+    /// Leave the list of a dump, booting the device out of EDL.
+    Cancel,
     ReviewClose,
 }
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -152,12 +154,13 @@ impl App {
         if self.loader.is_none() {
             return Some(self.tr("app_select_the_edl_loader_file"));
         }
+        if self.page == Page::PartitionDump && self.preferences.dump_root.is_none() {
+            return Some(self.tr("app_choose_where_to_save_the_dump"));
+        }
         self.advanced.rows.as_ref()?;
         if self.page == Page::PartitionDump {
             if self.advanced.chosen(self.page).is_empty() {
                 Some(self.tr("app_choose_the_partitions_to_dump"))
-            } else if self.preferences.dump_root.is_none() {
-                Some(self.tr("app_choose_where_to_save_the_dump"))
             } else {
                 None
             }
@@ -220,6 +223,8 @@ impl App {
         self.edl_activity_ended();
         match result {
             Ok(partitions) => {
+                // Until the next probe, the snapshot is from before the scan.
+                self.device.snapshot.mode = crate::device::Mode::Edl;
                 self.advanced.rows = Some(partitions.into_iter().map(Row::new).collect());
                 self.advanced.query.clear();
                 self.advanced.selected_only = false;
@@ -423,6 +428,14 @@ impl App {
                         worker::leave_edl(self.tx.clone(), loader, self.state_path.clone());
                     }
                 }
+            }
+            AdvancedMessage::Cancel => {
+                if self.device.snapshot.mode == crate::device::Mode::Edl {
+                    return self.advanced_update(AdvancedMessage::Reboot);
+                }
+                // The device already left EDL, as after a finished dump.
+                self.error = None;
+                self.advanced.rows = None;
             }
             AdvancedMessage::ReviewClose => {
                 self.advanced.review = false;
@@ -738,8 +751,14 @@ pub(super) fn partitions(app: &App) -> (Element<'_, Message>, Element<'_, Messag
     if flash {
         content = content.push(warning_note(app.tr("view_partition_flash_warning")));
     }
-    let mut setup = vec![loader_row(app)];
-    if !flash {
+    // A dump's list has the page to itself; it only asks for a location that
+    // is missing because the flash page read the partitions.
+    let listed = app.advanced.rows.is_some();
+    let mut setup = vec![];
+    if flash || !listed {
+        setup.push(loader_row(app));
+    }
+    if !flash && (!listed || app.preferences.dump_root.is_none()) {
         setup.push(path_row(
             app,
             app.tr("view_save_location"),
@@ -748,7 +767,7 @@ pub(super) fn partitions(app: &App) -> (Element<'_, Message>, Element<'_, Messag
             Picker::DumpRoot,
         ));
     }
-    if app.advanced.rows.is_some() && app.device.snapshot.mode == crate::device::Mode::Edl {
+    if flash && listed && app.device.snapshot.mode == crate::device::Mode::Edl {
         setup.push(group_row(
             app.tr("view_device_state"),
             label(app.tr("view_waiting_in_edl")).size(14).into(),
@@ -763,11 +782,16 @@ pub(super) fn partitions(app: &App) -> (Element<'_, Message>, Element<'_, Messag
             ),
         ));
     }
-    content = content.push(group(setup));
+    if !setup.is_empty() {
+        content = content.push(group(setup));
+    }
     if app.activity == Some(Activity::Edl) {
-        content = content
-            .push(small(app.tr("view_working_in_edl")))
-            .push(logs(app));
+        content = content.push(small(app.tr("view_working_in_edl")));
+        content = if flash {
+            content.push(logs(app))
+        } else {
+            content.push(logs_with_height(app, Fill)).height(Fill)
+        };
     } else if app.advanced.rows.is_none() {
         content = content.push(note(app.tr("view_partition_scan_note"), false));
     } else {
@@ -787,7 +811,18 @@ pub(super) fn partitions(app: &App) -> (Element<'_, Message>, Element<'_, Messag
     if flash && app.advanced.rows.is_some() {
         start = start.style(fluent::danger_style);
     }
-    (content.into(), start_footer(app, [back(app), start.into()]))
+    let leave = if flash || !listed {
+        back(app)
+    } else {
+        action(
+            app.tr("archive_cancel"),
+            send(AdvancedMessage::Cancel),
+            !app.busy() && app.deferred.is_none(),
+        )
+        .style(soft_style)
+        .into()
+    };
+    (content.into(), start_footer(app, [leave, start.into()]))
 }
 fn cell<'a>(value: impl Into<String>, width: f32) -> widget::Text<'a> {
     label(value).size(13).color(muted()).width(width)
@@ -1049,10 +1084,12 @@ mod tests {
     fn partitions_are_read_before_anything_can_be_chosen_or_run() {
         let mut app = open(Page::PartitionDump);
         app.device.snapshot.model = "TB321FU".into();
+        app.preferences.dump_root = None;
+        assert!(!app.can_start(), "no location to save to");
+        app.preferences.dump_root = Some("Demo/dumps".into());
         let _ = app.update(Message::Start);
         assert_eq!(app.page, Page::PartitionDump);
         assert!(app.advanced.rows.is_some());
-        app.preferences.dump_root = Some("Demo/dumps".into());
         assert!(!app.can_start(), "nothing is selected");
         let _ = app.update(send(AdvancedMessage::Query("BOOT".into())));
         let _ = app.update(send(AdvancedMessage::SelectShown(true)));
@@ -1124,8 +1161,29 @@ mod tests {
     }
 
     #[test]
+    fn cancelling_a_dump_list_boots_the_device_only_out_of_edl() {
+        use crate::device::Mode;
+        let mut app = open(Page::PartitionDump);
+        app.preferences.dump_root = Some("Demo/dumps".into());
+        app.device.snapshot.mode = Mode::Adb;
+        for (mode, rebooted) in [(None, true), (Some(Mode::Adb), false)] {
+            app.notice = None;
+            let _ = app.update(Message::Start);
+            assert_eq!(app.device.snapshot.mode, Mode::Edl);
+            if let Some(mode) = mode {
+                app.device.snapshot.mode = mode;
+            }
+            let _ = app.update(send(AdvancedMessage::Cancel));
+            assert!(app.advanced.rows.is_none());
+            assert_eq!(app.page, Page::PartitionDump);
+            assert_eq!(app.notice.is_some(), rebooted);
+        }
+    }
+
+    #[test]
     fn columns_sort_both_ways_and_then_not_at_all() {
         let mut app = open(Page::PartitionDump);
+        app.preferences.dump_root = Some("Demo/dumps".into());
         let _ = app.update(Message::Start);
         let first = |app: &App| app.advanced.shown(app.page)[0];
         let _ = app.update(send(AdvancedMessage::Sort(Column::Size)));
