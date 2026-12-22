@@ -42,8 +42,7 @@ pub(super) enum AdvancedMessage {
     Clear(usize),
     /// Forget the partitions so that they can be read again.
     Rescan,
-    Reboot,
-    /// Leave the list of a dump, booting the device out of EDL.
+    /// Leave the partition list, booting the device out of EDL.
     Cancel,
     ReviewClose,
 }
@@ -417,25 +416,18 @@ impl App {
                 self.advanced.rows = None;
                 self.error = None;
             }
-            AdvancedMessage::Reboot => {
-                if let Some(loader) = self.loader.clone() {
-                    self.error = None;
-                    if self.demo {
-                        self.left_edl(Ok(()));
-                    } else {
-                        self.logs.clear();
-                        self.activity = Some(Activity::Edl);
-                        worker::leave_edl(self.tx.clone(), loader, self.state_path.clone());
-                    }
-                }
-            }
             AdvancedMessage::Cancel => {
-                if self.device.snapshot.mode == crate::device::Mode::Edl {
-                    return self.advanced_update(AdvancedMessage::Reboot);
-                }
-                // The device already left EDL, as after a finished dump.
                 self.error = None;
-                self.advanced.rows = None;
+                if self.device.snapshot.mode != crate::device::Mode::Edl {
+                    // It already left EDL, as after a finished dump.
+                    self.advanced.rows = None;
+                } else if self.demo {
+                    self.left_edl(Ok(()));
+                } else if let Some(loader) = self.loader.clone() {
+                    self.logs.clear();
+                    self.activity = Some(Activity::Edl);
+                    worker::leave_edl(self.tx.clone(), loader, self.state_path.clone());
+                }
             }
             AdvancedMessage::ReviewClose => {
                 self.advanced.review = false;
@@ -751,11 +743,11 @@ pub(super) fn partitions(app: &App) -> (Element<'_, Message>, Element<'_, Messag
     if flash {
         content = content.push(warning_note(app.tr("view_partition_flash_warning")));
     }
-    // A dump's list has the page to itself; it only asks for a location that
-    // is missing because the flash page read the partitions.
+    // The list has the page to itself; a dump only asks for a location that is
+    // missing because the flash page read the partitions.
     let listed = app.advanced.rows.is_some();
     let mut setup = vec![];
-    if flash || !listed {
+    if !listed {
         setup.push(loader_row(app));
     }
     if !flash && (!listed || app.preferences.dump_root.is_none()) {
@@ -767,38 +759,21 @@ pub(super) fn partitions(app: &App) -> (Element<'_, Message>, Element<'_, Messag
             Picker::DumpRoot,
         ));
     }
-    if flash && listed && app.device.snapshot.mode == crate::device::Mode::Edl {
-        setup.push(group_row(
-            app.tr("view_device_state"),
-            label(app.tr("view_waiting_in_edl")).size(14).into(),
-            Some(
-                action(
-                    app.tr("view_reboot_device"),
-                    send(AdvancedMessage::Reboot),
-                    !app.busy(),
-                )
-                .style(soft_style)
-                .into(),
-            ),
-        ));
-    }
     if !setup.is_empty() {
         content = content.push(group(setup));
     }
     if app.activity == Some(Activity::Edl) {
-        content = content.push(small(app.tr("view_working_in_edl")));
-        content = if flash {
-            content.push(logs(app))
-        } else {
-            content.push(logs_with_height(app, Fill)).height(Fill)
-        };
-    } else if app.advanced.rows.is_none() {
+        content = content
+            .push(small(app.tr("view_working_in_edl")))
+            .push(logs_with_height(app, Fill))
+            .height(Fill);
+    } else if !listed {
         content = content.push(note(app.tr("view_partition_scan_note"), false));
     } else {
         content = content.push(table(app));
     }
     let mut start = action(
-        if app.advanced.rows.is_none() {
+        if !listed {
             app.tr("view_read_partitions")
         } else if flash {
             app.tr("view_review_partition_changes")
@@ -808,10 +783,10 @@ pub(super) fn partitions(app: &App) -> (Element<'_, Message>, Element<'_, Messag
         Message::Start,
         app.can_start(),
     );
-    if flash && app.advanced.rows.is_some() {
+    if flash && listed {
         start = start.style(fluent::danger_style);
     }
-    let leave = if flash || !listed {
+    let leave = if !listed {
         back(app)
     } else {
         action(
@@ -1161,13 +1136,17 @@ mod tests {
     }
 
     #[test]
-    fn cancelling_a_dump_list_boots_the_device_only_out_of_edl() {
+    fn cancelling_the_list_boots_the_device_only_out_of_edl() {
         use crate::device::Mode;
-        let mut app = open(Page::PartitionDump);
-        app.preferences.dump_root = Some("Demo/dumps".into());
-        app.device.snapshot.mode = Mode::Adb;
-        for (mode, rebooted) in [(None, true), (Some(Mode::Adb), false)] {
-            app.notice = None;
+        for (page, mode, rebooted) in [
+            (Page::PartitionDump, None, true),
+            (Page::PartitionDump, Some(Mode::Adb), false),
+            (Page::PartitionFlash, None, true),
+            (Page::PartitionFlash, Some(Mode::Adb), false),
+        ] {
+            let mut app = open(page);
+            app.preferences.dump_root = Some("Demo/dumps".into());
+            app.device.snapshot.mode = Mode::Adb;
             let _ = app.update(Message::Start);
             assert_eq!(app.device.snapshot.mode, Mode::Edl);
             if let Some(mode) = mode {
@@ -1175,7 +1154,7 @@ mod tests {
             }
             let _ = app.update(send(AdvancedMessage::Cancel));
             assert!(app.advanced.rows.is_none());
-            assert_eq!(app.page, Page::PartitionDump);
+            assert_eq!(app.page, page);
             assert_eq!(app.notice.is_some(), rebooted);
         }
     }

@@ -756,11 +756,11 @@ pub(super) fn view(app: &App) -> Element<'_, Message> {
         Page::Settings => super::settings_view::settings(app),
         Page::Resume => resume(app),
     };
-    // The image report and the log of a partition dump's EDL work fill the page
-    // down to the footer and scroll themselves.
+    // The image report and the log of the partition pages' EDL work fill the
+    // page down to the footer and scroll themselves.
     let fills = match app.page {
         Page::ImageInfo => app.advanced.report.is_some(),
-        Page::PartitionDump => app.activity == Some(Activity::Edl),
+        Page::PartitionDump | Page::PartitionFlash => app.activity == Some(Activity::Edl),
         _ => false,
     };
     let page: Element<'_, Message> = if fills {
