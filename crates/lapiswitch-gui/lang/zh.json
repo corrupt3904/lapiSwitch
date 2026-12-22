@@ -451,7 +451,7 @@
   "view_deviceinfo_was_saved_and_the_original": "已保存 DeviceInfo 并恢复原始配置，随后请求启动系统。请确认设备是否实际正常启动。",
   "view_disclaimer": "免责声明",
   "view_disclaimer_agree": "我已阅读并理解以上全部内容，并表示同意。",
-  "view_disclaimer_text": "仅供教育用途。本程序按“原样”提供，不附带任何保证。\n修改固件或 DeviceInfo 可能导致设备无法启动（变砖）、数据丢失或保修失效。\n除法律不允许排除的责任外，开发者不承担任何责任。一切后果由用户自行承担，请仅在理解并接受风险后使用。",
+  "view_disclaimer_text": "本程序仅限用于教育目的，并按“原样”（AS IS）提供，不附带任何保证。\n更改固件或 DeviceInfo 可能导致设备无法正常启动或出现故障，并可能造成数据丢失或制造商保修失效等问题。\n除相关法律不允许免除的责任外，开发者对因使用本程序而产生的任何损害概不负责。使用本程序的一切责任由用户本人承担，请仅在充分理解并能够承受可能的风险时使用。",
   "view_driver_update_available": "已安装的高通 USB 驱动程序：{current}，可安装的版本：{latest}",
   "view_dump_deviceinfo": "DeviceInfo 转储",
   "view_dump_folder": "转储文件夹",

@@ -451,7 +451,7 @@
   "view_deviceinfo_was_saved_and_the_original": "DeviceInfo has been saved and the original configuration restored. A system boot was requested. Check that the device boots.",
   "view_disclaimer": "Disclaimer",
   "view_disclaimer_agree": "I have read and understood all of the above and agree to it.",
-  "view_disclaimer_text": "For educational purposes only. This program is provided “as is”, without any warranty.\nChanging the firmware or DeviceInfo can brick the device, cause data loss or void the warranty.\nThe developer accepts no liability except where it cannot lawfully be excluded. You are solely responsible, so use it only if you understand and accept the risks.",
+  "view_disclaimer_text": "This program must be used for educational purposes only and is provided “AS IS”, without any warranty.\nChanging the firmware or DeviceInfo can keep the device from booting normally or make it malfunction, and can cause problems such as data loss or a void manufacturer's warranty.\nExcept for liability that cannot be excluded under applicable law, the developer is not liable for any damage arising from the use of this program. You alone are responsible for using it. Use it only if you fully understand and can accept the possible risks.",
   "view_driver_update_available": "Installed Qualcomm USB driver: {current}, available version: {latest}",
   "view_dump_deviceinfo": "Dump DeviceInfo",
   "view_dump_folder": "Dump folder",
