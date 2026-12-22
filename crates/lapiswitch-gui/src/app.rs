@@ -1978,6 +1978,7 @@ impl App {
                 };
                 self.device.snapshot.model = model.into();
                 self.device.snapshot.name = name.into();
+                self.device.demo_dump_only = screen == "dashboard-dump-only";
             }
             "driver-installed" => {
                 self.page = Page::Dashboard;
@@ -2314,6 +2315,7 @@ impl App {
                 self.loader = Some("Demo/loader.melf".into());
                 self.preferences.dump_root = Some("Demo/dumps".into());
                 if screen == "dump-only" {
+                    self.device.demo_dump_only = true;
                     self.device.snapshot.model = "TB522FU".into();
                     self.device.snapshot.name = "Lenovo Legion Y900".into();
                 }
@@ -3505,11 +3507,21 @@ mod tests {
             app.start_issue(),
             Some((Some(fluent::Severity::Error), reason)) if reason.contains("덤프만")
         ));
-        // A writable device still opens every task.
-        app.device.snapshot.model = "TB520FU".into();
-        let _ = app.update(Message::Home);
-        let _ = app.update(Message::Edit);
-        assert_eq!(app.page, Page::Edit);
+        // Both bundled devices are writable and open every task.
+        app.device.demo_dump_only = false;
+        for model in ["TB520FU", "TB522FU"] {
+            app.device.snapshot.model = model.into();
+            for (message, page) in [
+                (Message::Convert, Page::Firmware),
+                (Message::Edit, Page::Edit),
+                (Message::Bootloader, Page::Bootloader),
+            ] {
+                app.task_notice = None;
+                let _ = app.update(Message::Home);
+                let _ = app.update(message);
+                assert_eq!(app.page, page, "{model}");
+            }
+        }
     }
     #[test]
     fn the_bootloader_task_needs_a_loader_a_choice_and_the_agreement() {

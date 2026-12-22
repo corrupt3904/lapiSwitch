@@ -355,7 +355,7 @@ pub(super) fn dashboard(app: &App) -> (Element<'_, Message>, Element<'_, Message
     .width(Fill)
     .style(super::fluent::card_style);
     let support = match app.device.supported() {
-        Some(device) if !device.writable() => {
+        Some(device) if app.device.dump_only() => {
             format!("{} · {device}", app.tr("dashboard_dump_only"))
         }
         Some(device) => format!("{} · {device}", app.tr("dashboard_supported")),

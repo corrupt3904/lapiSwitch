@@ -75,6 +75,8 @@ pub struct Monitor {
     pub checked: Option<Instant>,
     pub in_flight: Option<u64>,
     pub next: Instant,
+    /// A preview of a device that is only dumped; none is bundled now.
+    pub demo_dump_only: bool,
     sequence: u64,
 }
 impl Default for Monitor {
@@ -84,6 +86,7 @@ impl Default for Monitor {
             checked: None,
             in_flight: None,
             next: Instant::now(),
+            demo_dump_only: false,
             sequence: 0,
         }
     }
@@ -96,7 +99,7 @@ impl Monitor {
     }
     /// A known device whose DeviceInfo is only dumped, never written.
     pub fn dump_only(&self) -> bool {
-        self.supported().is_some_and(|device| !device.writable())
+        self.demo_dump_only || self.supported().is_some_and(|device| !device.writable())
     }
     pub fn unsupported_model(&self) -> bool {
         let model = self.snapshot.model.trim();

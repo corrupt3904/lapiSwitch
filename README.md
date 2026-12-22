@@ -39,7 +39,7 @@ The software is provided **“AS IS,” without warranty**, to the extent permit
 - **Guided firmware flashing** — firmware folder check (region read from vendor_boot), country code and rollback choices, and a final check.
 - **Simple firmware flashing** (in **Advanced tasks**) — write a firmware package as it is, like LTBox's simple flash: the model, region, rollback index and signature are **not** checked and no backup is made. Whether user data is erased depends on the package. Firmware that does not match the device can stop it from booting.
 - **Advanced tasks** — besides DeviceInfo editing and simple firmware flashing, four of LTBox's advanced tools: image inspection (AVB information), conversion of encrypted `.x` files to XML, partition dump and partition flash (write or erase). The partition tasks read the partition list in EDL and handle only the partitions you choose. A partition flash does **not** check the model, image contents or signatures and makes no backup.
-- **DeviceInfo dump** — read DeviceInfo in TWRP and save the 4096 bytes (`DeviceInfo.bin`) with an `info.json` in a `DeviceInfo_Dump_<model>_<unix time>` folder under a location you choose; nothing is written and the original configuration is restored automatically. Devices whose DeviceInfo writes are not yet validated (currently TB522FU) support dumps only.
+- **DeviceInfo dump** — read DeviceInfo in TWRP and save the 4096 bytes (`DeviceInfo.bin`) with an `info.json` in a `DeviceInfo_Dump_<model>_<unix time>` folder under a location you choose; nothing is written and the original configuration is restored automatically.
 - **Device monitoring** — ADB, Fastboot and EDL status on the **device card** page (top of the navigation), with driver checks and supported installation options.
 - **Backup and verification** — original partition backups and full 4096-byte DeviceInfo readback verification after writing.
 - **Conversion options** — country code selection and rollback index reset (default) or preservation. With preservation, a firmware whose rollback indices are lower than the values stored in DeviceInfo opens a prompt in TWRP: reset them to 0 and continue, or cancel and automatically restore the original configuration.
@@ -70,7 +70,7 @@ Per-device values (model, version limits, TWRP, country-code location and Device
 
 The workflow is **checks and backups → TWRP / DeviceInfo update and verification → original configuration restore → firmware installation (region changes only) → reboot**. Cancelling in the editor leaves DeviceInfo unchanged and restores the original configuration automatically.
 
-TWRP is downloaded separately from the pinned [TB520FU release `v3.7.1_16-20261107`](https://github.com/lenovo-sm8650/android_device_lenovo_TB520FU-twrp/releases/tag/v3.7.1_16-20261107). Its size and SHA-256 are checked on every use.
+TWRP is downloaded separately from the pinned [TB520FU release `v3.7.1_16-20261107`](https://github.com/lenovo-sm8650/android_device_lenovo_TB520FU-twrp/releases/tag/v3.7.1_16-20261107) or [TB522FU release `TWRP-3.7.1_16`](https://github.com/lanweikayu/android_device_lenovo_TB522FU/releases/tag/TWRP-3.7.1_16). Its size and SHA-256 are checked on every use.
 
 ## Backups and recovery
 

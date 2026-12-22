@@ -2410,14 +2410,6 @@ fn reverse_restore_of_an_edit_targets_the_complete_original() {
 }
 
 #[test]
-fn a_dump_only_device_refuses_writes_after_reading() {
-    let mut s = Setup::edit_for(tb522fu(), Slot::A);
-    s.edit = Some(edit_request(&[("rollback_index[3]", "20")], None));
-    assert!(s.transact().unwrap_err().contains("only be dumped"));
-    assert_eq!(s.info.writes, 0);
-}
-
-#[test]
 fn a_dump_saves_two_matching_reads_and_never_writes() {
     for device in [tb520fu(), tb522fu()] {
         let mut s = Setup::edit_for(device, Slot::A);
@@ -2463,7 +2455,6 @@ fn a_dump_saves_two_matching_reads_and_never_writes() {
 }
 
 #[test]
-#[ignore = "TB522FU deviceinfo_write = false; enable together with the flag."]
 fn a_tb522fu_edit_uses_its_own_map_and_backup() {
     use lapiswitch_core::region::Region;
     let device = tb522fu();
@@ -2472,17 +2463,14 @@ fn a_tb522fu_edit_uses_its_own_map_and_backup() {
     assert_eq!(s.backup.device(), device);
     assert!(s.backup.file_path("oemowninfo.img").is_ok());
     let before = s.info.bytes.clone();
-    // A TB520FU-only field does not exist here; the TB522FU record version does.
+    // A TB520FU-only field does not exist here.
     s.edit = Some(edit_request(
         &[("oem_reserved_1", &"00".repeat(0x40))],
         None,
     ));
     assert!(s.transact().unwrap_err().contains("oem_reserved_1"));
     assert_eq!(s.info.writes, 0);
-    s.edit = Some(edit_request(
-        &[("region_info_version", "1"), ("rollback_index[3]", "20")],
-        None,
-    ));
+    s.edit = Some(edit_request(&[("rollback_index[3]", "20")], None));
     s.transact().unwrap();
     assert_eq!(s.info.writes, 1);
     assert_eq!(deviceinfo::indices(layout, &s.info.bytes)[3], 20);
@@ -2492,10 +2480,7 @@ fn a_tb522fu_edit_uses_its_own_map_and_backup() {
     );
     for (n, (a, b)) in before.iter().zip(&s.info.bytes).enumerate() {
         if a != b {
-            assert!(
-                (0xCD0..0xCD4).contains(&n) || (0x898 + 24..0x898 + 32).contains(&n),
-                "{n:#x}"
-            );
+            assert!((0x898 + 24..0x898 + 32).contains(&n), "{n:#x}");
         }
     }
     assert!(s.state.firmware.is_none());
@@ -2543,7 +2528,6 @@ fn oemowninfo() -> lapiswitch_core::country::oemowninfo::OemOwnInfo {
 }
 
 #[test]
-#[ignore = "TB522FU deviceinfo_write = false; enable together with the flag."]
 fn tb522fu_country_runs_after_firmware_in_its_own_partition_only() {
     for slot in [Slot::A, Slot::B] {
         for code in [None, Some("CN"), Some("KR"), Some("DE")] {
@@ -2582,7 +2566,6 @@ fn tb522fu_country_runs_after_firmware_in_its_own_partition_only() {
 }
 
 #[test]
-#[ignore = "TB522FU deviceinfo_write = false; enable together with the flag."]
 fn a_lost_country_write_response_is_verified_on_resume_without_a_second_write() {
     let (mut s, mut d) = tb522fu_finish_setup(Slot::B, Some("KR"));
     d.inner.fail_writes.insert(3);
@@ -2613,7 +2596,6 @@ fn a_lost_country_write_response_is_verified_on_resume_without_a_second_write() 
 }
 
 #[test]
-#[ignore = "TB522FU deviceinfo_write = false; enable together with the flag."]
 fn a_corrupt_country_readback_keeps_evidence_and_never_rewrites() {
     let (mut s, mut d) = tb522fu_finish_setup(Slot::A, Some("KR"));
     d.inner.corrupt_writes.insert(3);

@@ -241,9 +241,8 @@ mod tests {
         assert_ne!(lapis.twrp.sha256, mojito.twrp.sha256);
         assert!(find("TB520FU").unwrap().image.is_some());
         assert!(find("TB522FU").unwrap().image.is_some());
-        // TB522FU is dumped only until its DeviceInfo writes are validated.
         assert!(find("TB520FU").unwrap().deviceinfo_write);
-        assert!(!find("TB522FU").unwrap().deviceinfo_write);
+        assert!(find("TB522FU").unwrap().deviceinfo_write);
         assert!(find("TB522FU").unwrap().deviceinfo_read);
         assert!(find("TB999FU").is_none());
     }

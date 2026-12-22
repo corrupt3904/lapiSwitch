@@ -39,7 +39,7 @@ TWRP에서 DeviceInfo를 백업·변경·검증한 뒤 원본 GPT·Recovery를 �
 - **단계별 펌웨어 플래싱 안내** — 펌웨어 폴더 검사(vendor_boot로 리전 확인), 국가 코드·롤백인덱스 선택, 최종 확인.
 - **단순 펌웨어 플래싱**(**고급 작업** 안) — LTBox의 단순 플래싱처럼 펌웨어 패키지를 그대로 씁니다. 모델·리전·롤백 인덱스·서명을 **확인하지 않으며** 백업도 만들지 않습니다. 사용자 데이터 초기화 여부는 패키지에 따라 다릅니다. 기기와 맞지 않는 펌웨어는 부팅 불가의 원인이 될 수 있습니다.
 - **고급 작업** — DeviceInfo 수정과 단순 펌웨어 플래싱 외에 LTBox의 고급 도구 4가지: 이미지 검사(AVB 정보 표시), 암호화된 `.x` 파일의 XML 변환, 파티션 덤프, 파티션 플래싱(쓰기·삭제). 파티션 작업은 EDL에서 파티션 목록을 읽은 뒤 선택한 항목만 처리합니다. 파티션 플래싱은 모델·이미지 내용·서명을 **확인하지 않으며** 백업도 만들지 않습니다.
-- **DeviceInfo 덤프** — TWRP에서 DeviceInfo를 읽어, 직접 지정한 위치의 `DeviceInfo_Dump_<모델>_<유닉스 시간>` 폴더에 4096바이트 원본(`DeviceInfo.bin`)과 `info.json`을 저장합니다. 기기에는 쓰지 않고 원본 구성으로 자동 복구합니다. DeviceInfo 쓰기 검증 전인 기기(현재 TB522FU)는 덤프만 지원합니다.
+- **DeviceInfo 덤프** — TWRP에서 DeviceInfo를 읽어, 직접 지정한 위치의 `DeviceInfo_Dump_<모델>_<유닉스 시간>` 폴더에 4096바이트 원본(`DeviceInfo.bin`)과 `info.json`을 저장합니다. 기기에는 쓰지 않고 원본 구성으로 자동 복구합니다.
 - **연결 상태 확인** — **기기** 화면(왼쪽 메뉴 맨 위 기기 카드)에서 ADB·Fastboot·EDL 상태 표시, 드라이버 점검 및 지원되는 설치 기능.
 - **백업과 검증** — 원본 파티션 백업과 DeviceInfo 쓰기 후 4096바이트 전체 재읽기 검증.
 - **변환 옵션** — 국가 코드 선택, 롤백인덱스 초기화(기본값) 또는 유지. 유지를 선택했는데 설치할 펌웨어의 롤백인덱스가 DeviceInfo에 저장된 값보다 낮으면, TWRP 단계에서 0으로 초기화 후 계속할지 작업을 취소하고 원본 구성을 자동 복구할지 묻습니다.
@@ -70,7 +70,7 @@ TWRP에서 DeviceInfo를 백업·변경·검증한 뒤 원본 GPT·Recovery를 �
 
 전체 흐름은 **검사·원본 백업 → TWRP / DeviceInfo 변경·검증 → 원본 구성 복원 → (리전 변경 시) 펌웨어 설치 → 재부팅**입니다. 편집 창에서 취소하면 DeviceInfo를 바꾸지 않고 원본 구성을 자동으로 복구합니다.
 
-TWRP는 지정된 [TB520FU용 릴리즈 `v3.7.1_16-20261107`](https://github.com/lenovo-sm8650/android_device_lenovo_TB520FU-twrp/releases/tag/v3.7.1_16-20261107)에서 별도로 내려받으며, 사용할 때마다 파일 크기와 SHA-256을 확인합니다.
+TWRP는 지정된 [TB520FU용 릴리즈 `v3.7.1_16-20261107`](https://github.com/lenovo-sm8650/android_device_lenovo_TB520FU-twrp/releases/tag/v3.7.1_16-20261107) 또는 [TB522FU용 릴리즈 `TWRP-3.7.1_16`](https://github.com/lanweikayu/android_device_lenovo_TB522FU/releases/tag/TWRP-3.7.1_16)에서 별도로 내려받으며, 사용할 때마다 파일 크기와 SHA-256을 확인합니다.
 
 ## 백업과 원본 복구
 

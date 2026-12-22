@@ -158,6 +158,21 @@ mod tests {
     use super::*;
 
     #[test]
+    fn a_dump_only_device_has_a_field_map_but_refuses_writes() {
+        for device in [tb520fu(), tb522fu()] {
+            assert!(device.write_layout().is_ok());
+            let dump_only = Device(Box::leak(Box::new(lapiswitch_devices::Device {
+                deviceinfo_write: false,
+                ..*device.0
+            })));
+            assert!(!dump_only.writable());
+            assert!(dump_only.field_map().is_ok());
+            let error = dump_only.write_layout().err().unwrap();
+            assert!(error.contains("only be dumped"), "{error}");
+        }
+    }
+
+    #[test]
     fn identities_are_whole_tokens_and_ambiguous_text_names_no_device() {
         for (device, codename) in [(tb520fu(), "lapis"), (tb522fu(), "mojito")] {
             assert_eq!(Device::identify(device.model()), Some(device));
