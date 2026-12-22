@@ -797,7 +797,9 @@ pub(super) fn view(app: &App) -> Element<'_, Message> {
         ..Default::default()
     })
     .into();
-    let modal = if app.close_warning {
+    let modal = if let Some(agreed) = app.disclaimer {
+        Some(disclaimer(app, agreed))
+    } else if app.close_warning {
         Some(
             panel(
                 column![
@@ -2055,6 +2057,38 @@ fn edit(app: &App) -> (Element<'_, Message>, Element<'_, Message>) {
             ],
         ),
     )
+}
+/// The disclaimer at every start, as in LTBox; it only goes away by agreeing.
+fn disclaimer(app: &App, agreed: bool) -> iced::widget::Container<'_, Message> {
+    let mut lines = column![].spacing(10);
+    for line in app.tr("view_disclaimer_text").lines() {
+        lines = lines.push(label(line).size(15));
+    }
+    panel(
+        column![
+            row![
+                icon(glyph::WARNING).size(22).color(danger()),
+                label(app.tr("view_disclaimer")).size(25).width(Fill),
+                // Settings are out of reach, and it must be readable.
+                super::settings_view::language_picker(app),
+            ]
+            .spacing(12)
+            .align_y(Alignment::Center),
+            lines,
+            checkbox(agreed)
+                .label(app.tr("view_disclaimer_agree"))
+                .on_toggle(Message::DisclaimerAgree),
+            row![
+                space().width(Fill),
+                action(app.tr("view_close_app"), Message::Close, true).style(soft_style),
+                action(app.tr("view_continue"), Message::DisclaimerContinue, agreed),
+            ]
+            .spacing(12),
+        ]
+        .spacing(20),
+    )
+    .style(fluent::warning_dialog_style)
+    .max_width(660)
 }
 /// The risks of a DeviceInfo edit or a bootloader unlock or relock, agreed
 /// to over its page.

@@ -5,6 +5,34 @@ use super::*;
 use iced::widget::{button, checkbox, column, container, pick_list, row, space};
 use iced::{Alignment, Border, Fill};
 
+/// The list of the display languages.
+pub(super) fn language_picker(app: &App) -> Element<'_, Message> {
+    pick_list(
+        Language::ALL,
+        Some(app.preferences.language),
+        Message::Language,
+    )
+    .text_shaping(iced::widget::text::Shaping::Advanced)
+    .padding([9, 14])
+    .width(170)
+    .style(|theme, status| {
+        let mut style = pick_list::default(theme, status);
+        style.background = card_color().into();
+        style.text_color = ink();
+        style.handle_color = muted();
+        style.border = Border {
+            color: if matches!(status, pick_list::Status::Active) {
+                line()
+            } else {
+                accent()
+            },
+            width: 1.0,
+            radius: super::fluent::CONTROL_RADIUS.into(),
+        };
+        style
+    })
+    .into()
+}
 fn section<'a>(
     heading: &'a str,
     description: &'a str,
@@ -116,33 +144,7 @@ pub(super) fn settings(app: &App) -> (Element<'_, Message>, Element<'_, Message>
     let language = section(
         "Language",
         app.tr("settings_display_language_of_the_app"),
-        Some(
-            pick_list(
-                Language::ALL,
-                Some(app.preferences.language),
-                Message::Language,
-            )
-            .text_shaping(iced::widget::text::Shaping::Advanced)
-            .padding([9, 14])
-            .width(170)
-            .style(|theme, status| {
-                let mut style = pick_list::default(theme, status);
-                style.background = card_color().into();
-                style.text_color = ink();
-                style.handle_color = muted();
-                style.border = Border {
-                    color: if matches!(status, pick_list::Status::Active) {
-                        line()
-                    } else {
-                        accent()
-                    },
-                    width: 1.0,
-                    radius: super::fluent::CONTROL_RADIUS.into(),
-                };
-                style
-            })
-            .into(),
-        ),
+        Some(language_picker(app)),
         vec![],
     );
     let theme = section(

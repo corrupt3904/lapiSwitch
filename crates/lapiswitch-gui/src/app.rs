@@ -134,6 +134,9 @@ enum Message {
     TaskNoticeAgree(bool),
     /// Leave a task's risk dialog: `true` keeps the task open.
     TaskNoticeClose(bool),
+    /// The checkbox of the disclaimer shown at every start.
+    DisclaimerAgree(bool),
+    DisclaimerContinue,
     NoticeClose,
     DriverRestartClose,
     /// Read the task's risks again from the page's ? button.
@@ -220,6 +223,9 @@ enum Message {
     FocusMove(bool),
 }
 struct App {
+    /// The disclaimer covers the app until it is accepted, at every start as
+    /// in LTBox, so it is not saved; `Some(true)` once its box is checked.
+    disclaimer: Option<bool>,
     page: Page,
     return_page: Page,
     activity: Option<Activity>,
@@ -344,6 +350,7 @@ impl App {
             Preferences::load(&preferences_path)
         };
         Self {
+            disclaimer: None,
             page: Page::Dashboard,
             return_page: Page::Dashboard,
             activity: None,
@@ -455,6 +462,7 @@ impl App {
             app.snapshot =
                 std::env::args().find_map(|arg| arg.strip_prefix("--snapshot=").map(PathBuf::from));
         } else {
+            app.disclaimer = Some(false);
             app.refresh_pending();
             worker::drivers(app.tx.clone());
             app.driver_checking = true;
@@ -847,7 +855,26 @@ impl App {
             self.tx.clone(),
         );
     }
+    /// What still works under the disclaimer: its own controls, the language,
+    /// closing the app and what the window and background checks send.
+    fn allowed_before_disclaimer(message: &Message) -> bool {
+        matches!(
+            message,
+            Message::DisclaimerAgree(_)
+                | Message::DisclaimerContinue
+                | Message::Language(_)
+                | Message::Close
+                | Message::Tick
+                | Message::FixPolled(_)
+                | Message::Resized(_)
+                | Message::SystemTheme(_)
+                | Message::Snapshot(_)
+        )
+    }
     fn update(&mut self, message: Message) -> Task<Message> {
+        if self.disclaimer.is_some() && !Self::allowed_before_disclaimer(&message) {
+            return Task::none();
+        }
         // LTBox-style USB lease: finish an in-flight probe before operations,
         // installer elevation, or driver-mode changes can take ownership.
         if !self.busy()
@@ -870,6 +897,13 @@ impl App {
         }
         match message {
             Message::Resized(width) => self.window_width = width,
+            Message::DisclaimerAgree(agree) if self.disclaimer.is_some() => {
+                self.disclaimer = Some(agree);
+            }
+            Message::DisclaimerContinue if self.disclaimer == Some(true) => {
+                self.disclaimer = None;
+            }
+            Message::DisclaimerAgree(_) | Message::DisclaimerContinue => {}
             // Only hides the text, so also during a run.
             Message::NoticeClose => self.notice = None,
             Message::DriverRestartClose => self.driver_restart = false,
@@ -2230,6 +2264,7 @@ impl App {
                 self.log_path = Some(r"Demo\logs\lapiSwitch_2026-12-23_120000.log".into());
                 self.event(Event::Finished(Ok(vec![])));
             }
+            "disclaimer" => self.disclaimer = Some(false),
             "simple-flash-progress" => {
                 self.reset_progress(RunKind::Simple);
                 self.progress.step(Step::Firmware);
@@ -3375,6 +3410,50 @@ mod tests {
         assert_eq!(app.page, Page::Dashboard);
     }
     #[test]
+    fn nothing_works_until_the_disclaimer_is_accepted() {
+        let mut app = App::base(true);
+        app.seed_preview("disclaimer");
+        let page = app.page;
+        // Only its own controls and the language answer.
+        for message in [
+            Message::Convert,
+            Message::Edit,
+            Message::Simple,
+            Message::Settings,
+            Message::Recovery,
+            Message::Start,
+            Message::StartVerified,
+            Message::ResumeStart,
+            Message::InstallDrivers,
+            Message::KillAdb,
+            Message::Advanced(advanced::AdvancedMessage::Open(Page::PartitionFlash)),
+            // Not without the checked box.
+            Message::DisclaimerContinue,
+        ] {
+            let _ = app.update(message);
+            assert_eq!((app.page, app.activity), (page, None));
+            assert_eq!(app.disclaimer, Some(false));
+            assert!(app.deferred.is_none());
+        }
+        let _ = app.update(Message::Language(Language::English));
+        assert_eq!(app.preferences.language, Language::English);
+        drop(app.view());
+        let _ = app.update(Message::Language(Language::Korean));
+        let _ = app.update(Message::DisclaimerAgree(true));
+        let _ = app.update(Message::DisclaimerAgree(false));
+        let _ = app.update(Message::DisclaimerContinue);
+        assert_eq!(app.disclaimer, Some(false));
+        let _ = app.update(Message::DisclaimerAgree(true));
+        drop(app.view());
+        let _ = app.update(Message::DisclaimerContinue);
+        assert_eq!(app.disclaimer, None);
+        let _ = app.update(Message::Settings);
+        assert_eq!(app.page, Page::Settings);
+        // A late click cannot bring it back.
+        let _ = app.update(Message::DisclaimerAgree(true));
+        assert_eq!(app.disclaimer, None);
+    }
+    #[test]
     fn a_dump_only_device_opens_only_the_dump_and_the_dump_needs_its_choices() {
         let mut app = App::base(true);
         app.seed_preview("dump-only");
@@ -3628,6 +3707,7 @@ mod tests {
                 "edl-start-warning",
                 "deviceinfo-edit",
                 "advanced",
+                "disclaimer",
                 "image-info",
                 "image-info-empty",
                 "convert-xml",
