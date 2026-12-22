@@ -85,8 +85,13 @@ jobs:
         if: runner.os == 'Linux'
         run: bash misc/linux/install-build-deps.sh
       - name: Install the Rust toolchain of rust-toolchain.toml
+        timeout-minutes: 10
         run: rustup toolchain install
+      # Both downloads have hung for half an hour. Without the cache the job is
+      # only slower.
       - uses: Swatinem/rust-cache@v2
+        timeout-minutes: 10
+        continue-on-error: true
         with:
           shared-key: test-${{ matrix.name }}
           save-if: ${{ github.ref == 'refs/heads/main' }}
@@ -150,10 +155,15 @@ jobs:
         if: runner.os == 'Linux'
         run: bash misc/linux/install-build-deps.sh
       - name: Install the Rust toolchain of rust-toolchain.toml
+        timeout-minutes: 10
         run: |
           rustup toolchain install
           rustup target add ${{ matrix.target }}
+      # Both downloads have hung for half an hour. Without the cache the job is
+      # only slower.
       - uses: Swatinem/rust-cache@v2
+        timeout-minutes: 10
+        continue-on-error: true
         with:
           shared-key: release-${{ matrix.name }}
           save-if: ${{ github.ref == 'refs/heads/main' }}
