@@ -371,7 +371,7 @@ fn navigation(app: &App) -> Element<'_, Message> {
             idle,
             false
         ),
-        container(small(format!("v{} · GPL-3.0", crate::release::version())).size(12))
+        container(small(format!("{} · GPL-3.0", crate::release::label())).size(12))
             .padding(pad(8, 6, 0, 6)),
     ]
     .spacing(4)

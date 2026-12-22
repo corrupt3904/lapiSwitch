@@ -14,6 +14,14 @@ pub fn version() -> &'static str {
         .unwrap_or(env!("CARGO_PKG_VERSION"))
 }
 
+/// The version with the commit it was built from: `v0.1.0 (1a2b3c4)`.
+pub fn label() -> String {
+    match option_env!("LAPISWITCH_COMMIT") {
+        Some(commit) => format!("v{} ({commit})", version()),
+        None => format!("v{}", version()),
+    }
+}
+
 #[derive(Debug, Deserialize)]
 struct Release {
     tag_name: String,
@@ -125,6 +133,12 @@ mod tests {
     #[test]
     fn this_build_has_a_version_and_a_release_page() {
         Version::parse(version()).unwrap();
+        let label = label();
+        let rest = label.strip_prefix(&format!("v{}", version())).unwrap();
+        if !rest.is_empty() {
+            let commit = rest.strip_prefix(" (").unwrap().strip_suffix(')').unwrap();
+            assert!(commit.len() >= 7 && commit.chars().all(|c| c.is_ascii_hexdigit()));
+        }
         assert_eq!(
             page("0.1.0-pre.3"),
             "https://github.com/corrupt3904/lapiSwitch/releases/tag/v0.1.0-pre.3"

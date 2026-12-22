@@ -254,9 +254,9 @@ pub(super) fn settings(app: &App) -> (Element<'_, Message>, Element<'_, Message>
     (
         content.into(),
         small(format!(
-            "{} v{}",
+            "{} {}",
             crate::brand::NAME,
-            crate::release::version()
+            crate::release::label()
         ))
         .into(),
     )

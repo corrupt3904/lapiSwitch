@@ -1,6 +1,43 @@
-use std::{env, fs, path::PathBuf, process::Command};
+use std::{
+    env, fs,
+    path::{Path, PathBuf},
+    process::Command,
+};
+
+/// Output of a git command in the repository of these sources, if any.
+fn git(root: &Path, args: &[&str]) -> Option<String> {
+    let output = Command::new("git")
+        .args(args)
+        .current_dir(root)
+        .output()
+        .ok()?;
+    let text = String::from_utf8(output.stdout).ok()?.trim().to_owned();
+    (output.status.success() && !text.is_empty()).then_some(text)
+}
+
+/// Passes the commit to the program as `LAPISWITCH_COMMIT`. Sources without
+/// their own repository, such as an archive, have none.
+fn emit_commit() {
+    let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
+    if !root.join(".git").exists() {
+        return;
+    }
+    // Both change with a checkout, the log also with every commit.
+    for name in ["HEAD", "logs/HEAD"] {
+        if let Some(path) = git(&root, &["rev-parse", "--git-path", name]) {
+            let path = root.join(path);
+            if path.exists() {
+                println!("cargo:rerun-if-changed={}", path.display());
+            }
+        }
+    }
+    if let Some(commit) = git(&root, &["rev-parse", "--short=7", "HEAD"]) {
+        println!("cargo:rustc-env=LAPISWITCH_COMMIT={commit}");
+    }
+}
 
 fn main() {
+    emit_commit();
     println!("cargo:rerun-if-changed=assets/branding/lapiswitch.ico");
     println!("cargo:rerun-if-changed=resources/windows.rc");
     println!("cargo:rerun-if-env-changed=WINDRES");
