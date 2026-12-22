@@ -32,6 +32,8 @@ enum Page {
     Edit,
     /// Bootloader unlock/relock setup: EDL loader, the choice and consent.
     Bootloader,
+    /// Simple firmware flash setup: the package folder and consent.
+    Simple,
     /// DeviceInfo dump setup: EDL loader, save location and consent.
     Dump,
     /// DeviceInfo parsing setup: the file and its device's field map.
@@ -63,12 +65,14 @@ enum RunKind {
     Edit,
     Bootloader,
     Dump,
+    Simple,
     Resume,
     Restore,
 }
 #[derive(Debug, Clone, Copy)]
 enum Picker {
     Firmware,
+    SimpleFirmware,
     Output,
     Backup,
     Loader,
@@ -97,6 +101,7 @@ enum Message {
     /// Read the task's risks again from the page's ? button.
     TaskNoticeReview,
     Dump,
+    Simple,
     Parse,
     /// Show the parsed fields.
     ParseShow,
@@ -183,6 +188,9 @@ struct App {
     region: Option<Region>,
     folder: Option<PathBuf>,
     report: Option<FirmwareReport>,
+    /// The package chosen for a simple flash; only its folder and loader
+    /// were looked up.
+    simple: Option<lapiswitch_core::simple_flash::Location>,
     country: Option<String>,
     rollback_mode: lapiswitch_core::deviceinfo::RollbackMode,
     rollback_open: bool,
@@ -294,6 +302,7 @@ impl App {
             region: None,
             folder: None,
             report: None,
+            simple: None,
             country: None,
             rollback_mode: lapiswitch_core::deviceinfo::RollbackMode::Reset,
             rollback_open: false,
@@ -501,7 +510,11 @@ impl App {
             Page::Firmware | Page::Confirm | Page::Resume => true,
             Page::Progress | Page::Result => !matches!(
                 self.run_kind,
-                RunKind::Restore | RunKind::Edit | RunKind::Bootloader | RunKind::Dump
+                RunKind::Restore
+                    | RunKind::Edit
+                    | RunKind::Bootloader
+                    | RunKind::Dump
+                    | RunKind::Simple
             ),
             _ => false,
         }
@@ -528,6 +541,8 @@ impl App {
     /// buttons; a step not done yet (`None`) is only a quiet hint.
     fn start_issue(&self) -> Option<(Option<fluent::Severity>, &'static str)> {
         use fluent::Severity::{Error, Warning};
+        // A simple flash checks no model, as in LTBox.
+        let any_model = self.page == Page::Simple;
         let issue = if self.busy() {
             (None, self.tr("app_wait_for_the_current_operation_to"))
         } else if self.deferred.is_some() {
@@ -539,19 +554,19 @@ impl App {
                 Some(Warning),
                 self.tr("app_the_device_connection_could_not_be"),
             )
-        } else if self.device.unsupported_model() {
+        } else if self.device.unsupported_model() && !any_model {
             (
                 Some(Error),
                 self.tr("app_unsupported_device_connect_a_supported_device"),
             )
-        } else if self.device.dump_only() && self.page != Page::Dump {
+        } else if self.device.dump_only() && self.page != Page::Dump && !any_model {
             (
                 Some(Error),
                 self.tr("app_this_device_supports_deviceinfo_dumps_only"),
             )
         } else if self.device.fastboot() {
             (Some(Warning), self.fastboot_start_text())
-        } else if !self.device.startable() {
+        } else if !self.device.startable() && !any_model {
             (
                 Some(Warning),
                 self.tr("app_the_device_model_is_unknown_check"),
@@ -561,6 +576,14 @@ impl App {
                 Some(Warning),
                 self.tr("app_check_or_install_the_required_drivers"),
             )
+        } else if self.page == Page::Simple {
+            if self.simple.is_none() {
+                (None, self.tr("app_choose_the_firmware_folder"))
+            } else if !self.agreed {
+                (None, self.tr("app_read_the_simple_flash_notice_and"))
+            } else {
+                return None;
+            }
         } else if self.page == Page::Dump {
             if self.loader.is_none() {
                 (None, self.tr("app_select_the_edl_loader_file"))
@@ -712,6 +735,7 @@ impl App {
             RunKind::Restore => Flow::Restore,
             RunKind::Dump => Flow::Dump,
             RunKind::Bootloader => Flow::Bootloader,
+            RunKind::Simple => Flow::Simple,
             _ => Flow::Recovery,
         });
         self.wait_control = worker::WaitControl::default();
@@ -1097,6 +1121,11 @@ impl App {
                 self.agreed = false;
                 self.error = None;
             }
+            Message::Simple => {
+                self.page = Page::Simple;
+                self.agreed = false;
+                self.error = None;
+            }
             Message::Parse => {
                 self.page = Page::Parse;
                 self.agreed = false;
@@ -1289,6 +1318,7 @@ impl App {
                         }
                         let path = match picker {
                             Picker::Firmware
+                            | Picker::SimpleFirmware
                             | Picker::Output
                             | Picker::Backup
                             | Picker::EditorFirmware
@@ -1335,6 +1365,16 @@ impl App {
                 self.agreed = false;
                 self.activity = Some(Activity::Inspect);
                 worker::validate(self.tx.clone(), path);
+            }
+            Picker::SimpleFirmware => {
+                self.agreed = false;
+                match lapiswitch_core::simple_flash::locate(&path) {
+                    Ok(location) => self.simple = Some(location),
+                    Err(error) => {
+                        self.simple = None;
+                        self.error = Some(error.to_string());
+                    }
+                }
             }
             Picker::Output if self.page == Page::Settings => {
                 let previous = self.preferences.storage_root.replace(path.clone());
@@ -1640,6 +1680,15 @@ impl App {
                 self.recovery_summary = Some("TB520FU · slot a · ROW · 5 files (DEMO)".into());
             }
             Picker::Loader => self.loader = Some("Demo/loader.melf".into()),
+            Picker::SimpleFirmware => {
+                let root = PathBuf::from(
+                    r"D:\TB520FU_ROW_OPEN_USER_Q29300.0_A17_ZUI_18.5.10.037_ST_260929",
+                );
+                self.simple = Some(lapiswitch_core::simple_flash::Location {
+                    image_dir: root.join("image"),
+                    loader: root.join("image").join("xbl_s_devprg_ns.melf"),
+                });
+            }
             Picker::DumpRoot => self.preferences.dump_root = Some("Demo/dumps".into()),
             Picker::DeviceInfoFile => {
                 let layout = self
@@ -1962,6 +2011,32 @@ impl App {
                 self.bootloader = Some(true);
                 self.reset_progress(RunKind::Bootloader);
                 self.progress.step(Step::DeviceInfo);
+            }
+            "simple-flash" | "simple-flash-empty" => {
+                self.page = Page::Simple;
+                if screen == "simple-flash" {
+                    self.demo_pick(Picker::SimpleFirmware);
+                    self.agreed = true;
+                }
+            }
+            "simple-flash-progress" => {
+                self.reset_progress(RunKind::Simple);
+                self.progress.step(Step::Firmware);
+                self.progress.firmware_bytes(0, 100);
+                self.progress.firmware_bytes(42, 100);
+            }
+            "simple-flash-result" | "simple-flash-failed" => {
+                self.reset_progress(RunKind::Simple);
+                self.progress.step(Step::Firmware);
+                self.log_path = Some(r"Demo\logs\lapiSwitch_2026-12-22_120000.log".into());
+                self.event(Event::Finished(if screen == "simple-flash-result" {
+                    Ok(vec![])
+                } else {
+                    Err(lapiswitch_core::msg!(
+                        "core_simple_interrupted",
+                        error = "USB transfer timed out (DEMO)"
+                    ))
+                }));
             }
             "dump" | "dump-only" => {
                 self.page = Page::Dump;

@@ -9,6 +9,8 @@ pub enum Flow {
     Dump,
     /// Bootloader unlock/relock: the recovery flow without firmware.
     Bootloader,
+    /// Simple firmware flash: the package as it is, nothing else.
+    Simple,
 }
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Step {
@@ -48,6 +50,9 @@ impl Flow {
             // Early preparation 20%, firmware 79%, successful finalization 1%.
             const BOUNDS: [f32; 11] = [0., 2., 4., 8., 10., 12., 14., 17., 20., 99., 100.];
             (BOUNDS[index], BOUNDS[index + 1])
+        } else if self == Self::Simple {
+            const BOUNDS: [f32; 5] = [0., 2., 5., 99., 100.];
+            (BOUNDS[index], BOUNDS[index + 1])
         } else {
             let unit = 100.0 / self.steps().len() as f32;
             (index as f32 * unit, (index + 1) as f32 * unit)
@@ -69,6 +74,7 @@ impl Flow {
                 Finish,
             ],
             Self::Restore => &[Check, Edl, Originals, Finish],
+            Self::Simple => &[Check, Edl, Firmware, Finish],
             Self::Bootloader => &[
                 Check,
                 Device,
@@ -185,7 +191,13 @@ mod tests {
     use super::*;
     #[test]
     fn every_milestone_is_visible_and_only_success_reaches_one_hundred() {
-        for flow in [Flow::Recovery, Flow::Restore, Flow::Dump, Flow::Bootloader] {
+        for flow in [
+            Flow::Recovery,
+            Flow::Restore,
+            Flow::Dump,
+            Flow::Bootloader,
+            Flow::Simple,
+        ] {
             let mut progress = RunProgress::new(flow);
             for (index, step) in flow.steps().iter().enumerate() {
                 progress.step(*step);

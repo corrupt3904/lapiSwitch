@@ -260,7 +260,7 @@ fn find_loader_in(dir: &Path, name: &str) -> Option<PathBuf> {
     })
 }
 
-fn find_zst(dir: &Path, depth: u32) -> Result<Option<PathBuf>, FirmwareError> {
+pub(crate) fn find_zst(dir: &Path, depth: u32) -> Result<Option<PathBuf>, FirmwareError> {
     if depth > 8 {
         return Ok(None);
     }

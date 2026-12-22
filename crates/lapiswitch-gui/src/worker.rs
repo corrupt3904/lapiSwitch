@@ -69,6 +69,11 @@ pub enum Action {
         output: PathBuf,
         dump_root: PathBuf,
     },
+    /// Simple firmware flash: the package as it is, without model, region,
+    /// rollback or signing checks and without a backup.
+    Simple {
+        folder: PathBuf,
+    },
     Resume,
     Restore {
         backup: PathBuf,
@@ -427,6 +432,32 @@ fn run(request: Request, tx: &Sender<Event>) -> Result<Vec<String>, String> {
                     &store,
                     tx,
                     &mut ui,
+                    &mut log,
+                )
+            }
+            Action::Simple { folder } => {
+                use lapiswitch_core::simple_flash::{self, Stage};
+                let _ = tx.send(Event::Progress(Step::Check));
+                // An unfinished run still needs the device it changed.
+                if pending(&request.state_path)?.is_some() {
+                    return Err(lapiswitch_core::msg!("run_simple_unfinished"));
+                }
+                let package =
+                    simple_flash::open_package(&folder, &mut log).map_err(|e| e.to_string())?;
+                // Nothing is read from the device; only the adapter needs a
+                // scratch folder.
+                let scratch = tempfile::tempdir().map_err(|e| e.to_string())?;
+                let mut device = NativeDevice::new(scratch.path())?;
+                simple_flash::run(
+                    &mut device,
+                    &package,
+                    &mut |stage| {
+                        let _ = tx.send(Event::Progress(match stage {
+                            Stage::Edl => Step::Edl,
+                            Stage::Firmware => Step::Firmware,
+                            Stage::Finish => Step::Finish,
+                        }));
+                    },
                     &mut log,
                 )
             }

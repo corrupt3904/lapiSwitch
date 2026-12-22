@@ -189,6 +189,7 @@ fn nav_section(app: &App) -> usize {
         Page::Firmware | Page::Confirm => 1,
         Page::Edit => 2,
         Page::Bootloader => 7,
+        Page::Simple => 8,
         Page::Recovery => 3,
         Page::Settings => 4,
         Page::Dump => 5,
@@ -198,6 +199,7 @@ fn nav_section(app: &App) -> usize {
             RunKind::Edit => 2,
             RunKind::Bootloader => 7,
             RunKind::Dump => 5,
+            RunKind::Simple => 8,
             RunKind::Restore => 3,
             RunKind::Resume => 0,
         },
@@ -345,6 +347,15 @@ fn navigation(app: &App) -> Element<'_, Message> {
             app.tr("view_edit_deviceinfo"),
             Message::Edit,
             idle && writable,
+            false
+        ),
+        // Works like LTBox's: the connected model is not checked.
+        item(
+            8,
+            glyph::WARNING,
+            app.tr("view_simple_firmware_flashing"),
+            Message::Simple,
+            idle,
             false
         ),
         space().height(Fill),
@@ -646,12 +657,17 @@ fn deviceinfo_task(app: &App) -> bool {
         Page::Edit
         | Page::Bootloader
         | Page::Dump
+        | Page::Simple
         | Page::Parse
         | Page::ParseView
         | Page::Recovery => true,
         Page::Progress | Page::Result => matches!(
             app.run_kind,
-            RunKind::Edit | RunKind::Bootloader | RunKind::Dump | RunKind::Restore
+            RunKind::Edit
+                | RunKind::Bootloader
+                | RunKind::Dump
+                | RunKind::Simple
+                | RunKind::Restore
         ),
         _ => false,
     }
@@ -720,6 +736,7 @@ pub(super) fn view(app: &App) -> Element<'_, Message> {
         Page::Edit => edit(app),
         Page::Bootloader => bootloader(app),
         Page::Dump => dump(app),
+        Page::Simple => simple_flash(app),
         Page::Parse => parse_page(app),
         Page::ParseView => parse_result_page(app),
         Page::Firmware => firmware(app),
@@ -1424,6 +1441,12 @@ fn progress(app: &App) -> (Element<'_, Message>, Element<'_, Message>) {
             "view_dumping_deviceinfo",
             "view_keep_usb_connected_after_the_dump",
         )
+    } else if app.run_kind == RunKind::Simple {
+        title(
+            app,
+            "view_simple_firmware_flashing",
+            "view_firmware_flashing_in_progress_keep_usb",
+        )
     } else {
         title(
             app,
@@ -1503,6 +1526,7 @@ fn result(app: &App) -> (Element<'_, Message>, Element<'_, Message>) {
             }
             RunKind::Bootloader => app.tr("view_bootloader_relock_completed"),
             RunKind::Dump => app.tr("view_deviceinfo_dump_complete"),
+            RunKind::Simple => app.tr("view_simple_flash_completed"),
             _ => app.tr("view_firmware_flashing_completed"),
         }
     } else {
@@ -1533,6 +1557,7 @@ fn result(app: &App) -> (Element<'_, Message>, Element<'_, Message>) {
                     }
                     RunKind::Bootloader => app.tr("view_bootloader_and_the_original_configuration"),
                     RunKind::Dump => app.tr("view_deviceinfo_was_saved_and_the_original"),
+                    RunKind::Simple => app.tr("view_simple_flash_written_check_boot"),
                     _ => app.tr("view_firmware_writes_and_final_steps_are"),
                 },
             ));
@@ -1541,9 +1566,11 @@ fn result(app: &App) -> (Element<'_, Message>, Element<'_, Message>) {
             }
         }
         Some(Err(error)) => {
-            content = content
-                .push(error_note(error))
-                .push(small(app.tr("view_review_the_backup_and_saved_run")));
+            content = content.push(error_note(error));
+            // A simple flash makes no backup to restore.
+            if app.run_kind != RunKind::Simple {
+                content = content.push(small(app.tr("view_review_the_backup_and_saved_run")));
+            }
         }
         None => {}
     }
@@ -1591,6 +1618,8 @@ fn result(app: &App) -> (Element<'_, Message>, Element<'_, Message>) {
     // A finished run needs no restore; Home becomes the main action.
     let footer = if success {
         row![space().width(Fill), export.style(soft_style), home]
+    } else if app.run_kind == RunKind::Simple {
+        row![space().width(Fill), home.style(soft_style), export]
     } else {
         row![
             space().width(Fill),
@@ -1827,6 +1856,81 @@ fn dump(app: &App) -> (Element<'_, Message>, Element<'_, Message>) {
                     .style(soft_style)
                     .into(),
                 action(app.tr("view_start_dump"), Message::Start, app.can_start()).into(),
+            ],
+        ),
+    )
+}
+/// Simple firmware flash setup: the package folder, what is skipped and
+/// consent.
+fn simple_flash(app: &App) -> (Element<'_, Message>, Element<'_, Message>) {
+    let location = app.simple.as_ref();
+    let content = column![
+        title(
+            app,
+            "view_simple_firmware_flashing",
+            "view_simple_flash_description"
+        ),
+        warning_note(app.tr("view_simple_flash_warning")),
+        group(vec![
+            path_row(
+                app,
+                app.tr("view_firmware_folder"),
+                location.map(|l| l.image_dir.as_path()),
+                app.tr("settings_choose_folder"),
+                Picker::SimpleFirmware,
+            ),
+            group_row(
+                app.tr("view_edl_loader"),
+                label(
+                    location
+                        .and_then(|l| l.loader.file_name())
+                        .map_or_else(|| "—".into(), |name| name.to_string_lossy().into_owned()),
+                )
+                .size(14)
+                .color(muted())
+                .into(),
+                None,
+            ),
+        ]),
+        group(vec![
+            model_row(app),
+            group_row(
+                app.tr("view_user_data"),
+                label(app.tr("view_depends_on_the_package"))
+                    .size(14)
+                    .color(fluent::p().caution)
+                    .into(),
+                None,
+            ),
+            group_row(
+                app.tr("view_safety_checks"),
+                label(app.tr("view_safety_checks_skipped"))
+                    .size(14)
+                    .color(danger())
+                    .into(),
+                None,
+            ),
+        ]),
+        small(app.tr("view_encrypted_x_files_are_decrypted_to")),
+        checkbox(app.agreed)
+            .label(app.tr("view_simple_flash_agree"))
+            .on_toggle(Message::Agree),
+    ]
+    .spacing(14);
+    (
+        content.into(),
+        start_footer(
+            app,
+            [
+                action(app.tr("editor_back"), Message::Back, !app.busy())
+                    .style(soft_style)
+                    .into(),
+                action(
+                    app.tr("view_start_flashing"),
+                    Message::Start,
+                    app.can_start(),
+                )
+                .into(),
             ],
         ),
     )

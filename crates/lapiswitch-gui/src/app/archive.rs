@@ -3,8 +3,10 @@ use super::*;
 
 impl App {
     pub(super) fn can_archive_run(&self) -> bool {
-        matches!(self.page, Page::Confirm | Page::Edit | Page::Bootloader)
-            && self.can_start()
+        matches!(
+            self.page,
+            Page::Confirm | Page::Edit | Page::Bootloader | Page::Simple
+        ) && self.can_start()
             && self.pending.is_some()
             && !self.fix.confirm
             && !self.country_open
@@ -16,7 +18,7 @@ impl App {
         self.refresh_pending();
         if !matches!(
             self.page,
-            Page::Confirm | Page::Edit | Page::Bootloader | Page::Dump
+            Page::Confirm | Page::Edit | Page::Bootloader | Page::Dump | Page::Simple
         ) || !self.can_start()
         {
             self.error = self.start_blocker().map(str::to_owned);
@@ -44,7 +46,7 @@ impl App {
         self.refresh_pending();
         if !matches!(
             self.page,
-            Page::Confirm | Page::Edit | Page::Bootloader | Page::Dump
+            Page::Confirm | Page::Edit | Page::Bootloader | Page::Dump | Page::Simple
         ) || !self.can_start()
         {
             self.error = self.start_blocker().map(str::to_owned);
@@ -63,6 +65,13 @@ impl App {
                         .expect("validated dump location"),
                 },
                 RunKind::Dump,
+            );
+        } else if self.page == Page::Simple {
+            self.launch(
+                worker::Action::Simple {
+                    folder: self.simple.clone().expect("located package").image_dir,
+                },
+                RunKind::Simple,
             );
         } else if self.page == Page::Edit {
             self.launch(
@@ -294,5 +303,67 @@ mod tests {
         let _ = app.update(Message::RunArchived(Ok("history/record".into())));
         assert_eq!(app.activity, None);
         assert!(app.error.is_some());
+    }
+
+    fn simple() -> App {
+        let mut app = App::base(true);
+        app.seed_preview("simple-flash");
+        app
+    }
+
+    #[test]
+    fn a_simple_flash_checks_no_model_but_the_other_tasks_still_do() {
+        use crate::device::Mode;
+        for model in ["TB520FU", "TB522FU", "TB321FU", ""] {
+            let mut app = simple();
+            app.device.snapshot.model = model.into();
+            for mode in [Mode::Adb, Mode::Recovery, Mode::Edl] {
+                app.device.snapshot.mode = mode;
+                assert!(app.can_start(), "{model} {mode:?}");
+            }
+            for mode in [Mode::Fastboot, Mode::Fastbootd, Mode::None] {
+                app.device.snapshot.mode = mode;
+                assert!(!app.can_start(), "{model} {mode:?}");
+            }
+        }
+        for screen in ["confirm", "bootloader", "deviceinfo-edit"] {
+            let mut app = App::base(true);
+            app.seed_preview(screen);
+            app.agreed = true;
+            assert!(app.can_start(), "{screen}");
+            app.device.snapshot.model = "TB321FU".into();
+            assert!(!app.can_start(), "{screen}");
+        }
+    }
+
+    #[test]
+    fn a_simple_flash_needs_a_package_consent_and_drivers() {
+        let mut app = simple();
+        app.agreed = false;
+        assert!(!app.can_start());
+        let mut app = simple();
+        app.simple = None;
+        assert!(!app.can_start());
+        let mut app = simple();
+        app.driver_status = None;
+        assert!(!app.can_start());
+        // Opening the page again asks for the consent again.
+        let mut app = simple();
+        let _ = app.update(Message::Simple);
+        assert!(!app.agreed && app.page == Page::Simple);
+    }
+
+    #[test]
+    fn a_simple_flash_archives_an_unfinished_run_before_it_starts() {
+        let mut app = simple();
+        app.pending = ready().pending;
+        let _ = app.update(Message::Start);
+        assert!(app.archive_confirmation.is_some());
+        assert_eq!(app.activity, None);
+        let _ = app.update(Message::ConfirmArchiveRun);
+        let _ = app.update(Message::RunArchived(Ok("history/record".into())));
+        assert_eq!(app.activity, Some(Activity::Run));
+        assert_eq!(app.run_kind, RunKind::Simple);
+        assert_eq!(app.progress.flow, crate::progress::Flow::Simple);
     }
 }

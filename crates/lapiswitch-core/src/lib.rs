@@ -12,6 +12,7 @@ pub mod i18n;
 pub mod prepare;
 pub mod region;
 pub mod rollback;
+pub mod simple_flash;
 pub mod slot;
 pub mod stage1;
 pub mod state;
