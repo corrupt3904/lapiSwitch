@@ -1813,9 +1813,21 @@ impl App {
         } else {
             Subscription::none()
         };
+        // Clicks give the keyboard back to the partition search.
+        let clicks = if self.page.partitions() && self.advanced.rows.is_some() {
+            iced::event::listen_with(|event, _, _| match event {
+                iced::Event::Mouse(
+                    iced::mouse::Event::ButtonPressed(_) | iced::mouse::Event::ButtonReleased(_),
+                ) => Some(Message::Advanced(advanced::AdvancedMessage::KeepSearch)),
+                _ => None,
+            })
+        } else {
+            Subscription::none()
+        };
         Subscription::batch([
             hold,
             countdown,
+            clicks,
             iced::time::every(worker::POLL_INTERVAL).map(|_| Message::Tick),
             iced::system::theme_changes().map(Message::SystemTheme),
             iced::event::listen_with(|event, status, _| match event {

@@ -521,7 +521,6 @@
   "view_partition_flash": "パーティションの書き込み",
   "view_partition_flash_completed": "パーティションの書き込みが完了しました",
   "view_partition_flash_description": "EDL で選んだパーティションにイメージファイルを書き込むか、内容を消去します。",
-  "view_partition_flash_warning": "モデル・イメージの内容・署名は確認せず、バックアップも作成しません。誤ったファイルの書き込みや必要なパーティションの消去により、起動しなくなる場合があります。\npersist・devinfo・proinfo などデバイス固有のパーティションはファームウェアでは復元できません。先に「パーティションのダンプ」で保存してください。",
   "view_partition_name": "パーティション",
   "view_partition_scan_note": "まずデバイスのパーティション一覧を読み取ります。デバイスは EDL に再起動し、そのまま待機します。",
   "view_partition_size": "サイズ",

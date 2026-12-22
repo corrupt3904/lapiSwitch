@@ -521,7 +521,6 @@
   "view_partition_flash": "Flash partitions",
   "view_partition_flash_completed": "Partition flash completed",
   "view_partition_flash_description": "Writes image files to the chosen partitions in EDL, or erases them.",
-  "view_partition_flash_warning": "The model, image contents and signatures are not checked, and no backup is made. A wrong file or an erased partition can stop the device from booting.\nFirmware cannot restore device-specific partitions such as persist, devinfo and proinfo. Save them first with ‘Dump partitions’.",
   "view_partition_name": "Partition",
   "view_partition_scan_note": "The device's partition list is read first. The device reboots to EDL and stays there.",
   "view_partition_size": "Size",

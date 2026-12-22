@@ -521,7 +521,6 @@
   "view_partition_flash": "파티션 플래싱",
   "view_partition_flash_completed": "파티션 플래싱을 마쳤습니다",
   "view_partition_flash_description": "EDL에서 선택한 파티션에 이미지 파일을 쓰거나 내용을 삭제합니다.",
-  "view_partition_flash_warning": "모델·이미지 내용·서명을 확인하지 않으며 백업도 만들지 않습니다. 잘못된 파일을 쓰거나 필요한 파티션을 삭제하면 부팅되지 않을 수 있습니다.\npersist·devinfo·proinfo 등 기기 고유 파티션은 펌웨어로 복구할 수 없으니, 먼저 ‘파티션 덤프’로 저장해 두세요.",
   "view_partition_name": "파티션",
   "view_partition_scan_note": "먼저 기기의 파티션 목록을 읽습니다. 기기가 EDL로 재부팅되며, 이후 EDL 상태로 대기합니다.",
   "view_partition_size": "크기",

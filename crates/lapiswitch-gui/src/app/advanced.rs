@@ -42,6 +42,11 @@ pub(super) enum AdvancedMessage {
     Clear(usize),
     /// Forget the partitions so that they can be read again.
     Rescan,
+    /// A mouse button was used on a partition page: typing goes on into the
+    /// search, wherever the click was.
+    KeepSearch,
+    /// Whether the search has the keyboard.
+    SearchFocused(bool),
     /// Leave the partition list, booting the device out of EDL.
     Cancel,
     ReviewClose,
@@ -147,7 +152,21 @@ fn is_chosen(row: &Row, page: Page) -> bool {
     }
 }
 
+/// The partition search, by the id that gives it the keyboard.
+const SEARCH: &str = "partition-search";
+
 impl App {
+    /// The partition search can be typed into: it is shown and no dialog
+    /// covers it.
+    fn partition_search_open(&self) -> bool {
+        self.page.partitions()
+            && self.advanced.rows.is_some()
+            && self.activity.is_none()
+            && !self.advanced.review
+            && !self.close_warning
+            && !self.fix.confirm
+            && self.disclaimer.is_none()
+    }
     /// The step still missing on a partition page.
     pub(super) fn partition_hint(&self) -> Option<&'static str> {
         if self.loader.is_none() {
@@ -228,6 +247,7 @@ impl App {
                 self.advanced.query.clear();
                 self.advanced.selected_only = false;
                 self.advanced.sort = None;
+                self.queued.push(iced::widget::operation::focus(SEARCH));
             }
             Err(error) => self.error = Some(error),
         }
@@ -305,6 +325,22 @@ impl App {
                 if page == Page::ImageInfo {
                     self.advanced.images.clear();
                     self.advanced.report = None;
+                }
+                if self.partition_search_open() {
+                    return iced::widget::operation::focus(SEARCH);
+                }
+            }
+            AdvancedMessage::KeepSearch => {
+                if self.partition_search_open() {
+                    // Focusing moves the cursor to the end, so a click into
+                    // the search itself is left alone.
+                    return iced::widget::operation::is_focused(SEARCH)
+                        .map(|focused| send(AdvancedMessage::SearchFocused(focused)));
+                }
+            }
+            AdvancedMessage::SearchFocused(focused) => {
+                if !focused && self.partition_search_open() {
+                    return iced::widget::operation::focus(SEARCH);
                 }
             }
             AdvancedMessage::PickImages if self.demo => {
@@ -547,10 +583,10 @@ pub(super) fn page(app: &App) -> (Element<'_, Message>, Element<'_, Message>) {
             ),
             // The tasks that write to the device come last, marked as risky.
             task(
-                app.tr("view_edit_deviceinfo"),
-                app.tr("view_read_the_device_s_deviceinfo_in"),
-                Message::Edit,
-                writable,
+                app.tr("view_partition_flash"),
+                app.tr("view_partition_flash_description"),
+                open(Page::PartitionFlash),
+                true,
                 true,
             ),
             // Works like LTBox's: the connected model is not checked.
@@ -562,10 +598,10 @@ pub(super) fn page(app: &App) -> (Element<'_, Message>, Element<'_, Message>) {
                 true,
             ),
             task(
-                app.tr("view_partition_flash"),
-                app.tr("view_partition_flash_description"),
-                open(Page::PartitionFlash),
-                true,
+                app.tr("view_edit_deviceinfo"),
+                app.tr("view_read_the_device_s_deviceinfo_in"),
+                Message::Edit,
+                writable,
                 true,
             ),
         ]),
@@ -740,9 +776,6 @@ pub(super) fn partitions(app: &App) -> (Element<'_, Message>, Element<'_, Messag
         )
     }]
     .spacing(14);
-    if flash {
-        content = content.push(warning_note(app.tr("view_partition_flash_warning")));
-    }
     // The list has the page to itself; a dump only asks for a location that is
     // missing because the flash page read the partitions.
     let listed = app.advanced.rows.is_some();
@@ -824,6 +857,7 @@ fn table(app: &App) -> Element<'_, Message> {
         .sum();
     let tools = row![
         widget::text_input(app.tr("view_search_partitions"), &advanced.query)
+            .id(SEARCH)
             .on_input(|text| send(AdvancedMessage::Query(text)))
             .padding(8)
             .width(Fill),
@@ -1156,6 +1190,28 @@ mod tests {
             assert!(app.advanced.rows.is_none());
             assert_eq!(app.page, page);
             assert_eq!(app.notice.is_some(), rebooted);
+        }
+    }
+
+    #[test]
+    fn the_search_takes_the_keyboard_only_while_nothing_covers_it() {
+        for page in [Page::PartitionDump, Page::PartitionFlash] {
+            let mut app = open(page);
+            app.preferences.dump_root = Some("Demo/dumps".into());
+            assert!(!app.partition_search_open(), "nothing is read yet");
+            let _ = app.update(Message::Start);
+            assert!(app.partition_search_open());
+            app.close_warning = true;
+            assert!(!app.partition_search_open());
+            app.close_warning = false;
+            app.advanced.review = true;
+            assert!(!app.partition_search_open());
+            app.advanced.review = false;
+            app.activity = Some(Activity::Edl);
+            assert!(!app.partition_search_open());
+            app.activity = None;
+            let _ = app.update(Message::Back);
+            assert!(!app.partition_search_open());
         }
     }
 

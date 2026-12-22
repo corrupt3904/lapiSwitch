@@ -521,7 +521,6 @@
   "view_partition_flash": "刷写分区",
   "view_partition_flash_completed": "分区刷写已完成",
   "view_partition_flash_description": "在 EDL 中向所选分区写入镜像文件，或擦除其内容。",
-  "view_partition_flash_warning": "不会检查型号、镜像内容和签名，也不会创建备份。写入错误的文件或擦除必要的分区可能导致设备无法启动。\npersist、devinfo、proinfo 等设备专属分区无法通过固件恢复，请先使用“转储分区”保存。",
   "view_partition_name": "分区",
   "view_partition_scan_note": "首先读取设备的分区列表。设备将重启至 EDL 并保持在该模式。",
   "view_partition_size": "大小",
