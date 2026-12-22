@@ -1860,65 +1860,9 @@ fn dump(app: &App) -> (Element<'_, Message>, Element<'_, Message>) {
         ),
     )
 }
-/// Simple firmware flash setup: the package folder, what its images say and
-/// consent. The values are only shown, never compared with the device.
+/// Simple firmware flash setup: the package folder, then what its images say
+/// and consent. The values are only shown, never compared with the device.
 fn simple_flash(app: &App) -> (Element<'_, Message>, Element<'_, Message>) {
-    let location = app.simple.as_ref().map(|(location, _)| location);
-    let details = app.simple.as_ref().map(|(_, details)| details);
-    // A dash before a package is chosen, else the value or "not determined".
-    let value = |text: Option<String>| -> Element<'_, Message> {
-        match (details, text) {
-            (None, _) => label("—").size(14).color(muted()).into(),
-            // A full build number has no spaces to break at.
-            (_, Some(text)) => label(text)
-                .size(14)
-                .wrapping(iced::widget::text::Wrapping::WordOrGlyph)
-                .into(),
-            (_, None) => label(app.tr("view_not_determined"))
-                .size(14)
-                .color(muted())
-                .into(),
-        }
-    };
-    let mut rows = vec![
-        group_row(
-            app.tr("view_model_number"),
-            value(details.and_then(|d| d.model.clone())),
-            None,
-        ),
-        group_row(
-            app.tr("view_build_number"),
-            if app.simple.is_some() && app.simple_search.is_some() {
-                label(app.tr("view_searching"))
-                    .size(14)
-                    .color(muted())
-                    .into()
-            } else {
-                value(details.and_then(|d| d.build.clone()))
-            },
-            None,
-        ),
-        group_row(
-            app.tr("view_region"),
-            value(details.and_then(|d| d.region.map(|region| region.token().into()))),
-            None,
-        ),
-    ];
-    for (index, name) in [
-        app.tr("view_rollback_index_boot"),
-        app.tr("view_rollback_index_vbmeta_system"),
-        app.tr("view_rollback_index_recovery"),
-        app.tr("view_rollback_index_vbmeta"),
-    ]
-    .into_iter()
-    .enumerate()
-    {
-        rows.push(group_row(
-            name,
-            value(details.and_then(|d| d.rollback[index].map(|index| index.to_string()))),
-            None,
-        ));
-    }
     let mut content = column![
         title(
             app,
@@ -1926,34 +1870,22 @@ fn simple_flash(app: &App) -> (Element<'_, Message>, Element<'_, Message>) {
             "view_simple_flash_description"
         ),
         warning_note(app.tr("view_simple_flash_warning")),
-        group(vec![
-            path_row(
-                app,
-                app.tr("view_firmware_folder"),
-                location.map(|l| l.image_dir.as_path()),
-                app.tr("settings_choose_folder"),
-                Picker::SimpleFirmware,
-            ),
-            group_row(
-                app.tr("view_edl_loader"),
-                label(
-                    location
-                        .and_then(|l| l.loader.file_name())
-                        .map_or_else(|| "—".into(), |name| name.to_string_lossy().into_owned()),
-                )
-                .size(14)
-                .color(muted())
-                .into(),
-                Some(small(app.tr("view_loader_chosen_automatically")).into()),
-            ),
-        ]),
+        group(vec![path_row(
+            app,
+            app.tr("view_firmware_folder"),
+            app.simple.as_ref().map(|(l, _)| l.image_dir.as_path()),
+            app.tr("settings_choose_folder"),
+            Picker::SimpleFirmware,
+        )]),
     ]
     .spacing(14);
     if app.activity == Some(Activity::Inspect) {
         content = content.push(small(app.tr("view_reading_firmware_information")));
     }
+    if let Some((_, details)) = &app.simple {
+        content = content.push(simple_details(app, details));
+    }
     content = content
-        .push(group(rows))
         .push(small(app.tr("view_encrypted_x_files_are_decrypted_to")))
         .push(
             checkbox(app.agreed)
@@ -1978,6 +1910,48 @@ fn simple_flash(app: &App) -> (Element<'_, Message>, Element<'_, Message>) {
             ],
         ),
     )
+}
+/// The chosen package's model, build number, region and rollback indices.
+fn simple_details<'a>(
+    app: &'a App,
+    details: &lapiswitch_core::simple_flash::Details,
+) -> Element<'a, Message> {
+    let value = |text: Option<String>| match text {
+        // A full build number has no spaces to break at.
+        Some(text) => label(text)
+            .size(14)
+            .wrapping(iced::widget::text::Wrapping::WordOrGlyph),
+        None => label(app.tr("view_not_determined")).size(14).color(muted()),
+    };
+    let build = if app.simple_search.is_some() {
+        label(app.tr("view_searching")).size(14).color(muted())
+    } else {
+        value(details.build.clone())
+    };
+    let mut rollback = column![].spacing(8);
+    for (name, index) in lapiswitch_core::simple_flash::INDEXED_IMAGES
+        .iter()
+        .zip(details.rollback)
+    {
+        rollback = rollback.push(row![
+            label(*name).size(14).color(muted()).width(150),
+            value(index.map(|index| index.to_string())),
+        ]);
+    }
+    group(vec![
+        group_row(
+            app.tr("view_model_number"),
+            value(details.model.clone()).into(),
+            None,
+        ),
+        group_row(app.tr("view_build_number"), build.into(), None),
+        group_row(
+            app.tr("view_region"),
+            value(details.region.map(|region| region.token().into())).into(),
+            None,
+        ),
+        group_row(app.tr("view_rollback_indices"), rollback.into(), None),
+    ])
 }
 fn edit(app: &App) -> (Element<'_, Message>, Element<'_, Message>) {
     let content = column![
