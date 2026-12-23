@@ -33,7 +33,7 @@
         <a href="../ru/index.html" lang="ru" hreflang="ru">Русский</a>
       </nav>
       <div class="meta">
-        <span class="chip">Based on v0.1.0 (7426d1c)</span>
+        <span class="chip">Based on v0.1.0-pre.3</span>
         <span class="chip">Updated 2026-12-23</span>
         <span class="chip">Windows x64</span>
       </div>
@@ -98,7 +98,7 @@
 
   <div class="note">
     <span class="title">About the pictures in this guide</span>
-    This guide describes the latest source as of 2026-12-23. The public prerelease <code>v0.1.0-pre.2</code> may not yet have some features, such as Advanced tasks, the disclaimer at startup and TB522FU write support. The pictures were taken in preview (demo) mode. Serial numbers, firmware paths, version numbers and DeviceInfo values are examples; the real app shows the values of your device and files. Select a picture to enlarge it.
+    This guide describes the prerelease <code>v0.1.0-pre.3</code>. The pictures were taken in preview (demo) mode. Serial numbers, firmware paths, version numbers and DeviceInfo values are examples; the real app shows the values of your device and files. Select a picture to enlarge it.
   </div>
 </section>
 
@@ -173,11 +173,17 @@
   </ul>
 
   <h3>New app version notice</h3>
-  <p>At startup the app checks GitHub for a new release. If there is one, a <b>New version available</b> notice appears, and <span class="ui primary">Open release page</span> opens the download page. The app never updates itself.</p>
+  <p>At startup the app checks GitHub for a new release. If there is one, a <b>New version available</b> notice appears. Nothing is downloaded until you press <span class="ui primary">Update</span>.</p>
   <figure class="shot">
     <div class="frame"><img src="../img/en/app-update.webp" loading="lazy" alt="New app version notice"></div>
     <figcaption>The notice shows the current and the new version</figcaption>
   </figure>
+  <ul>
+    <li><span class="ui primary">Update</span> — downloads the new version, checks its SHA-256, replaces the app and restarts it (Windows). An interrupted run must be finished or restored first.</li>
+    <li><span class="ui">Open release page</span> — opens the download page in your browser.</li>
+    <li><b>X</b> — closes the notice. It appears again the next time you start the app.</li>
+    <li><code>v0.1.0-pre.2</code> and earlier do not have this notice, so download the new version yourself.</li>
+  </ul>
 
   <h3>Driver type</h3>
   <p>You can also check and change the driver type in <b>Settings → USB driver</b> (<a href="reference.html#settings">Settings</a>).</p>
@@ -261,7 +267,7 @@
 </div>
 
 <footer>
-  <div class="inner gutter">lapiSwitch User Guide · Based on v0.1.0 (7426d1c) · 2026-12-23. Device details and paths in the pictures are preview values.</div>
+  <div class="inner gutter">lapiSwitch User Guide · Based on v0.1.0-pre.3 · 2026-12-23. Device details and paths in the pictures are preview values.</div>
 </footer>
 
 <a class="top" href="#" aria-label="Back to top">↑</a>

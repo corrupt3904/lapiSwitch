@@ -33,7 +33,7 @@
         <a href="ru/index.html" lang="ru" hreflang="ru">Русский</a>
       </nav>
       <div class="meta">
-        <span class="chip">v0.1.0 (7426d1c) 화면 기준</span>
+        <span class="chip">v0.1.0-pre.3 화면 기준</span>
         <span class="chip">2026-12-23 업데이트</span>
         <span class="chip">Windows x64</span>
       </div>
@@ -98,7 +98,7 @@
 
   <div class="note">
     <span class="title">이 문서의 화면에 대해</span>
-    이 설명서는 2026-12-23 기준 최신 소스를 설명합니다. 공개된 프리릴리즈 <code>v0.1.0-pre.2</code>에는 고급 작업, 시작할 때의 면책 조항, TB522FU 쓰기 지원 등 일부 기능이 아직 없을 수 있습니다. 화면은 미리보기(데모) 모드로 촬영했습니다. 시리얼 번호, 펌웨어 경로, 버전 숫자, DeviceInfo 값은 예시 값이며 실제 화면에서는 연결된 기기와 선택한 파일의 값이 표시됩니다. 그림을 누르면 크게 볼 수 있습니다.
+    이 설명서는 프리릴리즈 <code>v0.1.0-pre.3</code>을 설명합니다. 화면은 미리보기(데모) 모드로 촬영했습니다. 시리얼 번호, 펌웨어 경로, 버전 숫자, DeviceInfo 값은 예시 값이며 실제 화면에서는 연결된 기기와 선택한 파일의 값이 표시됩니다. 그림을 누르면 크게 볼 수 있습니다.
   </div>
 </section>
 
@@ -173,11 +173,17 @@
   </ul>
 
   <h3>앱 새 버전 알림</h3>
-  <p>앱은 시작할 때 GitHub에 새 릴리즈가 있는지 확인합니다. 새 버전이 있으면 <b>새 버전 사용 가능</b> 알림이 나오고, <span class="ui primary">릴리스 페이지 열기</span>로 내려받는 페이지를 열 수 있습니다. 앱이 스스로 업데이트하지는 않습니다.</p>
+  <p>앱은 시작할 때 GitHub에 새 릴리즈가 있는지 확인합니다. 새 버전이 있으면 <b>새 버전 사용 가능</b> 알림이 나옵니다. <span class="ui primary">업데이트</span>를 누르기 전에는 아무것도 내려받지 않습니다.</p>
   <figure class="shot">
     <div class="frame"><img src="img/ko/app-update.webp" loading="lazy" alt="앱 새 버전 알림"></div>
     <figcaption>현재 버전과 새 버전을 보여 주는 알림</figcaption>
   </figure>
+  <ul>
+    <li><span class="ui primary">업데이트</span> — 새 버전을 내려받아 SHA-256을 확인하고, 앱을 교체한 뒤 다시 시작합니다(Windows). 완료되지 않은 작업이 있으면 먼저 끝내거나 복구해야 합니다.</li>
+    <li><span class="ui">릴리스 페이지 열기</span> — 브라우저에서 내려받는 페이지를 엽니다.</li>
+    <li><b>X</b> — 알림을 닫습니다. 다음에 앱을 시작하면 다시 나타납니다.</li>
+    <li><code>v0.1.0-pre.2</code> 이하에는 이 알림이 없으므로 새 버전을 직접 내려받아야 합니다.</li>
+  </ul>
 
   <h3>드라이버 방식</h3>
   <p>드라이버 방식은 <b>설정 → USB 드라이버</b>에서도 확인하고 바꿀 수 있습니다(<a href="reference.html#settings">설정</a>).</p>
@@ -261,7 +267,7 @@
 </div>
 
 <footer>
-  <div class="inner gutter">lapiSwitch 사용 설명서 · v0.1.0 (7426d1c) 화면 기준 · 2026-12-23. 화면 예시의 기기 정보와 경로는 미리보기 값입니다.</div>
+  <div class="inner gutter">lapiSwitch 사용 설명서 · v0.1.0-pre.3 화면 기준 · 2026-12-23. 화면 예시의 기기 정보와 경로는 미리보기 값입니다.</div>
 </footer>
 
 <a class="top" href="#" aria-label="맨 위로">↑</a>

@@ -33,7 +33,7 @@
         <a href="../ru/index.html" lang="ru" hreflang="ru">Русский</a>
       </nav>
       <div class="meta">
-        <span class="chip">基于 v0.1.0 (7426d1c) 的画面</span>
+        <span class="chip">基于 v0.1.0-pre.3 的画面</span>
         <span class="chip">更新于 2026-12-23</span>
         <span class="chip">Windows x64</span>
       </div>
@@ -98,7 +98,7 @@
 
   <div class="note">
     <span class="title">关于本文中的画面</span>
-    本说明书描述截至 2026-12-23 的最新源代码。公开的预发布版 <code>v0.1.0-pre.2</code> 可能尚未包含部分功能，例如高级任务、启动时的免责声明和 TB522FU 写入支持。画面在预览（演示）模式下截取。序列号、固件路径、版本号和 DeviceInfo 值均为示例，实际画面会显示所连接设备和所选文件的值。点击图片可放大。
+    本说明书描述预发布版 <code>v0.1.0-pre.3</code>。画面在预览（演示）模式下截取。序列号、固件路径、版本号和 DeviceInfo 值均为示例，实际画面会显示所连接设备和所选文件的值。点击图片可放大。
   </div>
 </section>
 
@@ -173,11 +173,17 @@
   </ul>
 
   <h3>应用新版本通知</h3>
-  <p>应用启动时会检查 GitHub 上是否有新版本。如有，会出现<b>有新版本可用</b>通知，点击<span class="ui primary">打开发布页面</span>可打开下载页面。应用不会自行更新。</p>
+  <p>应用启动时会检查 GitHub 上是否有新版本。如有，会出现<b>有新版本可用</b>通知。点击<span class="ui primary">更新</span>之前不会下载任何内容。</p>
   <figure class="shot">
     <div class="frame"><img src="../img/zh/app-update.webp" loading="lazy" alt="应用新版本通知"></div>
     <figcaption>显示当前版本和新版本的通知</figcaption>
   </figure>
+  <ul>
+    <li><span class="ui primary">更新</span> — 下载新版本并校验 SHA-256，然后替换应用并重新启动（Windows）。如有未完成的任务，需先完成或还原。</li>
+    <li><span class="ui">打开发布页面</span> — 在浏览器中打开下载页面。</li>
+    <li><b>X</b> — 关闭通知。下次启动应用时会再次出现。</li>
+    <li><code>v0.1.0-pre.2</code> 及更早版本没有此通知，需自行下载新版本。</li>
+  </ul>
 
   <h3>驱动方式</h3>
   <p>也可以在<b>设置 → USB 驱动</b>中查看和更改驱动方式（<a href="reference.html#settings">设置</a>）。</p>
@@ -261,7 +267,7 @@
 </div>
 
 <footer>
-  <div class="inner gutter">lapiSwitch 使用说明 · 基于 v0.1.0 (7426d1c) 的画面 · 2026-12-23. 画面示例中的设备信息和路径为预览值。</div>
+  <div class="inner gutter">lapiSwitch 使用说明 · 基于 v0.1.0-pre.3 的画面 · 2026-12-23. 画面示例中的设备信息和路径为预览值。</div>
 </footer>
 
 <a class="top" href="#" aria-label="返回顶部">↑</a>

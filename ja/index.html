@@ -33,7 +33,7 @@
         <a href="../ru/index.html" lang="ru" hreflang="ru">Русский</a>
       </nav>
       <div class="meta">
-        <span class="chip">v0.1.0 (7426d1c) の画面を基準</span>
+        <span class="chip">v0.1.0-pre.3 の画面を基準</span>
         <span class="chip">2026-12-23 更新</span>
         <span class="chip">Windows x64</span>
       </div>
@@ -98,7 +98,7 @@
 
   <div class="note">
     <span class="title">このガイドの画面について</span>
-    このガイドは 2026-12-23 時点の最新ソースを説明しています。公開中のプレリリース <code>v0.1.0-pre.2</code> には、高度な作業、起動時の免責事項、TB522FU への書き込み対応など、一部の機能がまだ含まれていない場合があります。画面はプレビュー（デモ）モードで撮影しました。シリアル番号、ファームウェアのパス、バージョン番号、DeviceInfo の値は例であり、実際の画面には接続したデバイスと選択したファイルの値が表示されます。画像をクリックすると拡大できます。
+    このガイドはプレリリース <code>v0.1.0-pre.3</code> を説明しています。画面はプレビュー（デモ）モードで撮影しました。シリアル番号、ファームウェアのパス、バージョン番号、DeviceInfo の値は例であり、実際の画面には接続したデバイスと選択したファイルの値が表示されます。画像をクリックすると拡大できます。
   </div>
 </section>
 
@@ -173,11 +173,17 @@
   </ul>
 
   <h3>アプリの新バージョンの通知</h3>
-  <p>アプリは起動時に、GitHub に新しいリリースがあるかを確認します。ある場合は<b>新しいバージョンがあります</b>という通知が表示され、<span class="ui primary">リリースページを開く</span>でダウンロードページを開けます。アプリが自動で更新することはありません。</p>
+  <p>アプリは起動時に、GitHub に新しいリリースがあるかを確認します。ある場合は<b>新しいバージョンがあります</b>という通知が表示されます。<span class="ui primary">更新</span>を押すまでは何もダウンロードしません。</p>
   <figure class="shot">
     <div class="frame"><img src="../img/ja/app-update.webp" loading="lazy" alt="アプリの新バージョンの通知"></div>
     <figcaption>現在のバージョンと新しいバージョンを示す通知</figcaption>
   </figure>
+  <ul>
+    <li><span class="ui primary">更新</span> — 新しいバージョンをダウンロードして SHA-256 を確認し、アプリを置き換えて再起動します（Windows）。未完了の作業がある場合は、先に完了または復元してください。</li>
+    <li><span class="ui">リリースページを開く</span> — ブラウザーでダウンロードページを開きます。</li>
+    <li><b>X</b> — 通知を閉じます。次にアプリを起動すると再び表示されます。</li>
+    <li><code>v0.1.0-pre.2</code> 以前にはこの通知がないため、新しいバージョンを自分でダウンロードしてください。</li>
+  </ul>
 
   <h3>ドライバーの方式</h3>
   <p>ドライバーの方式は<b>設定 → USB ドライバー</b>でも確認・変更できます（<a href="reference.html#settings">設定</a>）。</p>
@@ -261,7 +267,7 @@
 </div>
 
 <footer>
-  <div class="inner gutter">lapiSwitch ユーザーガイド · v0.1.0 (7426d1c) の画面を基準 · 2026-12-23. 画面例のデバイス情報とパスはプレビュー用の値です。</div>
+  <div class="inner gutter">lapiSwitch ユーザーガイド · v0.1.0-pre.3 の画面を基準 · 2026-12-23. 画面例のデバイス情報とパスはプレビュー用の値です。</div>
 </footer>
 
 <a class="top" href="#" aria-label="一番上へ">↑</a>
