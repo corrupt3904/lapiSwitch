@@ -28,7 +28,7 @@ It backs up, updates and verifies DeviceInfo in TWRP, restores the original GPT 
 > - **Changing the region requires a firmware installation, which always factory-resets user data**, including apps, photos and accounts stored on the tablet. A DeviceInfo edit that keeps the region installs no firmware and keeps user data.
 > - Wrong values in DeviceInfo security/structure fields can prevent booting or change the security state.
 > - Modifications **may void the manufacturer's warranty or affect repair and support eligibility**, depending on the applicable terms and law.
-> - **Do not flash with QFIL, even if the device no longer boots.** It can make recovery harder. Try **Resume** or **Recovery** in the app first; if that does not work, keep the logs and backups and ask for help.
+> - **Do not flash with QFIL, even if the device no longer boots.** It can make recovery harder. Try **Resume** or **Restore original** in the app first; if that does not work, keep the logs and backups and ask for help.
 >
 > Back up personal files separately and retain the original backups and logs created by the app. Understand the procedure and risks before starting, and keep USB connected throughout the operation.
 
