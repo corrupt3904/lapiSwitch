@@ -35,7 +35,7 @@
       </nav>
       <div class="meta">
         <span class="chip">Based on v0.1.0-pre.3</span>
-        <span class="chip">Updated 2026-12-23</span>
+        <span class="chip">Updated 2026-12-24</span>
         <span class="chip">Windows x64</span>
       </div>
     </div>
@@ -97,7 +97,7 @@
   <h2><span class="no">1</span>Inspect images</h2>
   <p>Shows the AVB information of image files (signing key, rollback index, hashes and so on). Files are only read, and no device has to be connected.</p>
   <figure class="shot">
-    <div class="frame"><img src="../img/en/image-info.webp" loading="lazy" alt="Image inspection result"></div>
+    <div class="frame"><img src="../img/en/image-info.webp" loading="lazy" alt="Image inspection result"><span class="pin" style="--x:83.6%;--y:29.3%">1</span><span class="pin" style="--x:87.5%;--y:92.9%">2</span><span class="pin" style="--x:75.1%;--y:92.9%">3</span></div>
     <figcaption>Two images chosen and inspected</figcaption>
   </figure>
   <ol class="steps">
@@ -111,7 +111,7 @@
   <h2><span class="no">2</span>Convert .x to XML</h2>
   <p>Decrypts the firmware's encrypted <code>.x</code> files and saves them as XML. The original files are left as they are, and no device has to be connected.</p>
   <figure class="shot">
-    <div class="frame"><img src="../img/en/convert-xml.webp" loading="lazy" alt="XML conversion completed"></div>
+    <div class="frame"><img src="../img/en/convert-xml.webp" loading="lazy" alt="XML conversion completed"><span class="pin" style="--x:81.8%;--y:28.8%">1</span><span class="pin" style="--x:87.1%;--y:92.9%">2</span></div>
     <figcaption>The conversion is done. The output folder can be opened from here.</figcaption>
   </figure>
   <ol class="steps">
@@ -130,16 +130,14 @@
     <li>Check the partitions to save.</li>
     <li>Select <span class="ui primary">Start dump</span>. The device reboots when it is done.</li>
   </ol>
-  <div class="pair">
-    <figure class="shot">
-      <div class="frame"><img src="../img/en/partition-dump-scan.webp" loading="lazy" alt="Reading the partition list"></div>
-      <figcaption>Reading the partition list</figcaption>
-    </figure>
-    <figure class="shot">
-      <div class="frame"><img src="../img/en/partition-dump.webp" loading="lazy" alt="Partition dump list"></div>
-      <figcaption>Choosing the partitions to dump</figcaption>
-    </figure>
-  </div>
+  <figure class="shot">
+    <div class="frame"><img src="../img/en/partition-dump-scan.webp" loading="lazy" alt="Reading the partition list"><span class="pin" style="--x:83.6%;--y:28.6%">1</span><span class="pin" style="--x:81.7%;--y:36.7%">1</span><span class="pin" style="--x:82.5%;--y:92.9%">2</span></div>
+    <figcaption>Reading the partition list</figcaption>
+  </figure>
+  <figure class="shot">
+    <div class="frame"><img src="../img/en/partition-dump.webp" loading="lazy" alt="Partition dump list"><span class="pin" style="--x:26.3%;--y:42.9%">3</span><span class="pin" style="--x:85.0%;--y:92.9%">4</span></div>
+    <figcaption>Choosing the partitions to dump</figcaption>
+  </figure>
   <p>Files are saved as <code>&lt;partition name&gt;.img</code> in a <code>Partition_Dump_&lt;unix time&gt;</code> folder in the save location. If one partition cannot be read, the others are still saved, and the failed ones are named at the end.</p>
   <h3 id="partition-list">Using the partition list</h3>
   <ul>
@@ -164,16 +162,18 @@
     <li>Select <span class="ui danger">Review changes</span>, check the partitions and files again, and check the box.</li>
     <li>Select <span class="ui danger">Start flashing</span>. The device reboots when it is done.</li>
   </ol>
-  <div class="pair">
-    <figure class="shot">
-      <div class="frame"><img src="../img/en/partition-flash.webp" loading="lazy" alt="Partition flash list"></div>
-      <figcaption><code>misc</code> set to be erased and <code>boot_a</code> to be written from a file</figcaption>
-    </figure>
-    <figure class="shot">
-      <div class="frame"><img src="../img/en/partition-review.webp" loading="lazy" alt="Partition change review"></div>
-      <figcaption>The last check before writing</figcaption>
-    </figure>
-  </div>
+  <figure class="shot">
+    <div class="frame"><img src="../img/en/partition-flash-scan.webp" loading="lazy" alt="Reading the partition list"><span class="pin" style="--x:83.6%;--y:28.6%">1</span><span class="pin" style="--x:82.3%;--y:92.9%">1</span></div>
+    <figcaption>Reading the partition list</figcaption>
+  </figure>
+  <figure class="shot">
+    <div class="frame"><img src="../img/en/partition-flash.webp" loading="lazy" alt="Partition flash list"><span class="pin" style="--x:80.1%;--y:42.4%">2</span><span class="pin" style="--x:81.9%;--y:92.9%">3</span></div>
+    <figcaption><code>misc</code> set to be erased and <code>boot_a</code> to be written from a file</figcaption>
+  </figure>
+  <figure class="shot">
+    <div class="frame"><img src="../img/en/partition-review.webp" loading="lazy" alt="Partition change review"><span class="pin" style="--x:20.8%;--y:55.8%">3</span><span class="pin" style="--x:64.9%;--y:59.1%">4</span></div>
+    <figcaption>The last check before writing</figcaption>
+  </figure>
   <p>The list works as in <a href="#partition-list">Dump partitions</a>. The app cannot recover overwritten or erased data, so dump the partitions you are going to change first.</p>
   <div class="note warn">
     <span class="title">If writing was interrupted</span>
@@ -185,7 +185,7 @@
   <h2><span class="no">5</span>Simple firmware flashing</h2>
   <p>Writes a firmware package as it is, without checking or changing it. DeviceInfo, the region and the country code are not touched. Use it to reinstall firmware on a device that already runs firmware of the same region.</p>
   <figure class="shot">
-    <div class="frame"><img src="../img/en/simple-flash.webp" loading="lazy" alt="Simple firmware flashing screen"></div>
+    <div class="frame"><img src="../img/en/simple-flash.webp" loading="lazy" alt="Simple firmware flashing screen"><span class="pin" style="--x:26.3%;--y:21.3%">1</span><span class="pin" style="--x:81.6%;--y:35.4%">2</span><span class="pin" style="--x:26.1%;--y:75.4%">3</span><span class="pin" style="--x:83.5%;--y:94.3%">4</span></div>
     <figcaption>After you choose a folder, the model number, build number, region and rollback indices are shown for reference.</figcaption>
   </figure>
   <ol class="steps">
@@ -210,13 +210,13 @@
 </div>
 
 <footer>
-  <div class="inner gutter">lapiSwitch User Guide · Based on v0.1.0-pre.3 · 2026-12-23. Device details and paths in the pictures are preview values.</div>
+  <div class="inner gutter">lapiSwitch User Guide · Based on v0.1.0-pre.3 · 2026-12-24. Device details and paths in the pictures are preview values.</div>
 </footer>
 
 <a class="top" href="#" aria-label="Back to top">↑</a>
 
 <dialog id="zoom" aria-label="Enlarged picture" data-zoom="enlarge">
-  <img alt="">
+  <div><img alt=""></div>
   <p></p>
 </dialog>
 

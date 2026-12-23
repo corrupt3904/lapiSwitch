@@ -212,7 +212,7 @@ figcaption::before { content: var(--t-fig) counter(fig) var(--t-fig-end); font-w
   background: var(--pin); color: var(--pin-ink); font: 700 12px/1 var(--sans);
   border: 2px solid #fff; box-shadow: 0 2px 6px rgba(15, 23, 42, .35); pointer-events: none;
 }
-@media (max-width: 560px) { .pin { width: 18px; height: 18px; font-size: 10px; border-width: 1.5px; } }
+@media (max-width: 560px) { .pin { width: 15px; height: 15px; font-size: 9px; border-width: 1px; } }
 ol.legend { list-style: none; padding: 0; margin: 12px 0 22px; display: grid; gap: 8px; }
 ol.legend li { display: grid; grid-template-columns: 26px 1fr; gap: 10px; margin: 0; align-items: start; }
 ol.legend li b.n {
@@ -245,6 +245,7 @@ dialog#zoom {
 }
 dialog#zoom::backdrop { background: rgba(8, 12, 20, .82); }
 dialog#zoom img { display: block; max-width: 96vw; max-height: 86vh; width: auto; height: auto; border-radius: 10px; box-shadow: 0 20px 60px rgba(0, 0, 0, .5); background: #F5F7FB; }
+dialog#zoom div { position: relative; width: fit-content; margin: 0 auto; }
 dialog#zoom p { color: #E5EBF4; text-align: center; margin: 10px 0 0; font-size: .9rem; }
 .top { position: fixed; right: max(16px, env(safe-area-inset-right)); bottom: max(16px, env(safe-area-inset-bottom)); width: 42px; height: 42px; border-radius: 50%; border: 1px solid var(--line); background: var(--surface); color: var(--ink); box-shadow: var(--shadow); display: grid; place-items: center; text-decoration: none; font-size: 1.1rem; }
 @media print { .toc, .top { display: none; } .layout { display: block; } }

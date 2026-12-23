@@ -35,7 +35,7 @@
       </nav>
       <div class="meta">
         <span class="chip">По версии v0.1.0-pre.3</span>
-        <span class="chip">Обновлено 2026-12-23</span>
+        <span class="chip">Обновлено 2026-12-24</span>
         <span class="chip">Windows x64</span>
       </div>
     </div>
@@ -97,7 +97,7 @@
   <h2><span class="no">1</span>Проверка образов</h2>
   <p>Показывает данные AVB файлов образов (ключ подписи, индекс отката, хеши и т. д.). Файлы только читаются, подключать устройство не нужно.</p>
   <figure class="shot">
-    <div class="frame"><img src="../img/ru/image-info.webp" loading="lazy" alt="Результат проверки образов"></div>
+    <div class="frame"><img src="../img/ru/image-info.webp" loading="lazy" alt="Результат проверки образов"><span class="pin" style="--x:81.0%;--y:29.3%">1</span><span class="pin" style="--x:84.8%;--y:92.9%">2</span><span class="pin" style="--x:68.5%;--y:92.9%">3</span></div>
     <figcaption>Выбраны и проверены два образа</figcaption>
   </figure>
   <ol class="steps">
@@ -111,7 +111,7 @@
   <h2><span class="no">2</span>Преобразование .x в XML</h2>
   <p>Расшифровывает файлы <code>.x</code> прошивки и сохраняет их в XML. Исходные файлы не меняются, подключать устройство не нужно.</p>
   <figure class="shot">
-    <div class="frame"><img src="../img/ru/convert-xml.webp" loading="lazy" alt="Преобразование в XML завершено"></div>
+    <div class="frame"><img src="../img/ru/convert-xml.webp" loading="lazy" alt="Преобразование в XML завершено"><span class="pin" style="--x:80.6%;--y:28.8%">1</span><span class="pin" style="--x:81.8%;--y:92.9%">2</span></div>
     <figcaption>Преобразование завершено. Папку с результатом можно открыть сразу.</figcaption>
   </figure>
   <ol class="steps">
@@ -130,16 +130,14 @@
     <li>Отметьте в списке разделы, которые нужно сохранить.</li>
     <li>Нажмите <span class="ui primary">Начать дамп</span>. По окончании устройство перезагрузится.</li>
   </ol>
-  <div class="pair">
-    <figure class="shot">
-      <div class="frame"><img src="../img/ru/partition-dump-scan.webp" loading="lazy" alt="Чтение списка разделов"></div>
-      <figcaption>Идёт чтение списка разделов</figcaption>
-    </figure>
-    <figure class="shot">
-      <div class="frame"><img src="../img/ru/partition-dump.webp" loading="lazy" alt="Список для сохранения разделов"></div>
-      <figcaption>Выбор разделов для сохранения</figcaption>
-    </figure>
-  </div>
+  <figure class="shot">
+    <div class="frame"><img src="../img/ru/partition-dump-scan.webp" loading="lazy" alt="Чтение списка разделов"><span class="pin" style="--x:80.9%;--y:28.6%">1</span><span class="pin" style="--x:80.5%;--y:36.7%">1</span><span class="pin" style="--x:78.9%;--y:92.9%">2</span></div>
+    <figcaption>Идёт чтение списка разделов</figcaption>
+  </figure>
+  <figure class="shot">
+    <div class="frame"><img src="../img/ru/partition-dump.webp" loading="lazy" alt="Список для сохранения разделов"><span class="pin" style="--x:26.3%;--y:42.9%">3</span><span class="pin" style="--x:83.6%;--y:92.9%">4</span></div>
+    <figcaption>Выбор разделов для сохранения</figcaption>
+  </figure>
   <p>Файлы сохраняются как <code>&lt;имя раздела&gt;.img</code> в папке <code>Partition_Dump_&lt;время Unix&gt;</code> в месте сохранения. Если один раздел прочитать не удалось, остальные всё равно сохраняются, а в конце приложение назовёт неудачные.</p>
   <h3 id="partition-list">Как пользоваться списком разделов</h3>
   <ul>
@@ -164,16 +162,18 @@
     <li>Нажмите <span class="ui danger">Проверить изменения</span>, ещё раз проверьте разделы и файлы и поставьте отметку о согласии.</li>
     <li>Нажмите <span class="ui danger">Начать прошивку</span>. По окончании устройство перезагрузится.</li>
   </ol>
-  <div class="pair">
-    <figure class="shot">
-      <div class="frame"><img src="../img/ru/partition-flash.webp" loading="lazy" alt="Список для прошивки разделов"></div>
-      <figcaption><code>misc</code> будет стёрт, а в <code>boot_a</code> будет записан файл</figcaption>
-    </figure>
-    <figure class="shot">
-      <div class="frame"><img src="../img/ru/partition-review.webp" loading="lazy" alt="Окно проверки изменений разделов"></div>
-      <figcaption>Последняя проверка перед записью</figcaption>
-    </figure>
-  </div>
+  <figure class="shot">
+    <div class="frame"><img src="../img/ru/partition-flash-scan.webp" loading="lazy" alt="Чтение списка разделов"><span class="pin" style="--x:80.9%;--y:28.6%">1</span><span class="pin" style="--x:78.9%;--y:92.9%">1</span></div>
+    <figcaption>Идёт чтение списка разделов</figcaption>
+  </figure>
+  <figure class="shot">
+    <div class="frame"><img src="../img/ru/partition-flash.webp" loading="lazy" alt="Список для прошивки разделов"><span class="pin" style="--x:76.1%;--y:42.4%">2</span><span class="pin" style="--x:77.0%;--y:92.9%">3</span></div>
+    <figcaption><code>misc</code> будет стёрт, а в <code>boot_a</code> будет записан файл</figcaption>
+  </figure>
+  <figure class="shot">
+    <div class="frame"><img src="../img/ru/partition-review.webp" loading="lazy" alt="Окно проверки изменений разделов"><span class="pin" style="--x:20.8%;--y:55.8%">3</span><span class="pin" style="--x:61.4%;--y:59.1%">4</span></div>
+    <figcaption>Последняя проверка перед записью</figcaption>
+  </figure>
   <p>Список работает так же, как в разделе <a href="#partition-list">Сохранение разделов</a>. Перезаписанные и стёртые данные приложение восстановить не может, поэтому сначала сохраните разделы, которые собираетесь менять.</p>
   <div class="note warn">
     <span class="title">Если запись прервалась</span>
@@ -185,7 +185,7 @@
   <h2><span class="no">5</span>Простая прошивка</h2>
   <p>Записывает прошивку как есть, без проверок и изменений. DeviceInfo, регион и код страны не затрагиваются. Подходит, чтобы переустановить прошивку на устройстве, где уже стоит прошивка того же региона.</p>
   <figure class="shot">
-    <div class="frame"><img src="../img/ru/simple-flash.webp" loading="lazy" alt="Окно простой прошивки"></div>
+    <div class="frame"><img src="../img/ru/simple-flash.webp" loading="lazy" alt="Окно простой прошивки"><span class="pin" style="--x:26.3%;--y:21.3%">1</span><span class="pin" style="--x:80.4%;--y:37.4%">2</span><span class="pin" style="--x:26.1%;--y:78.3%">3</span><span class="pin" style="--x:80.1%;--y:94.3%">4</span></div>
     <figcaption>После выбора папки для справки показаны модель, номер сборки, регион и индексы отката.</figcaption>
   </figure>
   <ol class="steps">
@@ -210,13 +210,13 @@
 </div>
 
 <footer>
-  <div class="inner gutter">Руководство lapiSwitch · По версии v0.1.0-pre.3 · 2026-12-23. Данные устройства и пути на изображениях приведены для примера.</div>
+  <div class="inner gutter">Руководство lapiSwitch · По версии v0.1.0-pre.3 · 2026-12-24. Данные устройства и пути на изображениях приведены для примера.</div>
 </footer>
 
 <a class="top" href="#" aria-label="Наверх">↑</a>
 
 <dialog id="zoom" aria-label="Увеличенное изображение" data-zoom="увеличить">
-  <img alt="">
+  <div><img alt=""></div>
   <p></p>
 </dialog>
 

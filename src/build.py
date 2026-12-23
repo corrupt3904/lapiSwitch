@@ -3,6 +3,7 @@
 src/ko/*.html      page bodies in Korean, the source text
 src/i18n/<l>.json  Korean segment -> translation (markup: see segments.py)
 img/<l>/*.webp     screenshots of the app in each language
+src/pins.json      numbers on them, see pins.py
 Korean pages go to the site root, the others to <l>/. The build stops at a
 segment without a translation, a missing picture or a dead link.
 """
@@ -16,7 +17,7 @@ import segments
 ROOT = Path(__file__).resolve().parent.parent
 SRC = ROOT / 'src'
 SITE = 'https://corrupt3904.github.io/lapiSwitch/'
-UPDATED = '2026-12-23'
+UPDATED = '2026-12-24'
 VERSION = 'v0.1.0-pre.3'
 LANGS = {'ko': '한국어', 'en': 'English', 'zh': '简体中文', 'ja': '日本語', 'ru': 'Русский'}
 HTML_LANG = {'zh': 'zh-Hans'}
@@ -75,16 +76,8 @@ TITLES = {
            ('Настройки и решение проблем', 'Настройки приложения, место копий и журналов, частые вопросы')],
 }
 
-# Numbered markers that sit elsewhere because text wraps differently: number -> (x %, y %)
-CONFIRM = {2: (27, 48.2), 3: (27, 61.4), 4: (27, 67.3), 5: (27, 73.3), 6: (27, 79.4), 7: (27, 85.5)}
-PROGRESS = {3: (26.5, 44.9), 4: (69.1, 52.6), 5: (26.5, 64.9), 6: (26.5, 75.6), 7: (26.5, 82.1)}
-PINS = {
-    ('en', 'flash'): {8: (83.6, 95.2)}, ('zh', 'flash'): {8: (86.6, 95.2)},
-    ('ja', 'flash'): {**CONFIRM, 8: (83.8, 95.2)},
-    ('ru', 'flash'): {**CONFIRM, 6: (27, 80.4), 7: (27, 87.2), 8: (80.2, 95.2)},
-    ('en', 'progress'): PROGRESS, ('ru', 'progress'): PROGRESS,
-    ('ja', 'progress'): {**PROGRESS, 6: (26.5, 77.8), 7: (26.5, 84.1)},
-}
+# Numbers on the pictures, written by pins.py
+PINS = json.loads((SRC / 'pins.json').read_text('utf-8'))
 
 HEADING = re.compile(r'(?:<section id="([^"]+)">\s*<h2>|<h2 id="([^"]+)">)<span class="no">\d+</span>(.*?)</h2>')
 
@@ -177,7 +170,7 @@ def render(lang, page, body):
 <a class="top" href="#" aria-label="{ui['top']}">↑</a>
 
 <dialog id="zoom" aria-label="{ui['zoomed']}" data-zoom="{ui['zoom']}">
-  <img alt="">
+  <div><img alt=""></div>
   <p></p>
 </dialog>
 
@@ -204,9 +197,10 @@ def main():
         for page in PAGES:
             body = (SRC / 'ko' / f'{page}.html').read_text('utf-8')
             body = segments.translate(body, look_up)
-            for number, (x, y) in PINS.get((lang, page), {}).items():
-                body, count = re.subn(rf'style="[^"]*">{number}</span>', f'style="--x:{x}%;--y:{y}%">{number}</span>', body)
-                assert count == 1, (lang, page, number)
+            for picture in re.findall(r'\{img\}/([\w-]+)\.webp', body):
+                spans = ''.join(f'<span class="pin" style="--x:{x}%;--y:{y}%">{number}</span>'
+                                for number, x, y in PINS.get(picture, {}).get(lang, ()))
+                body = re.sub(rf'(<img src="\{{img\}}/{picture}\.webp"[^>]*>)', lambda m: m[1] + spans, body)
             body = body.replace('{img}', ('' if lang == 'ko' else '../') + 'img/' + lang)
             out[folder / f'{page}.html'] = render(lang, page, body)
         problems += [f'{lang}: unused translation: {k[:70]}' for k in table if k not in used]

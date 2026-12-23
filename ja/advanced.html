@@ -35,7 +35,7 @@
       </nav>
       <div class="meta">
         <span class="chip">v0.1.0-pre.3 の画面を基準</span>
-        <span class="chip">2026-12-23 更新</span>
+        <span class="chip">2026-12-24 更新</span>
         <span class="chip">Windows x64</span>
       </div>
     </div>
@@ -97,7 +97,7 @@
   <h2><span class="no">1</span>イメージの検査</h2>
   <p>イメージファイルの AVB 情報（署名鍵、ロールバックインデックス、ハッシュなど）を表示します。ファイルは読み取るだけで、デバイスを接続する必要もありません。</p>
   <figure class="shot">
-    <div class="frame"><img src="../img/ja/image-info.webp" loading="lazy" alt="イメージの検査結果の画面"></div>
+    <div class="frame"><img src="../img/ja/image-info.webp" loading="lazy" alt="イメージの検査結果の画面"><span class="pin" style="--x:81.0%;--y:31.5%">1</span><span class="pin" style="--x:89.5%;--y:92.9%">2</span><span class="pin" style="--x:77.9%;--y:92.9%">3</span></div>
     <figcaption>2 つのイメージを選んで検査した画面</figcaption>
   </figure>
   <ol class="steps">
@@ -111,7 +111,7 @@
   <h2><span class="no">2</span>.x → XML 変換</h2>
   <p>ファームウェアの暗号化された <code>.x</code> ファイルを復号し、XML として保存します。元のファイルはそのまま残り、デバイスを接続する必要もありません。</p>
   <figure class="shot">
-    <div class="frame"><img src="../img/ja/convert-xml.webp" loading="lazy" alt="XML 変換の完了画面"></div>
+    <div class="frame"><img src="../img/ja/convert-xml.webp" loading="lazy" alt="XML 変換の完了画面"><span class="pin" style="--x:79.6%;--y:28.8%">1</span><span class="pin" style="--x:86.7%;--y:92.9%">2</span></div>
     <figcaption>変換が終わった画面。保存先のフォルダーをすぐに開けます。</figcaption>
   </figure>
   <ol class="steps">
@@ -130,16 +130,14 @@
     <li>一覧で、保存するパーティションにチェックを入れます。</li>
     <li><span class="ui primary">ダンプ開始</span>を押します。終わるとデバイスが再起動します。</li>
   </ol>
-  <div class="pair">
-    <figure class="shot">
-      <div class="frame"><img src="../img/ja/partition-dump-scan.webp" loading="lazy" alt="パーティションの一覧を読み取る画面"></div>
-      <figcaption>パーティションの一覧を読み取り中</figcaption>
-    </figure>
-    <figure class="shot">
-      <div class="frame"><img src="../img/ja/partition-dump.webp" loading="lazy" alt="パーティションのダンプの一覧画面"></div>
-      <figcaption>ダンプするパーティションを選ぶ一覧</figcaption>
-    </figure>
-  </div>
+  <figure class="shot">
+    <div class="frame"><img src="../img/ja/partition-dump-scan.webp" loading="lazy" alt="パーティションの一覧を読み取る画面"><span class="pin" style="--x:81.0%;--y:28.6%">1</span><span class="pin" style="--x:79.8%;--y:36.7%">1</span><span class="pin" style="--x:75.7%;--y:92.9%">2</span></div>
+    <figcaption>パーティションの一覧を読み取り中</figcaption>
+  </figure>
+  <figure class="shot">
+    <div class="frame"><img src="../img/ja/partition-dump.webp" loading="lazy" alt="パーティションのダンプの一覧画面"><span class="pin" style="--x:26.3%;--y:42.9%">3</span><span class="pin" style="--x:85.3%;--y:92.9%">4</span></div>
+    <figcaption>ダンプするパーティションを選ぶ一覧</figcaption>
+  </figure>
   <p>ファイルは保存場所の <code>Partition_Dump_&lt;UNIX 時間&gt;</code> フォルダーに <code>&lt;パーティション名&gt;.img</code> として保存されます。読み取れないパーティションがあっても残りの保存は続け、最後に失敗したパーティションを知らせます。</p>
   <h3 id="partition-list">パーティション一覧の使い方</h3>
   <ul>
@@ -164,16 +162,18 @@
     <li><span class="ui danger">変更内容を確認</span>を押してパーティションとファイルをもう一度確認し、同意にチェックを入れます。</li>
     <li><span class="ui danger">書き込み開始</span>を押します。終わるとデバイスが再起動します。</li>
   </ol>
-  <div class="pair">
-    <figure class="shot">
-      <div class="frame"><img src="../img/ja/partition-flash.webp" loading="lazy" alt="パーティションの書き込みの一覧画面"></div>
-      <figcaption><code>misc</code> は消去、<code>boot_a</code> はファイルの書き込みに指定した一覧</figcaption>
-    </figure>
-    <figure class="shot">
-      <div class="frame"><img src="../img/ja/partition-review.webp" loading="lazy" alt="パーティションの変更内容の確認ウィンドウ"></div>
-      <figcaption>書き込み前の最後の確認</figcaption>
-    </figure>
-  </div>
+  <figure class="shot">
+    <div class="frame"><img src="../img/ja/partition-flash-scan.webp" loading="lazy" alt="パーティションの一覧を読み取る画面"><span class="pin" style="--x:81.0%;--y:28.6%">1</span><span class="pin" style="--x:75.7%;--y:92.9%">1</span></div>
+    <figcaption>パーティションの一覧を読み取り中</figcaption>
+  </figure>
+  <figure class="shot">
+    <div class="frame"><img src="../img/ja/partition-flash.webp" loading="lazy" alt="パーティションの書き込みの一覧画面"><span class="pin" style="--x:78.6%;--y:42.4%">2</span><span class="pin" style="--x:82.5%;--y:92.9%">3</span></div>
+    <figcaption><code>misc</code> は消去、<code>boot_a</code> はファイルの書き込みに指定した一覧</figcaption>
+  </figure>
+  <figure class="shot">
+    <div class="frame"><img src="../img/ja/partition-review.webp" loading="lazy" alt="パーティションの変更内容の確認ウィンドウ"><span class="pin" style="--x:20.8%;--y:55.8%">3</span><span class="pin" style="--x:65.1%;--y:59.1%">4</span></div>
+    <figcaption>書き込み前の最後の確認</figcaption>
+  </figure>
   <p>一覧の使い方は<a href="#partition-list">パーティションのダンプ</a>と同じです。上書きまたは消去したデータはアプリでは復旧できないため、変更するパーティションを先にダンプしておいてください。</p>
   <div class="note warn">
     <span class="title">書き込みの途中で中断した場合</span>
@@ -185,7 +185,7 @@
   <h2><span class="no">5</span>シンプル書き込み</h2>
   <p>ファームウェアを検査や修正なしでそのまま書き込みます。DeviceInfo、リージョン、国コードには触れません。すでに同じリージョンのファームウェアを使っているデバイスに、ファームウェアだけを入れ直すための作業です。</p>
   <figure class="shot">
-    <div class="frame"><img src="../img/ja/simple-flash.webp" loading="lazy" alt="シンプル書き込みの画面"></div>
+    <div class="frame"><img src="../img/ja/simple-flash.webp" loading="lazy" alt="シンプル書き込みの画面"><span class="pin" style="--x:26.3%;--y:21.3%">1</span><span class="pin" style="--x:79.5%;--y:37.4%">2</span><span class="pin" style="--x:26.1%;--y:77.3%">3</span><span class="pin" style="--x:83.7%;--y:94.3%">4</span></div>
     <figcaption>フォルダーを選ぶと、モデル番号、ビルド番号、リージョン、ロールバックインデックスが参考として表示されます。</figcaption>
   </figure>
   <ol class="steps">
@@ -210,13 +210,13 @@
 </div>
 
 <footer>
-  <div class="inner gutter">lapiSwitch ユーザーガイド · v0.1.0-pre.3 の画面を基準 · 2026-12-23. 画面例のデバイス情報とパスはプレビュー用の値です。</div>
+  <div class="inner gutter">lapiSwitch ユーザーガイド · v0.1.0-pre.3 の画面を基準 · 2026-12-24. 画面例のデバイス情報とパスはプレビュー用の値です。</div>
 </footer>
 
 <a class="top" href="#" aria-label="一番上へ">↑</a>
 
 <dialog id="zoom" aria-label="拡大した画面" data-zoom="拡大">
-  <img alt="">
+  <div><img alt=""></div>
   <p></p>
 </dialog>
 

@@ -34,6 +34,8 @@
     function open() {
       zimg.src = img.src;
       zimg.alt = img.alt;
+      dlg.querySelectorAll('.pin').forEach(function (pin) { pin.remove(); });
+      img.parentNode.querySelectorAll('.pin').forEach(function (pin) { zimg.parentNode.appendChild(pin.cloneNode(true)); });
       var cap = img.closest('figure').querySelector('figcaption');
       zcap.textContent = cap ? cap.textContent : '';
       if (typeof dlg.showModal === 'function') dlg.showModal();
