@@ -12,7 +12,7 @@
 </p>
 
 <p align="center">
-  <a href="README.md">English</a> · 한국어 · <a href="https://github.com/corrupt3904/lapiSwitch/releases">다운로드</a>
+  <a href="README.md">English</a> · 한국어 · <a href="https://github.com/corrupt3904/lapiSwitch/releases">다운로드</a> · <a href="https://corrupt3904.github.io/lapiSwitch/">사용 가이드</a>
 </p>
 
 lapiSwitch는 **Lenovo TB520FU**(코드네임 `lapis`, Yoga Tab Plus)의 **PRC(중국 내수) ↔ ROW(글로벌)** 리전 변환을 연구·실험하기 위해 개발한 비공식 Windows 도구입니다.
@@ -62,6 +62,8 @@ TWRP에서 DeviceInfo를 백업·변경·검증한 뒤 원본 GPT·Recovery를 �
 기기별 값(모델, 버전 상한, TWRP, 국가코드 위치, DeviceInfo 필드 맵)은 [`devices/`](devices/README.md)에 있습니다. 위 버전 상한은 **현재 태블릿에 설치된 펌웨어**의 기준입니다. 설치할 펌웨어 패키지는 별도로 검사합니다. 순정롬으로 확인된 기기 펌웨어가 상한을 넘으면 변환을 차단합니다. 순정롬 버전·리전을 확인할 수 없는 경우에는 커스텀롬·GSI·테스트 빌드 가능성을 안내하고, 사용자가 계속 진행을 선택해야 합니다. STEP 5·7의 연결 대기는 30초 후 작업 중지가 가능하며, 3분이 지나면 기록을 보존하고 오류로 중단합니다. 각 프리릴리즈의 검증 범위와 제약은 [릴리즈 노트](https://github.com/corrupt3904/lapiSwitch/releases)를 확인하세요.
 
 ## 사용 방법
+
+화면별 자세한 설명은 [사용 가이드](https://corrupt3904.github.io/lapiSwitch/)를 참고하세요.
 
 1. [Releases](https://github.com/corrupt3904/lapiSwitch/releases)에서 Windows ZIP과 `.zip.sha256` 체크섬 파일을 내려받습니다. 체크섬을 확인한 뒤 ZIP의 압축을 풉니다. 앱은 시작할 때 GitHub에서 새 릴리즈가 있는지 확인해 알려줍니다. **업데이트**를 눌렀을 때만 새 버전을 내려받아 SHA-256을 확인한 뒤 교체하고 다시 시작합니다(Windows).
 2. `lapiSwitch.exe`를 실행합니다. 앱의 USB 드라이버 안내를 확인하고, 필요한 경우 지원되는 드라이버를 설치합니다.

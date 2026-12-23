@@ -12,7 +12,7 @@
 </p>
 
 <p align="center">
-  English · <a href="README.ko.md">한국어</a> · <a href="https://github.com/corrupt3904/lapiSwitch/releases">Download</a>
+  English · <a href="README.ko.md">한국어</a> · <a href="https://github.com/corrupt3904/lapiSwitch/releases">Download</a> · <a href="https://corrupt3904.github.io/lapiSwitch/en/">User guide</a>
 </p>
 
 lapiSwitch is an unofficial Windows tool developed for researching and experimenting with **PRC (China) ↔ ROW (global)** region conversion on the **Lenovo TB520FU**, also known as Yoga Tab Plus.
@@ -62,6 +62,8 @@ Interface languages: 한국어, English, 简体中文, 日本語 and Русск�
 Per-device values (model, version limits, TWRP, country-code location and DeviceInfo field map) live in [`devices/`](devices/README.md). The version limits above apply to firmware **already installed on the tablet**. The app checks the selected installation package separately. Identified stock firmware above these limits blocks conversion. If the stock version or region cannot be identified, the app warns about a possible custom ROM, GSI or test build and requires an explicit choice to continue. Connection waits in STEP 5 and STEP 7 allow stopping after 30 seconds and time out after 3 minutes, preserving the saved state. Check the [release notes](https://github.com/corrupt3904/lapiSwitch/releases) for the validation scope and limitations of each prerelease.
 
 ## Getting started
+
+See the [user guide](https://corrupt3904.github.io/lapiSwitch/en/) for every screen, step by step.
 
 1. Download the Windows ZIP and its `.zip.sha256` checksum from [Releases](https://github.com/corrupt3904/lapiSwitch/releases). Verify the checksum, then extract the ZIP. At startup the app looks for a newer release on GitHub. Only when you press **Update** does it download that release, check its SHA-256, replace itself and restart (Windows).
 2. Run `lapiSwitch.exe`. Follow the app's USB driver guidance and install supported drivers if required.
