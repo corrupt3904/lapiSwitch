@@ -137,6 +137,8 @@ pub enum Event {
     ),
     /// A newer lapiSwitch release than this build.
     AppUpdate(Option<String>),
+    AppUpdateStage(crate::self_update::Stage),
+    AppUpdateFailed(String),
     Log(String),
     Transfer(Option<String>),
     LogPath(PathBuf),
@@ -317,6 +319,22 @@ pub fn app_update(tx: Sender<Event>) {
     std::thread::spawn(move || {
         let update = std::panic::catch_unwind(crate::release::check).unwrap_or(None);
         let _ = tx.send(Event::AppUpdate(update));
+    });
+}
+
+/// Replaces this program with release `version` and starts it.
+pub fn install_app_update(tx: Sender<Event>, version: String) {
+    std::thread::spawn(move || {
+        let result = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+            crate::self_update::install(&version, |stage| {
+                let _ = tx.send(Event::AppUpdateStage(stage));
+            })
+        }))
+        .unwrap_or_else(|_| Err(lapiswitch_core::msg!("run_update_crashed")));
+        let _ = tx.send(match result {
+            Ok(()) => Event::AppUpdateStage(crate::self_update::Stage::Restarting),
+            Err(error) => Event::AppUpdateFailed(error),
+        });
     });
 }
 

@@ -458,6 +458,15 @@
   "run_staging": "Изменение GPT, подготовка и проверка Recovery активного слота и misc.",
   "run_stopped": "Операция остановлена: {error}",
   "run_text_truncated": "{head}… ({count} симв.)",
+  "run_update_archive_invalid": "Загруженный файл нельзя использовать: {error}",
+  "run_update_checksum_mismatch": "SHA-256 загруженного файла не совпадает с релизом. Программа не изменена.",
+  "run_update_crashed": "Обновление неожиданно завершилось.",
+  "run_update_download_failed": "Не удалось загрузить с GitHub: {error}",
+  "run_update_folder_not_writable": "Нет доступа на запись в папку программы. Переместите программу в другую папку или загрузите её со страницы релиза: {error}",
+  "run_update_no_build": "В этом релизе нет файла для этого ПК.",
+  "run_update_replace_failed": "Не удалось заменить файл программы. Используется прежняя версия: {error}",
+  "run_update_restore_failed": "Не удалось вернуть прежнюю версию. Она сохранена в {path}: {error}",
+  "run_update_start_failed": "Новая версия не запустилась, возвращена прежняя: {error}",
   "run_validate_crashed": "Проверка прошивки неожиданно завершилась.",
   "run_warning": "Предупреждение: {w}"
 }

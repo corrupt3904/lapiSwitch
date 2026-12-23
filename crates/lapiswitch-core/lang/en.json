@@ -458,6 +458,15 @@
   "run_staging": "Modifying the GPT and preparing and verifying the active slot Recovery and misc.",
   "run_stopped": "Run stopped: {error}",
   "run_text_truncated": "{head}… ({count} chars)",
+  "run_update_archive_invalid": "The downloaded file cannot be used: {error}",
+  "run_update_checksum_mismatch": "The SHA-256 of the downloaded file does not match the release. The program was not changed.",
+  "run_update_crashed": "The update ended unexpectedly.",
+  "run_update_download_failed": "The download from GitHub failed: {error}",
+  "run_update_folder_not_writable": "The program folder is not writable. Move the program to another folder or download it from the release page: {error}",
+  "run_update_no_build": "This release has no file for this PC.",
+  "run_update_replace_failed": "The program file could not be replaced. The previous version stays in use: {error}",
+  "run_update_restore_failed": "The previous version could not be put back. It is kept at {path}: {error}",
+  "run_update_start_failed": "The new version did not start, so the previous version was put back: {error}",
   "run_validate_crashed": "The firmware check ended unexpectedly.",
   "run_warning": "Warning: {w}"
 }

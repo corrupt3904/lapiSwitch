@@ -23,6 +23,7 @@ regex = "1"
 semver = { workspace = true }
 png = "0.18"
 tempfile = "3"
+zip = { workspace = true }
 
 [build-dependencies]
 find-msvc-tools = "0.1.14"

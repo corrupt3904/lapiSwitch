@@ -157,6 +157,10 @@
   "dashboard_adb_sideload_is_not_ready_for": "В режиме ADB Sideload начать нельзя. Переключитесь в систему или другой поддерживаемый режим.",
   "dashboard_adb_unauthorized": "ADB · Нужно разрешение",
   "dashboard_app_update_available": "Доступна новая версия",
+  "dashboard_app_update_downloading": "Загрузка обновления… {percent}%",
+  "dashboard_app_update_install": "Обновить",
+  "dashboard_app_update_installing": "Установка обновления… Приложение скоро перезапустится.",
+  "dashboard_app_update_unfinished_run": "Перед обновлением завершите прерванную операцию или выполните восстановление.",
   "dashboard_app_update_versions": "Текущая версия: {current}, новая версия: {latest}",
   "dashboard_approve_the_usb_debugging_prompt_on": "Разрешите отладку по USB в запросе на планшете.",
   "dashboard_checking_connection": "Проверка подключения…",
@@ -618,5 +622,6 @@
   "wait_stop_operation": "Остановить",
   "wait_stop_the_operation_you_can_resume": "Остановить операцию? Её можно продолжить, когда появится подключение ADB (TWRP), или вручную перейти в EDL и выполнить восстановление.",
   "wait_stop_the_operation_you_can_resume_2": "Остановить операцию? Её можно продолжить, когда появится подключение EDL, или выполнить восстановление.",
-  "wait_stopping": "Остановка…"
+  "wait_stopping": "Остановка…",
+  "app_update_failed": "Не удалось обновить"
 }

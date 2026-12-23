@@ -10,6 +10,7 @@ mod settings_view;
 mod view;
 mod wait_ui;
 use crate::progress::{Flow, RunProgress, Step};
+use crate::self_update::Stage as UpdateStage;
 use crate::settings::{Language, Preferences};
 use crate::transcript;
 use crate::worker::{self, Event, Pending};
@@ -75,6 +76,8 @@ enum Activity {
     Edl,
     Dialog,
     Install,
+    /// Replacing this program with a newer release.
+    Update(UpdateStage),
     Archive,
     Run,
 }
@@ -196,6 +199,7 @@ enum Message {
     SkipDriverUpdate,
     /// Open the page of the newer lapiSwitch release in the web browser.
     OpenAppUpdate,
+    InstallAppUpdate,
     /// Hide the notice for that lapiSwitch release.
     SkipAppUpdate,
     InstallDrivers,
@@ -467,6 +471,7 @@ impl App {
             worker::drivers(app.tx.clone());
             app.driver_checking = true;
             worker::app_update(app.tx.clone());
+            crate::self_update::remove_old();
         }
         let theme = if app.demo {
             Task::none()
@@ -528,6 +533,15 @@ impl App {
             .filter(|_| self.activity != Some(Activity::Run))
             .filter(|version| self.preferences.skipped_release.as_deref() != Some(*version))
     }
+    /// Saved runs are only read by the version that wrote them, so an
+    /// unfinished one keeps this version.
+    fn app_update_installable(&self) -> bool {
+        crate::self_update::supported()
+            && self.app_update_notice().is_some()
+            && !self.busy()
+            && self.pending.is_none()
+            && self.startup_error.is_none()
+    }
     fn drivers_installable(&self) -> bool {
         use ltbox_device::driver::DriverStatus::*;
         !self.driver_checking
@@ -548,7 +562,7 @@ impl App {
     fn device_poll_due(&self) -> bool {
         !matches!(
             self.activity,
-            Some(Activity::Install | Activity::Run | Activity::Edl)
+            Some(Activity::Install | Activity::Update(_) | Activity::Run | Activity::Edl)
         ) && !self.adb_killing
             && !self.fix.closing
             && self.deferred.is_none()
@@ -884,6 +898,7 @@ impl App {
                 message,
                 Message::Kernel(_)
                     | Message::InstallDrivers
+                    | Message::InstallAppUpdate
                     | Message::ResumeStart
                     | Message::RestoreStart
                     | Message::KillAdb
@@ -929,6 +944,9 @@ impl App {
             Message::Tick => {
                 while let Ok(event) = self.rx.try_recv() {
                     self.event(event);
+                }
+                if self.activity == Some(Activity::Update(UpdateStage::Restarting)) {
+                    return iced::exit();
                 }
                 // Frames stop while the window is minimized; ticks do not.
                 if self
@@ -1010,6 +1028,14 @@ impl App {
             }
             Message::RunArchived(result) => return self.run_archived(result),
             Message::Close if self.activity == Some(Activity::Archive) => {}
+            // Only for moments; a download can be closed.
+            Message::Close
+                if matches!(
+                    self.activity,
+                    Some(Activity::Update(
+                        UpdateStage::Installing | UpdateStage::Restarting
+                    ))
+                ) => {}
             Message::Close => {
                 if matches!(
                     self.activity,
@@ -1398,6 +1424,17 @@ impl App {
                     self.error = Some(error.to_string());
                 }
             }
+            Message::InstallAppUpdate if self.app_update_installable() => {
+                if let Some(version) = self.app_update.clone()
+                    && !self.demo
+                {
+                    self.activity = Some(Activity::Update(UpdateStage::Downloading(0)));
+                    self.notice = None;
+                    self.error = None;
+                    worker::install_app_update(self.tx.clone(), version);
+                }
+            }
+            Message::InstallAppUpdate => {}
             Message::SkipAppUpdate => {
                 if let Some(version) = &self.app_update {
                     self.preferences.skipped_release = Some(version.clone());
@@ -1678,6 +1715,17 @@ impl App {
                 }
             }
             Event::AppUpdate(update) => self.app_update = update,
+            Event::AppUpdateStage(stage) => {
+                if matches!(self.activity, Some(Activity::Update(_))) {
+                    self.activity = Some(Activity::Update(stage));
+                }
+            }
+            Event::AppUpdateFailed(error) => {
+                if matches!(self.activity, Some(Activity::Update(_))) {
+                    self.activity = None;
+                    self.error = Some(format!("{}: {error}", self.tr("app_update_failed")));
+                }
+            }
             Event::DriverUpdate(mode, update) => {
                 // A result from another mode or an older check is dropped.
                 if !self.driver_checking
@@ -1999,9 +2047,12 @@ impl App {
                     latest: "1.0.3.1".into(),
                 });
             }
-            "app-update" => {
+            "app-update" | "app-update-download" => {
                 self.page = Page::Dashboard;
                 self.app_update = Some("0.2.0".into());
+                if screen == "app-update-download" {
+                    self.activity = Some(Activity::Update(UpdateStage::Downloading(42)));
+                }
             }
             "disconnected" => {
                 self.page = Page::Confirm;
@@ -3084,6 +3135,48 @@ mod tests {
         assert!(app.app_update_notice().is_none());
         app.event(Event::AppUpdate(Some("0.3.0".into())));
         assert_eq!(app.app_update_notice(), Some("0.3.0"));
+    }
+    #[test]
+    fn an_update_waits_for_other_work_and_unfinished_runs() {
+        let mut app = App::base(true);
+        app.seed_preview("app-update");
+        let supported = crate::self_update::supported();
+        assert_eq!(app.app_update_installable(), supported);
+        app.activity = Some(Activity::Inspect);
+        assert!(!app.app_update_installable());
+        app.activity = None;
+        app.startup_error = Some("unreadable state".into());
+        assert!(!app.app_update_installable());
+        app.startup_error = None;
+        app.seed_preview("resume");
+        app.app_update = Some("0.2.0".into());
+        assert!(app.pending.is_some() && !app.app_update_installable());
+        app.pending = None;
+        app.app_update = None;
+        assert!(!app.app_update_installable());
+    }
+    #[test]
+    fn an_update_blocks_other_work_until_it_fails_or_restarts() {
+        let mut app = App::base(true);
+        app.seed_preview("app-update");
+        // Late events of an update that is over change nothing.
+        app.event(Event::AppUpdateStage(UpdateStage::Installing));
+        app.event(Event::AppUpdateFailed("late".into()));
+        assert!(app.activity.is_none() && app.error.is_none());
+        app.activity = Some(Activity::Update(UpdateStage::Downloading(0)));
+        app.event(Event::AppUpdateStage(UpdateStage::Downloading(40)));
+        assert_eq!(
+            app.activity,
+            Some(Activity::Update(UpdateStage::Downloading(40)))
+        );
+        assert!(app.busy() && !app.device_poll_due() && !app.app_update_installable());
+        assert!(dashboard_view::app_update_banner(&app).is_some());
+        app.event(Event::AppUpdateStage(UpdateStage::Installing));
+        let _ = app.update(Message::Close);
+        assert!(!app.close_warning && app.busy());
+        app.event(Event::AppUpdateFailed("no space".into()));
+        assert!(!app.busy() && app.error.as_deref().unwrap().contains("no space"));
+        assert!(app.app_update_notice().is_some());
     }
     #[test]
     fn country_popup_cancel_keeps_committed_choice_and_apply_invalidates_consent() {

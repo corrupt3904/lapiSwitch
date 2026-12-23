@@ -458,6 +458,15 @@
   "run_staging": "正在修改 GPT 并准备、验证活动槽位 Recovery 和 misc。",
   "run_stopped": "任务中断：{error}",
   "run_text_truncated": "{head}…（{count} 个字符）",
+  "run_update_archive_invalid": "下载的文件无法使用：{error}",
+  "run_update_checksum_mismatch": "下载文件的 SHA-256 与发布版本不一致。程序未被更改。",
+  "run_update_crashed": "更新任务意外终止。",
+  "run_update_download_failed": "从 GitHub 下载失败：{error}",
+  "run_update_folder_not_writable": "无法写入程序所在的文件夹。请将程序移到其他文件夹，或从发布页面手动下载：{error}",
+  "run_update_no_build": "此发布版本没有适用于本电脑的文件。",
+  "run_update_replace_failed": "无法替换程序文件，将继续使用旧版本：{error}",
+  "run_update_restore_failed": "无法恢复旧版本。旧程序保存在 {path}：{error}",
+  "run_update_start_failed": "新版本未能启动，已恢复旧版本：{error}",
   "run_validate_crashed": "固件检查任务意外终止。",
   "run_warning": "警告：{w}"
 }

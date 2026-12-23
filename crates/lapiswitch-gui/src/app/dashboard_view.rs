@@ -172,34 +172,67 @@ pub(super) fn connection_note(app: &App) -> Element<'_, Message> {
         !app.device.startable(),
     )
 }
-/// A newer lapiSwitch release: only a link, nothing is downloaded.
+/// A newer lapiSwitch release, installed only when the user chooses to.
 pub(super) fn app_update_banner(app: &App) -> Option<Element<'_, Message>> {
     let version = app.app_update_notice()?;
-    let content = row![
+    let versions = app
+        .tr("dashboard_app_update_versions")
+        .replace("{current}", crate::release::version())
+        .replace("{latest}", version);
+    let stage = match app.activity {
+        Some(Activity::Update(stage)) => Some(stage),
+        _ => None,
+    };
+    let status = match stage {
+        Some(UpdateStage::Downloading(percent)) => app
+            .tr("dashboard_app_update_downloading")
+            .replace("{percent}", &percent.to_string()),
+        Some(_) => app.tr("dashboard_app_update_installing").into(),
+        None if crate::self_update::supported()
+            && (app.pending.is_some() || app.startup_error.is_some()) =>
+        {
+            format!(
+                "{versions}\n{}",
+                app.tr("dashboard_app_update_unfinished_run")
+            )
+        }
+        None => versions,
+    };
+    let mut content = row![
         icon(fluent::glyph::INFO).color(Severity::Info.icon_color()),
         column![
             label(app.tr("dashboard_app_update_available")).size(15),
-            label(
-                app.tr("dashboard_app_update_versions")
-                    .replace("{current}", crate::release::version())
-                    .replace("{latest}", version)
-            )
-            .size(13),
+            label(status).size(13),
         ]
         .spacing(4)
         .width(Fill),
-        action(
-            app.tr("dashboard_open_release_page"),
-            Message::OpenAppUpdate,
-            true,
-        ),
-        iced::widget::button(label(app.tr("dashboard_dont_show_again")).size(14))
-            .padding([6, 12])
-            .style(fluent::subtle_style)
-            .on_press(Message::SkipAppUpdate),
     ]
     .spacing(12)
     .align_y(Alignment::Center);
+    if stage.is_none() {
+        let page = action(
+            app.tr("dashboard_open_release_page"),
+            Message::OpenAppUpdate,
+            true,
+        );
+        content = if crate::self_update::supported() {
+            content
+                .push(action(
+                    app.tr("dashboard_app_update_install"),
+                    Message::InstallAppUpdate,
+                    app.app_update_installable() && app.deferred.is_none(),
+                ))
+                .push(page.style(soft_style))
+        } else {
+            content.push(page)
+        };
+        content = content.push(
+            iced::widget::button(label(app.tr("dashboard_dont_show_again")).size(14))
+                .padding([6, 12])
+                .style(fluent::subtle_style)
+                .on_press(Message::SkipAppUpdate),
+        );
+    }
     Some(
         container(content)
             .padding([12, 16])

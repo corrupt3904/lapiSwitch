@@ -11,6 +11,7 @@ mod licenses;
 mod platform_installers;
 mod progress;
 mod release;
+mod self_update;
 mod settings;
 mod transcript;
 mod wait_control;

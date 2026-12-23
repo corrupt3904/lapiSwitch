@@ -157,6 +157,10 @@
   "dashboard_adb_sideload_is_not_ready_for": "ADB Sideload では開始できません。システムまたは対応している接続モードに切り替えてください。",
   "dashboard_adb_unauthorized": "ADB · 承認が必要",
   "dashboard_app_update_available": "新しいバージョンがあります",
+  "dashboard_app_update_downloading": "更新をダウンロード中… {percent}%",
+  "dashboard_app_update_install": "更新",
+  "dashboard_app_update_installing": "更新を適用中… まもなくアプリが再起動します。",
+  "dashboard_app_update_unfinished_run": "未完了の作業を完了または復元してから更新してください。",
   "dashboard_app_update_versions": "現在のバージョン: {current}、新しいバージョン: {latest}",
   "dashboard_approve_the_usb_debugging_prompt_on": "タブレットに表示された USB デバッグの許可を承認してください。",
   "dashboard_checking_connection": "接続を確認中…",
@@ -618,5 +622,6 @@
   "wait_stop_operation": "作業を中止",
   "wait_stop_the_operation_you_can_resume": "作業を中止しますか？後で ADB (TWRP) に接続されたときに再開するか、手動で EDL に入って復元を行うことができます。",
   "wait_stop_the_operation_you_can_resume_2": "作業を中止しますか？後で EDL に接続されたときに再開するか、復元を行うことができます。",
-  "wait_stopping": "停止中…"
+  "wait_stopping": "停止中…",
+  "app_update_failed": "更新できませんでした"
 }

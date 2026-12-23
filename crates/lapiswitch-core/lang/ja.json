@@ -458,6 +458,15 @@
   "run_staging": "GPT を変更し、アクティブスロットの Recovery と misc を準備・検証します。",
   "run_stopped": "作業中断：{error}",
   "run_text_truncated": "{head}…（{count} 文字）",
+  "run_update_archive_invalid": "ダウンロードしたファイルを使用できません: {error}",
+  "run_update_checksum_mismatch": "ダウンロードしたファイルの SHA-256 がリリースと一致しません。プログラムは変更していません。",
+  "run_update_crashed": "更新が予期せず終了しました。",
+  "run_update_download_failed": "GitHub からダウンロードできませんでした: {error}",
+  "run_update_folder_not_writable": "プログラムのフォルダーに書き込めません。別のフォルダーに移すか、リリースページからダウンロードしてください: {error}",
+  "run_update_no_build": "このリリースにはこの PC 用のファイルがありません。",
+  "run_update_replace_failed": "プログラムファイルを置き換えられませんでした。以前のバージョンを引き続き使用します: {error}",
+  "run_update_restore_failed": "以前のバージョンを元に戻せませんでした。以前のプログラムは {path} にあります: {error}",
+  "run_update_start_failed": "新しいバージョンを起動できなかったため、以前のバージョンに戻しました: {error}",
   "run_validate_crashed": "ファームウェアの検査が予期せず終了しました。",
   "run_warning": "警告：{w}"
 }

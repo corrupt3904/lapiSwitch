@@ -157,6 +157,10 @@
   "dashboard_adb_sideload_is_not_ready_for": "ADB Sideload 模式下无法开始。请切换到系统或其他支持的连接模式。",
   "dashboard_adb_unauthorized": "ADB · 需要授权",
   "dashboard_app_update_available": "有新版本可用",
+  "dashboard_app_update_downloading": "正在下载更新… {percent}%",
+  "dashboard_app_update_install": "更新",
+  "dashboard_app_update_installing": "正在安装更新… 应用即将重新启动。",
+  "dashboard_app_update_unfinished_run": "请先完成或还原未完成的任务，然后再更新。",
   "dashboard_app_update_versions": "当前版本：{current}，新版本：{latest}",
   "dashboard_approve_the_usb_debugging_prompt_on": "请在平板上允许 USB 调试。",
   "dashboard_checking_connection": "正在检查连接…",
@@ -618,5 +622,6 @@
   "wait_stop_operation": "停止操作",
   "wait_stop_the_operation_you_can_resume": "要停止操作吗？之后可在 ADB (TWRP) 连接时继续，或手动进入 EDL 后进行还原。",
   "wait_stop_the_operation_you_can_resume_2": "要停止操作吗？之后可在 EDL 连接时继续，或进行还原。",
-  "wait_stopping": "正在停止…"
+  "wait_stopping": "正在停止…",
+  "app_update_failed": "更新失败"
 }

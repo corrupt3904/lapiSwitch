@@ -2,7 +2,7 @@
 use semver::Version;
 use serde::Deserialize;
 
-const REPOSITORY: &str = "corrupt3904/lapiSwitch";
+pub const REPOSITORY: &str = "corrupt3904/lapiSwitch";
 
 /// The release tag set by the build workflow (`v0.1.0-pre.2`). Every other
 /// build only knows the version of `Cargo.toml`, which has no prerelease part.

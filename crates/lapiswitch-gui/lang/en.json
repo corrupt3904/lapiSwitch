@@ -157,6 +157,10 @@
   "dashboard_adb_sideload_is_not_ready_for": "ADB Sideload is not ready for conversion. Use the system or another supported mode.",
   "dashboard_adb_unauthorized": "ADB · Unauthorized",
   "dashboard_app_update_available": "New version available",
+  "dashboard_app_update_downloading": "Downloading the update… {percent}%",
+  "dashboard_app_update_install": "Update",
+  "dashboard_app_update_installing": "Installing the update… The app restarts shortly.",
+  "dashboard_app_update_unfinished_run": "Finish or restore the interrupted run before updating.",
   "dashboard_app_update_versions": "Current version: {current}, new version: {latest}",
   "dashboard_approve_the_usb_debugging_prompt_on": "Approve the USB debugging prompt on the tablet.",
   "dashboard_checking_connection": "Checking connection…",
@@ -618,5 +622,6 @@
   "wait_stop_operation": "Stop operation",
   "wait_stop_the_operation_you_can_resume": "Stop the operation? You can resume when ADB (TWRP) connects later, or enter EDL manually and restore the original backup.",
   "wait_stop_the_operation_you_can_resume_2": "Stop the operation? You can resume when EDL connects later, or restore the original backup.",
-  "wait_stopping": "Stopping…"
+  "wait_stopping": "Stopping…",
+  "app_update_failed": "The update failed"
 }

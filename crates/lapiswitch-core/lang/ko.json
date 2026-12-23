@@ -458,6 +458,15 @@
   "run_staging": "GPT를 수정하고 활성 슬롯 Recovery와 misc를 준비·검증합니다.",
   "run_stopped": "작업 중단: {error}",
   "run_text_truncated": "{head}… ({count}자)",
+  "run_update_archive_invalid": "내려받은 파일을 사용할 수 없습니다: {error}",
+  "run_update_checksum_mismatch": "내려받은 파일의 SHA-256이 릴리스와 다릅니다. 프로그램은 바꾸지 않았습니다.",
+  "run_update_crashed": "업데이트 작업이 예기치 않게 종료되었습니다.",
+  "run_update_download_failed": "GitHub에서 내려받지 못했습니다: {error}",
+  "run_update_folder_not_writable": "프로그램이 있는 폴더에 쓸 수 없습니다. 다른 폴더로 옮기거나 릴리스 페이지에서 직접 받으세요: {error}",
+  "run_update_no_build": "이 릴리스에는 이 PC용 파일이 없습니다.",
+  "run_update_replace_failed": "프로그램 파일을 바꾸지 못했습니다. 이전 버전을 그대로 사용합니다: {error}",
+  "run_update_restore_failed": "이전 버전을 제자리로 되돌리지 못했습니다. 이전 프로그램은 {path}에 있습니다: {error}",
+  "run_update_start_failed": "새 버전이 시작되지 않아 이전 버전으로 되돌렸습니다: {error}",
   "run_validate_crashed": "펌웨어 검사 작업이 예기치 않게 종료되었습니다.",
   "run_warning": "경고: {w}"
 }
