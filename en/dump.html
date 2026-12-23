@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Dump DeviceInfo · lapiSwitch User Guide</title>
+<link rel="icon" href="../img/icon.png">
+<link rel="canonical" href="https://corrupt3904.github.io/lapiSwitch/en/dump.html">
+<link rel="alternate" hreflang="ko" href="https://corrupt3904.github.io/lapiSwitch/dump.html">
+<link rel="alternate" hreflang="en" href="https://corrupt3904.github.io/lapiSwitch/en/dump.html">
+<link rel="alternate" hreflang="zh-Hans" href="https://corrupt3904.github.io/lapiSwitch/zh/dump.html">
+<link rel="alternate" hreflang="ja" href="https://corrupt3904.github.io/lapiSwitch/ja/dump.html">
+<link rel="alternate" hreflang="ru" href="https://corrupt3904.github.io/lapiSwitch/ru/dump.html">
+<link rel="alternate" hreflang="x-default" href="https://corrupt3904.github.io/lapiSwitch/en/dump.html">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans:wght@400;500;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../style.css">
+</head>
+<body>
+
+<header class="hero">
+  <div class="hero-inner gutter">
+    <a class="home" href="index.html"><img src="../img/icon.png" alt="lapiSwitch icon"></a>
+    <div>
+      <p class="crumb"><a class="home" href="index.html">lapiSwitch User Guide</a></p>
+      <h1>Dump DeviceInfo</h1>
+      <p>Read DeviceInfo and save it to a file.</p>
+      <nav class="langs" aria-label="Language">
+        <a href="../dump.html" lang="ko" hreflang="ko">한국어</a>
+        <a href="../en/dump.html" lang="en" hreflang="en" aria-current="true">English</a>
+        <a href="../zh/dump.html" lang="zh-Hans" hreflang="zh-Hans">简体中文</a>
+        <a href="../ja/dump.html" lang="ja" hreflang="ja">日本語</a>
+        <a href="../ru/dump.html" lang="ru" hreflang="ru">Русский</a>
+      </nav>
+      <div class="meta">
+        <span class="chip">Based on v0.1.0 (7426d1c)</span>
+        <span class="chip">Updated 2026-12-23</span>
+        <span class="chip">Windows x64</span>
+      </div>
+    </div>
+  </div>
+</header>
+
+<div class="layout gutter">
+  <details class="toc" id="toc">
+    <summary>Contents</summary>
+    <ol>
+      <li class="page"><a href="index.html">Getting started</a></li>
+      <li class="page"><a href="flash.html">Firmware flashing</a></li>
+      <li class="page"><a href="bootloader.html">Bootloader unlock/relock</a></li>
+      <li class="page current"><a href="dump.html" aria-current="page">Dump DeviceInfo</a></li>
+      <li class="page"><a href="parse.html">Parse DeviceInfo</a></li>
+      <li class="page"><a href="advanced.html">Advanced tasks</a></li>
+      <li class="page"><a href="edit.html">DeviceInfo edit</a></li>
+      <li class="page"><a href="progress.html">Progress and results</a></li>
+      <li class="page"><a href="recovery.html">Resume and recovery</a></li>
+      <li class="page"><a href="reference.html">Settings and troubleshooting</a></li>
+    </ol>
+  </details>
+
+<main>
+
+<section id="dump">
+  <p>Reads DeviceInfo in TWRP and saves it to a file. <b>The device's DeviceInfo values are not changed and user data is kept.</b> What was changed temporarily to run TWRP is put back afterwards. You can start right away; there is no box to check.</p>
+  <figure class="shot">
+    <div class="frame"><img src="../img/en/dump.webp" loading="lazy" alt="DeviceInfo dump screen"></div>
+    <figcaption>DeviceInfo dump screen</figcaption>
+  </figure>
+  <ol class="steps">
+    <li>Select <span class="ui primary">Choose file</span> and pick the <b>EDL loader</b>.</li>
+    <li>Select <span class="ui primary">Choose folder</span> and pick where to save the dump. This is separate from the backup location.</li>
+    <li>Select <span class="ui primary">Start dump</span>. The run has 9 steps.</li>
+  </ol>
+  <p>DeviceInfo is read twice and saved only if both reads match. A <code>DeviceInfo_Dump_&lt;model&gt;_&lt;unix time&gt;</code> folder is created in the save location, with the original 4096 bytes in <code>DeviceInfo.bin</code> and the model, time and SHA-256 in <code>info.json</code>.</p>
+  <figure class="shot">
+    <div class="frame"><img src="../img/en/dump-result.webp" loading="lazy" alt="DeviceInfo dump completed"></div>
+    <figcaption>The dump is complete. The dump folder, backup and log can be opened from here.</figcaption>
+  </figure>
+</section>
+
+<nav class="pager" aria-label="Previous and next page">
+  <a class="prev" href="bootloader.html"><small>← Previous</small>Bootloader unlock/relock</a>
+  <a class="next" href="parse.html"><small>Next →</small>Parse DeviceInfo</a>
+</nav>
+
+</main>
+</div>
+
+<footer>
+  <div class="inner gutter">lapiSwitch User Guide · Based on v0.1.0 (7426d1c) · 2026-12-23. Device details and paths in the pictures are preview values.</div>
+</footer>
+
+<a class="top" href="#" aria-label="Back to top">↑</a>
+
+<dialog id="zoom" aria-label="Enlarged picture" data-zoom="enlarge">
+  <img alt="">
+  <p></p>
+</dialog>
+
+<script src="../guide.js"></script>
+</body>
+</html>

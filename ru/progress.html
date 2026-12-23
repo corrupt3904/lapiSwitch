@@ -1,0 +1,207 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Ход операции и результат · Руководство lapiSwitch</title>
+<link rel="icon" href="../img/icon.png">
+<link rel="canonical" href="https://corrupt3904.github.io/lapiSwitch/ru/progress.html">
+<link rel="alternate" hreflang="ko" href="https://corrupt3904.github.io/lapiSwitch/progress.html">
+<link rel="alternate" hreflang="en" href="https://corrupt3904.github.io/lapiSwitch/en/progress.html">
+<link rel="alternate" hreflang="zh-Hans" href="https://corrupt3904.github.io/lapiSwitch/zh/progress.html">
+<link rel="alternate" hreflang="ja" href="https://corrupt3904.github.io/lapiSwitch/ja/progress.html">
+<link rel="alternate" hreflang="ru" href="https://corrupt3904.github.io/lapiSwitch/ru/progress.html">
+<link rel="alternate" hreflang="x-default" href="https://corrupt3904.github.io/lapiSwitch/en/progress.html">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans:wght@400;500;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../style.css">
+</head>
+<body>
+
+<header class="hero">
+  <div class="hero-inner gutter">
+    <a class="home" href="index.html"><img src="../img/icon.png" alt="Значок lapiSwitch"></a>
+    <div>
+      <p class="crumb"><a class="home" href="index.html">Руководство lapiSwitch</a></p>
+      <h1>Ход операции и результат</h1>
+      <p>Шаги, запросы, завершение и прерывание — общие для всех задач</p>
+      <nav class="langs" aria-label="Язык">
+        <a href="../progress.html" lang="ko" hreflang="ko">한국어</a>
+        <a href="../en/progress.html" lang="en" hreflang="en">English</a>
+        <a href="../zh/progress.html" lang="zh-Hans" hreflang="zh-Hans">简体中文</a>
+        <a href="../ja/progress.html" lang="ja" hreflang="ja">日本語</a>
+        <a href="../ru/progress.html" lang="ru" hreflang="ru" aria-current="true">Русский</a>
+      </nav>
+      <div class="meta">
+        <span class="chip">По версии v0.1.0 (7426d1c)</span>
+        <span class="chip">Обновлено 2026-12-23</span>
+        <span class="chip">Windows x64</span>
+      </div>
+    </div>
+  </div>
+</header>
+
+<div class="layout gutter">
+  <details class="toc" id="toc">
+    <summary>Содержание</summary>
+    <ol>
+      <li class="page"><a href="index.html">Начало работы</a></li>
+      <li class="page"><a href="flash.html">Прошивка</a></li>
+      <li class="page"><a href="bootloader.html">Разблокировка/блокировка загрузчика</a></li>
+      <li class="page"><a href="dump.html">Дамп DeviceInfo</a></li>
+      <li class="page"><a href="parse.html">Разбор DeviceInfo</a></li>
+      <li class="page"><a href="advanced.html">Расширенные задачи</a></li>
+      <li class="page"><a href="edit.html">Изменение DeviceInfo</a></li>
+      <li class="page current"><a href="progress.html" aria-current="page">Ход операции и результат</a>
+        <ol>
+          <li><a href="#progress">Окно выполнения</a></li>
+          <li><a href="#result">Завершение и прерывание</a></li>
+        </ol></li>
+      <li class="page"><a href="recovery.html">Продолжение и восстановление</a></li>
+      <li class="page"><a href="reference.html">Настройки и решение проблем</a></li>
+    </ol>
+  </details>
+
+<main>
+
+<section id="progress">
+  <h2><span class="no">1</span>Окно выполнения</h2>
+  <p>После запуска шаги выполняются автоматически. У прошивки и изменения DeviceInfo 10 шагов, у разблокировки/блокировки загрузчика и дампа DeviceInfo — 9, без установки прошивки. У простой прошивки и работы с разделами 4 шага: проверка файлов, подключение EDL, запись (или дамп) и завершение (<a href="advanced.html">Расширенные задачи</a>). Во время операции левое меню заблокировано.</p>
+
+  <div class="note danger">
+    <span class="title">Чего нельзя делать во время операции</span>
+    Не отключайте USB-кабель, не закрывайте приложение и не переводите ПК в спящий режим. Журнал сохраняется автоматически.
+  </div>
+
+  <figure class="shot">
+    <div class="frame">
+      <img src="../img/ru/progress.webp" loading="lazy" alt="Окно выполнения при установке прошивки">
+      <span class="pin" style="--x:26.5%;--y:29.1%">1</span>
+      <span class="pin" style="--x:26.5%;--y:35.4%">2</span>
+      <span class="pin" style="--x:26.5%;--y:44.9%">3</span>
+      <span class="pin" style="--x:69.1%;--y:52.6%">4</span>
+      <span class="pin" style="--x:26.5%;--y:64.9%">5</span>
+      <span class="pin" style="--x:26.5%;--y:75.6%">6</span>
+      <span class="pin" style="--x:26.5%;--y:82.1%">7</span>
+      <span class="pin" style="--x:26.5%;--y:96.4%">8</span>
+    </div>
+    <figcaption>STEP 09: идёт установка прошивки</figcaption>
+  </figure>
+  <ol class="legend">
+    <li><b class="n">1</b><span><b>Общий прогресс</b> — рассчитывается по ожидаемому времени шагов, а при установке прошивки — по реальному объёму переданных данных.</span></li>
+    <li><b class="n">2</b><span>Номер и название текущего шага.</span></li>
+    <li><b class="n">3</b><span><b>Карточки шагов</b> — завершённые отмечены ✓.</span></li>
+    <li><b class="n">4</b><span>Шаг, который выполняется сейчас (синяя рамка).</span></li>
+    <li><b class="n">5</b><span>Сравнение индексов отката устройства и прошивки.</span></li>
+    <li><b class="n">6</b><span>Подробности установки прошивки (имя раздела и доля переданных данных).</span></li>
+    <li><b class="n">7</b><span><b>Журнал</b> — подробная запись операции. То же самое сохраняется в файл журнала.</span></li>
+    <li><b class="n">8</b><span>Напоминание. Если подключение занимает больше 30 секунд, справа появляется кнопка <span class="ui danger">Остановить</span>.</span></li>
+  </ol>
+
+  <h3>Описание шагов</h3>
+  <div class="stepgrid">
+    <div class="stepcard"><div class="s">STEP 01</div><div class="t">Проверка файлов</div><p>Проверяются прошивка (если она устанавливается) и официальный файл TWRP для устройства. TWRP скачивается из заданного выпуска; размер и SHA-256 проверяются при каждом использовании.</p></div>
+    <div class="stepcard"><div class="s">STEP 02</div><div class="t">Устройство / слот</div><p>Проверяются режим подключения, модель и активный слот, затем устройство переводится в EDL для резервного копирования. Планшет перезагружается.</p></div>
+    <div class="stepcard"><div class="s">STEP 03</div><div class="t">Резервное копирование</div><p>Сначала по разделам устройства определяется версия установленной прошивки и сверяется с ограничением. Затем сохраняются исходные GPT, Recovery, vendor_boot, misc и уникальные разделы; копия перечитывается, проверяются размер и SHA-256.</p></div>
+    <div class="stepcard"><div class="s">STEP 04</div><div class="t">Подготовка GPT / TWRP</div><p>GPT и Recovery подготавливаются к загрузке TWRP.</p></div>
+    <div class="stepcard"><div class="s">STEP 05</div><div class="t">Подключение TWRP</div><p>После запроса о перезагрузке планшет загружается в TWRP Recovery. Приложение ждёт подключения TWRP по ADB и снова проверяет устройство.</p></div>
+    <div class="stepcard"><div class="s">STEP 06</div><div class="t">Изменение / проверка DeviceInfo</div><p>DeviceInfo дважды читается и сохраняется на ПК, затем изменения записываются, а все 4096 байт перечитываются и проверяются. При дампе данные только читаются и сохраняются.</p></div>
+    <div class="stepcard"><div class="s">STEP 07</div><div class="t">Подключение EDL</div><p>После запроса о перезагрузке устройство возвращается в EDL. Обычно это занимает около минуты.</p></div>
+    <div class="stepcard"><div class="s">STEP 08</div><div class="t">Восстановление / проверка</div><p>Возвращаются и проверяются исходные GPT, Recovery и vendor_boot, сохранённые на STEP 03.</p></div>
+    <div class="stepcard"><div class="s">STEP 09</div><div class="t">Установка прошивки</div><p>Только для прошивки или изменения DeviceInfo со сменой региона. Устанавливается официальная прошивка, пользовательские данные удаляются. Это самый долгий шаг.</p></div>
+    <div class="stepcard"><div class="s">STEP 10</div><div class="t">Завершение / перезагрузка</div><p>Проверяются GPT, код страны и активный слот, затем запрашивается загрузка системы.</p></div>
+  </div>
+
+  <h3>Если устройство уже в EDL</h3>
+  <p>Если при запуске устройство уже подключено в EDL, появится показанный ниже запрос. Продолжать можно, <b>только если устройство способно нормально загружаться</b>. Если да, нажмите <span class="ui primary">Подтвердить</span>, если нет — <span class="ui">Отмена</span>.</p>
+  <figure class="shot">
+    <div class="frame"><img src="../img/ru/edl-start-warning.webp" loading="lazy" alt="Запрос при запуске из EDL"></div>
+    <figcaption>Запрос при запуске из режима EDL</figcaption>
+  </figure>
+
+  <h3>Если заводскую прошивку не удаётся подтвердить</h3>
+  <p>Если в начале STEP 03 установленную прошивку не удаётся опознать как поддерживаемую заводскую версию, появляется показанное ниже окно. Возможно, это кастомная прошивка, GSI или тестовая сборка. <span class="ui">Отмена</span> прерывает операцию, не меняя устройство; операция продолжится, только если выбрать <span class="ui primary">Продолжить</span>. Проверки модели и ошибок связи по-прежнему действуют.</p>
+  <figure class="shot">
+    <div class="frame"><img src="../img/ru/custom-firmware-warning.webp" loading="lazy" alt="Окно: не удалось подтвердить заводскую прошивку"></div>
+    <figcaption>Окно: не удалось подтвердить заводскую прошивку</figcaption>
+  </figure>
+
+  <h3>Перед перезагрузкой (STEP 05 и 07)</h3>
+  <p>Перед перезагрузкой в TWRP или EDL появляется окно <b>Перед перезагрузкой</b> с красной рамкой. Прочитайте его и нажмите <span class="ui primary">Подтвердить</span>. <b>Если ничего не нажать, через 10 секунд подтверждение произойдёт автоматически.</b> Когда на планшете появится TWRP, приложение продолжит само, на планшете ничего нажимать не нужно.</p>
+  <figure class="shot">
+    <div class="frame"><img src="../img/ru/twrp-warning.webp" loading="lazy" alt="Запрос перед перезагрузкой в TWRP"></div>
+    <figcaption>Запрос перед перезагрузкой в TWRP. Число справа внизу — сколько секунд осталось до автоматического подтверждения.</figcaption>
+  </figure>
+
+  <h3>Предупреждение об индексах отката</h3>
+  <p>Если в финальной проверке для индексов отката выбрано <b>Сохранить</b>, а индекс устанавливаемой прошивки меньше сохранённого в DeviceInfo, на шаге TWRP появляется показанное ниже предупреждение. С такой прошивкой устройство не загрузится из-за защиты от отката.</p>
+  <figure class="shot">
+    <div class="frame"><img src="../img/ru/rollback-confirm.webp" loading="lazy" alt="Окно предупреждения об индексах отката"></div>
+    <figcaption>Окно предупреждения об индексах отката</figcaption>
+  </figure>
+  <ul>
+    <li><span class="ui danger">Сбросить в 0 и продолжить</span> — записывает 0 во все 32 индекса отката в DeviceInfo и продолжает.</li>
+    <li><span class="ui">Отменить и восстановить исходную конфигурацию</span> — не меняет DeviceInfo, переводит устройство в EDL и автоматически возвращает исходные GPT, Recovery и vendor_boot.</li>
+  </ul>
+
+  <h3>Если подключение затянулось: Остановить</h3>
+  <p>Если TWRP или EDL не подключается <b>дольше 30 секунд</b>, справа внизу появляется кнопка <span class="ui danger">Остановить</span>. Сначала проверьте кабель и экран планшета и используйте её, только если подключения всё равно нет. После подтверждения ожидание прекратится.</p>
+  <p><b>Если подключения нет в течение 3 минут (180 секунд)</b>, операция прерывается с ошибкой; резервная копия и запись об операции сохраняются. Проверьте подключение, затем продолжите операцию или выполните восстановление.</p>
+  <div class="pair">
+    <figure class="shot">
+      <div class="frame"><img src="../img/ru/twrp-stop.webp" loading="lazy" alt="Окно ожидания с кнопкой «Остановить»"></div>
+      <figcaption>Через 30 секунд появилась кнопка <span class="ui danger">Остановить</span></figcaption>
+    </figure>
+    <figure class="shot">
+      <div class="frame"><img src="../img/ru/twrp-stop-confirm.webp" loading="lazy" alt="Подтверждение остановки"></div>
+      <figcaption>Подтверждение остановки</figcaption>
+    </figure>
+  </div>
+  <p>После остановки есть два варианта.</p>
+  <ul>
+    <li>Когда TWRP подключится по ADB, снова откройте приложение и выберите <b>Продолжить</b> (<a href="recovery.html#resume">Продолжение</a>).</li>
+    <li>Подключите устройство в TWRP или EDL и выполните <b>восстановление</b> (<a href="recovery.html#recovery">Восстановление</a>).</li>
+  </ul>
+</section>
+
+<section id="result">
+  <h2><span class="no">2</span>Завершение и прерывание</h2>
+  <h3>Успешное завершение</h3>
+  <p>Операция закончена, когда показаны 100% и сообщение о завершении. Планшет загружает систему. Первая загрузка после удаления данных может быть дольше обычной, подождите. Затем проверьте, что <b>планшет действительно загружается и код страны верный</b>.</p>
+  <figure class="shot">
+    <div class="frame"><img src="../img/ru/flash-result.webp" loading="lazy" alt="Прошивка завершена"></div>
+    <figcaption>Прошивка завершена. Папки резервной копии и журнала можно открыть отсюда.</figcaption>
+  </figure>
+  <ul>
+    <li><span class="ui">Открыть папку</span> — открывает папку резервной копии или папку с журналом.</li>
+    <li><span class="ui">Экспорт журнала</span> — копирует журнал этой операции в выбранное место. Приложите его, если обращаетесь за помощью.</li>
+    <li><span class="ui primary">На главную</span> — возвращает к окну устройства.</li>
+  </ul>
+
+  <h3>Если операция прервалась</h3>
+  <p>При сбое показаны «Операция прервана», <b>причина</b>, <b>расположение резервной копии</b> и журнал. Устраните причину и повторите либо, если нужно, выполните восстановление. Не удаляйте папку резервной копии. У простой прошивки и работы с разделами резервной копии нет, поэтому восстановление для них недоступно (<a href="advanced.html">Расширенные задачи</a>).</p>
+</section>
+
+<nav class="pager" aria-label="Предыдущая и следующая страницы">
+  <a class="prev" href="edit.html"><small>← Назад</small>Изменение DeviceInfo</a>
+  <a class="next" href="recovery.html"><small>Далее →</small>Продолжение и восстановление</a>
+</nav>
+
+</main>
+</div>
+
+<footer>
+  <div class="inner gutter">Руководство lapiSwitch · По версии v0.1.0 (7426d1c) · 2026-12-23. Данные устройства и пути на изображениях приведены для примера.</div>
+</footer>
+
+<a class="top" href="#" aria-label="Наверх">↑</a>
+
+<dialog id="zoom" aria-label="Увеличенное изображение" data-zoom="увеличить">
+  <img alt="">
+  <p></p>
+</dialog>
+
+<script src="../guide.js"></script>
+</body>
+</html>

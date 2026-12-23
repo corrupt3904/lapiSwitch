@@ -19,7 +19,13 @@
   --shot-line: #D5DEEB;
   --shadow: 0 1px 2px rgba(15, 23, 42, .05), 0 10px 28px rgba(15, 23, 42, .07);
   color-scheme: light;
+  --sans: "Noto Sans KR", system-ui, -apple-system, "Segoe UI", "Malgun Gothic", sans-serif;
+  --t-open: "펼치기"; --t-close: "접기"; --t-fig: "그림 "; --t-fig-end: ". ";
 }
+:root:lang(en) { --sans: "Noto Sans", system-ui, -apple-system, "Segoe UI", sans-serif; --t-open: "Show"; --t-close: "Hide"; --t-fig: "Figure "; }
+:root:lang(ru) { --sans: "Noto Sans", system-ui, -apple-system, "Segoe UI", sans-serif; --t-open: "Показать"; --t-close: "Скрыть"; --t-fig: "Рис. "; }
+:root:lang(zh) { --sans: "Noto Sans SC", system-ui, "Microsoft YaHei", "PingFang SC", sans-serif; --t-open: "展开"; --t-close: "收起"; --t-fig: "图 "; }
+:root:lang(ja) { --sans: "Noto Sans JP", system-ui, "Yu Gothic UI", "Hiragino Sans", sans-serif; --t-open: "開く"; --t-close: "閉じる"; --t-fig: "図 "; }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
     --bg: #0E1420;
@@ -73,12 +79,12 @@ body {
   margin: 0;
   background: var(--bg);
   color: var(--ink);
-  font-family: "Noto Sans KR", system-ui, -apple-system, "Segoe UI", "Malgun Gothic", sans-serif;
+  font-family: var(--sans);
   font-size: 16px;
   line-height: 1.75;
-  word-break: keep-all;
   overflow-wrap: anywhere;
 }
+body:lang(ko) { word-break: keep-all; }
 a { color: var(--accent); text-underline-offset: 3px; }
 code, kbd, .mono { font-family: "JetBrains Mono", ui-monospace, Consolas, monospace; font-size: .88em; }
 code { background: var(--code-bg); padding: .1em .4em; border-radius: 5px; }
@@ -122,8 +128,8 @@ main { min-width: 0; max-width: 860px; padding-bottom: 80px; }
 .toc { margin: 24px 0 0; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); }
 .toc summary { cursor: pointer; padding: 12px 16px; font-weight: 700; list-style: none; display: flex; justify-content: space-between; }
 .toc summary::-webkit-details-marker { display: none; }
-.toc summary::after { content: "펼치기"; font-weight: 400; color: var(--muted); font-size: .85rem; }
-.toc[open] summary::after { content: "접기"; }
+.toc summary::after { content: var(--t-open); font-weight: 400; color: var(--muted); font-size: .85rem; }
+.toc[open] summary::after { content: var(--t-close); }
 .toc ol { margin: 0; padding: 4px 8px 12px; list-style: none; counter-reset: none; }
 .toc li a { display: block; padding: 5px 10px; border-radius: 8px; color: var(--muted); text-decoration: none; font-size: .93rem; line-height: 1.5; }
 .toc li a:hover { color: var(--ink); background: var(--bg); }
@@ -196,14 +202,14 @@ figure.shot { margin: 22px 0; counter-increment: fig; }
 .frame img { display: block; width: 100%; height: auto; cursor: zoom-in; }
 .frame img:focus-visible { outline: 3px solid var(--accent); outline-offset: -3px; }
 figcaption { margin-top: 10px; font-size: .9rem; color: var(--muted); line-height: 1.6; }
-figcaption::before { content: "그림 " counter(fig) ". "; font-weight: 700; color: var(--ink); }
+figcaption::before { content: var(--t-fig) counter(fig) var(--t-fig-end); font-weight: 700; color: var(--ink); }
 .pair { display: grid; grid-template-columns: 1fr; gap: 0 20px; }
 @media (min-width: 760px) { .pair { grid-template-columns: 1fr 1fr; } .pair figure.shot { margin-top: 12px; } }
 
 .pin {
   position: absolute; left: var(--x); top: var(--y); transform: translate(-50%, -50%);
   width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center;
-  background: var(--pin); color: var(--pin-ink); font: 700 12px/1 "Noto Sans KR", sans-serif;
+  background: var(--pin); color: var(--pin-ink); font: 700 12px/1 var(--sans);
   border: 2px solid #fff; box-shadow: 0 2px 6px rgba(15, 23, 42, .35); pointer-events: none;
 }
 @media (max-width: 560px) { .pin { width: 18px; height: 18px; font-size: 10px; border-width: 1.5px; } }
@@ -266,3 +272,13 @@ dialog#zoom p { color: #E5EBF4; text-align: center; margin: 10px 0 0; font-size:
 .tasks a:hover { border-color: var(--accent-line); background: var(--accent-soft); }
 .tasks .t { font-weight: 700; color: var(--accent); }
 .tasks p { margin: 2px 0 0; font-size: .92rem; color: var(--muted); line-height: 1.6; }
+
+/* Language switcher */
+.langs { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 12px; }
+.langs a { font-size: .85rem; line-height: 1.5; padding: 3px 12px; border-radius: 999px; border: 1px solid var(--line); color: var(--ink); text-decoration: none; }
+.langs a:hover { border-color: var(--accent-line); background: var(--accent-soft); }
+.langs a[aria-current] { background: var(--accent-soft); border-color: var(--accent-line); color: var(--accent); font-weight: 500; }
+
+/* Longer words than in Korean */
+:lang(en) .ui, :lang(ru) .ui { white-space: normal; }
+:lang(en) td.k, :lang(ru) td.k, :lang(zh) td.k, :lang(ja) td.k { white-space: normal; min-width: 9.5em; }

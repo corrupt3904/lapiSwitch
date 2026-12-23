@@ -1,0 +1,200 @@
+<!doctype html>
+<html lang="zh-Hans">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>继续与还原 · lapiSwitch 使用说明</title>
+<link rel="icon" href="../img/icon.png">
+<link rel="canonical" href="https://corrupt3904.github.io/lapiSwitch/zh/recovery.html">
+<link rel="alternate" hreflang="ko" href="https://corrupt3904.github.io/lapiSwitch/recovery.html">
+<link rel="alternate" hreflang="en" href="https://corrupt3904.github.io/lapiSwitch/en/recovery.html">
+<link rel="alternate" hreflang="zh-Hans" href="https://corrupt3904.github.io/lapiSwitch/zh/recovery.html">
+<link rel="alternate" hreflang="ja" href="https://corrupt3904.github.io/lapiSwitch/ja/recovery.html">
+<link rel="alternate" hreflang="ru" href="https://corrupt3904.github.io/lapiSwitch/ru/recovery.html">
+<link rel="alternate" hreflang="x-default" href="https://corrupt3904.github.io/lapiSwitch/en/recovery.html">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../style.css">
+</head>
+<body>
+
+<header class="hero">
+  <div class="hero-inner gutter">
+    <a class="home" href="index.html"><img src="../img/icon.png" alt="lapiSwitch 图标"></a>
+    <div>
+      <p class="crumb"><a class="home" href="index.html">lapiSwitch 使用说明</a></p>
+      <h1>继续与还原</h1>
+      <p>继续被中断的任务，或恢复到原始配置。</p>
+      <nav class="langs" aria-label="语言">
+        <a href="../recovery.html" lang="ko" hreflang="ko">한국어</a>
+        <a href="../en/recovery.html" lang="en" hreflang="en">English</a>
+        <a href="../zh/recovery.html" lang="zh-Hans" hreflang="zh-Hans" aria-current="true">简体中文</a>
+        <a href="../ja/recovery.html" lang="ja" hreflang="ja">日本語</a>
+        <a href="../ru/recovery.html" lang="ru" hreflang="ru">Русский</a>
+      </nav>
+      <div class="meta">
+        <span class="chip">基于 v0.1.0 (7426d1c) 的画面</span>
+        <span class="chip">更新于 2026-12-23</span>
+        <span class="chip">Windows x64</span>
+      </div>
+    </div>
+  </div>
+</header>
+
+<div class="layout gutter">
+  <details class="toc" id="toc">
+    <summary>目录</summary>
+    <ol>
+      <li class="page"><a href="index.html">入门</a></li>
+      <li class="page"><a href="flash.html">固件刷写</a></li>
+      <li class="page"><a href="bootloader.html">引导加载程序解锁/重新锁定</a></li>
+      <li class="page"><a href="dump.html">DeviceInfo 转储</a></li>
+      <li class="page"><a href="parse.html">解析 DeviceInfo</a></li>
+      <li class="page"><a href="advanced.html">高级任务</a></li>
+      <li class="page"><a href="edit.html">DeviceInfo 修改</a></li>
+      <li class="page"><a href="progress.html">进度画面与结果</a></li>
+      <li class="page current"><a href="recovery.html" aria-current="page">继续与还原</a>
+        <ol>
+          <li><a href="#resume">继续</a></li>
+          <li><a href="#recovery">还原</a></li>
+        </ol></li>
+      <li class="page"><a href="reference.html">设置与问题解决</a></li>
+    </ol>
+  </details>
+
+<main>
+
+<section id="resume">
+  <h2><span class="no">1</span>继续</h2>
+  <p>如果任务途中应用关闭，或停止了等待，再次打开应用时上方会出现<b>“发现未完成的任务”</b>提示。下方小字为任务类型、目标区域和已保存的步骤（例如 <code>固件刷写 · ROW · S5</code>）。请点击<span class="ui primary">查看任务</span>。</p>
+  <figure class="shot">
+    <div class="frame"><img src="../img/zh/resume.webp" loading="lazy" alt="已保存任务的确认画面"></div>
+    <figcaption>已保存任务的确认画面</figcaption>
+  </figure>
+  <ol class="steps">
+    <li>确认已保存的任务、目标区域、用户数据、国家代码、固件文件夹、备份位置和当前步骤。</li>
+    <li>阅读说明并勾选“我已确认已保存的设置和将要继续的操作。”勾选后<span class="ui primary">继续</span>才可用。</li>
+    <li>点击<span class="ui primary">继续</span>。如果不想继续而要恢复原状，请点击<span class="ui danger">还原</span>。</li>
+  </ol>
+  <p>如果还有可继续的任务时开始新任务，会出现<b>归档旧任务并重新开始</b>的确认窗口。点击<span class="ui primary">确认</span>会结束旧任务并准备新任务，已有的备份和日志会保留。</p>
+  <div class="note warn">
+    <span class="title">继续被拒绝时</span>
+    继续和还原只依据可以核实的记录进行。如果无法确认 DeviceInfo 的写入结果，或备份验证失败，为了安全可能会拒绝自动进行。
+  </div>
+</section>
+
+<section id="recovery">
+  <h2><span class="no">2</span>还原</h2>
+  <p>左侧菜单的<span class="ui danger">开始还原</span>用于<b>任务中途停止、设备停留在中间状态时</b>，利用该任务开始时创建的备份，把设备恢复到任务前的配置。它不是撤销已完成任务的功能，而是安全收拾未完成任务的功能。</p>
+
+  <h3 id="recovery-scope">还原会恢复的内容</h3>
+  <ul>
+    <li><b>原始 vendor_boot、Recovery、GPT</b> — 任务为了启动 TWRP，会暂时更改这些分区。还原会恢复为 STEP 03 备份的原始内容，并重新读取验证。</li>
+    <li><b>任务前的完整 DeviceInfo（4096 字节）</b> — 如果任务已经写入 DeviceInfo，则在 TWRP 中恢复为任务前的值并验证。区域、引导加载程序标志、回滚索引以及其他更改过的字段都会恢复。</li>
+  </ul>
+  <p>除以上两项外，不会恢复其他内容，例如已删除的用户数据或已安装的固件版本。</p>
+
+  <h3 id="recovery-ok">可以还原的情况</h3>
+  <p>共同条件是<b>任务在 STEP 09 固件安装开始之前停止</b>。适用于固件刷写、引导加载程序解锁/重新锁定、DeviceInfo 转储和修改。</p>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>任务停止的时间点</th><th>设备状态</th><th>还原所做的事</th></tr></thead>
+      <tbody>
+        <tr>
+          <td class="k">STEP 03 备份原始数据之后<br>～ STEP 05 连接 TWRP</td>
+          <td>GPT 和 Recovery 已改为 TWRP 用配置。开机时可能进入 TWRP 或无法正常开机。DeviceInfo 未改变。</td>
+          <td>不改动 DeviceInfo，只在 EDL 中恢复原始 vendor_boot、Recovery 和 GPT。<b>不需要连接 TWRP。</b></td>
+        </tr>
+        <tr>
+          <td class="k">STEP 06 读取 DeviceInfo 之后、<br>写入之前</td>
+          <td>编辑窗口或回滚索引警告打开期间，应用关闭或连接断开。DeviceInfo 尚未改变。</td>
+          <td>同上。不写入 DeviceInfo，只恢复原始分区。</td>
+        </tr>
+        <tr>
+          <td class="k">STEP 06 写入并验证之后<br>～ STEP 07 连接 EDL</td>
+          <td>DeviceInfo 已更改，分区仍为 TWRP 用配置。如果更改了区域，则与现有固件的区域不符，可能无法开机。</td>
+          <td>在 TWRP 中恢复并验证任务前的 DeviceInfo，然后在 EDL 中恢复原始分区。</td>
+        </tr>
+        <tr>
+          <td class="k">STEP 08 还原之后<br>～ STEP 09 开始之前</td>
+          <td>分区已恢复，但 DeviceInfo 仍是更改后的状态。如果是固件刷写，则只有区域改变而固件仍是旧的，可能无法开机。</td>
+          <td>同上。将 DeviceInfo 恢复为任务前的值，并再次确认和恢复原始分区。</td>
+        </tr>
+        <tr>
+          <td class="k">还原本身中途停止</td>
+          <td>还原过程中连接断开或停止了等待。</td>
+          <td>用同一备份重新开始，会接着之前的还原记录进行。已恢复并验证的 DeviceInfo 不会再次写入。</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+  <p>在编辑窗口点击<span class="ui">取消 · 恢复原始配置</span>，或在回滚索引警告中取消任务时，应用会自动进行此过程。如果自动还原中途停止，请在这里用同一备份重新开始。</p>
+
+  <h3 id="recovery-no">无法还原的情况</h3>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>情况</th><th>原因与替代方法</th></tr></thead>
+      <tbody>
+        <tr><td class="k">STEP 09 固件安装开始之后</td><td>只要写入了部分新固件，恢复旧的 GPT 和 Recovery 反而更危险，因此会被阻止。请用<b>继续</b>（<a href="#resume">继续</a>）完成固件安装。</td></tr>
+        <tr><td class="k">正常完成的任务</td><td>已完成的任务不能还原。引导加载程序可用相反的任务（解锁 ↔ 重新锁定）、DeviceInfo 值可用 <b>DeviceInfo 修改</b>、区域可重新刷写原区域固件来恢复。</td></tr>
+        <tr><td class="k">简单固件刷写、<br>转储分区和刷写分区</td><td>这些任务不创建备份，因此没有可恢复的原始数据，也不支持继续。如果中断，请通过 EDL 连接，从头重新执行同一任务。</td></tr>
+        <tr><td class="k">DeviceInfo 写入结果未知</td><td>如果写入途中连接断开且没有验证数据，就无法判断是否可以恢复原始数据，因此会拒绝自动还原。请先使用<b>继续</b>，让应用重新读取设备的值以确认结果。</td></tr>
+        <tr><td class="k">TWRP 中读取的 DeviceInfo 与预期不符</td><td>如果既不是原始值，也不是本次任务写入的值，可能是被其他工具或任务更改，因此会中止且不写入任何内容。</td></tr>
+        <tr><td class="k">备份损坏或是其他设备</td><td>如果备份文件被更改或缺失（哈希不一致），或所连接的设备不是备份时的设备，则会拒绝。请完整保留备份文件夹。</td></tr>
+        <tr><td class="k">旧版本应用的备份</td><td>无法在此版本中打开。请用创建该备份的版本还原。</td></tr>
+        <tr><td class="k">EDL 和 TWRP 都无法连接</td><td>还原需要能与设备通信。如果因硬件问题而无法识别 9008（EDL）设备，则无法使用。</td></tr>
+        <tr><td class="k">恢复到旧固件</td><td>没有把已安装的整个固件恢复到旧版本的功能。</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h3 id="recovery-steps">还原步骤</h3>
+  <figure class="shot">
+    <div class="frame"><img src="../img/zh/recovery.webp" loading="lazy" alt="还原画面"></div>
+    <figcaption>还原画面。选择备份和加载程序并勾选后，<span class="ui">开始还原</span>才可用。</figcaption>
+  </figure>
+  <ol class="steps">
+    <li>将<b>备份时的那一台设备</b>通过 <b>TWRP（ADB Recovery）或 EDL</b> 连接。如果设备启动到 TWRP，直接连接即可；如果无法开机，请进入 EDL（9008）。</li>
+    <li>点击<span class="ui primary">选择文件夹</span>，选择中断任务的备份文件夹（例如 <code>backup\firmware_flashing\TB520FU_…</code>）。应用会核对备份文件和哈希，并显示型号、槽位、区域、文件数量和 DeviceInfo 状态（写入前 / 更改已验证 / 结果不明）。</li>
+    <li>点击<span class="ui primary">选择文件</span>，选择适用于设备的 <b>EDL 加载程序</b>。</li>
+    <li>阅读红色提示，勾选“我确认这是创建该备份的设备，并同意恢复其原始区域和配置。”</li>
+    <li>点击<span class="ui primary">开始还原</span>。顺序为：检查文件 → 连接 EDL → 还原 · 验证 → 收尾。</li>
+  </ol>
+
+  <h3 id="recovery-twrp">从 TWRP 开始与从 EDL 开始</h3>
+  <ul>
+    <li><b>从 TWRP 开始</b> — 先读取 DeviceInfo 进行比较。
+      <ul>
+        <li>如果与原始值相同，则不写入 DeviceInfo。</li>
+        <li>如果与本次任务写入的值相同，则写入任务前的完整 DeviceInfo 并验证。</li>
+        <li>如果两者都不是，则中止且不写入任何内容。</li>
+      </ul>
+      确认后，切换到 EDL 恢复原始 vendor_boot、Recovery 和 GPT。</li>
+    <li><b>从 EDL 开始</b> — 如果任务在写入 DeviceInfo 之前停止，会直接恢复原始分区。如果 DeviceInfo 已更改，应用会准备与当前区域匹配的 vendor_boot 和官方 TWRP，重启到 TWRP，按上述方式恢复 DeviceInfo，然后在 EDL 中恢复分区。</li>
+  </ul>
+  <p>还原完成后，该任务记录会被归档，不再出现在继续列表中。已用于还原的备份无法再继续该任务，如需重做，请重新开始。</p>
+</section>
+
+<nav class="pager" aria-label="上一页和下一页">
+  <a class="prev" href="progress.html"><small>← 上一页</small>进度画面与结果</a>
+  <a class="next" href="reference.html"><small>下一页 →</small>设置与问题解决</a>
+</nav>
+
+</main>
+</div>
+
+<footer>
+  <div class="inner gutter">lapiSwitch 使用说明 · 基于 v0.1.0 (7426d1c) 的画面 · 2026-12-23. 画面示例中的设备信息和路径为预览值。</div>
+</footer>
+
+<a class="top" href="#" aria-label="返回顶部">↑</a>
+
+<dialog id="zoom" aria-label="放大的画面" data-zoom="放大">
+  <img alt="">
+  <p></p>
+</dialog>
+
+<script src="../guide.js"></script>
+</body>
+</html>

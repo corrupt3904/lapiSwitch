@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>DeviceInfo edit · lapiSwitch User Guide</title>
+<link rel="icon" href="../img/icon.png">
+<link rel="canonical" href="https://corrupt3904.github.io/lapiSwitch/en/edit.html">
+<link rel="alternate" hreflang="ko" href="https://corrupt3904.github.io/lapiSwitch/edit.html">
+<link rel="alternate" hreflang="en" href="https://corrupt3904.github.io/lapiSwitch/en/edit.html">
+<link rel="alternate" hreflang="zh-Hans" href="https://corrupt3904.github.io/lapiSwitch/zh/edit.html">
+<link rel="alternate" hreflang="ja" href="https://corrupt3904.github.io/lapiSwitch/ja/edit.html">
+<link rel="alternate" hreflang="ru" href="https://corrupt3904.github.io/lapiSwitch/ru/edit.html">
+<link rel="alternate" hreflang="x-default" href="https://corrupt3904.github.io/lapiSwitch/en/edit.html">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans:wght@400;500;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../style.css">
+</head>
+<body>
+
+<header class="hero">
+  <div class="hero-inner gutter">
+    <a class="home" href="index.html"><img src="../img/icon.png" alt="lapiSwitch icon"></a>
+    <div>
+      <p class="crumb"><a class="home" href="index.html">lapiSwitch User Guide</a></p>
+      <h1>DeviceInfo edit</h1>
+      <p>Edit DeviceInfo fields directly.</p>
+      <nav class="langs" aria-label="Language">
+        <a href="../edit.html" lang="ko" hreflang="ko">한국어</a>
+        <a href="../en/edit.html" lang="en" hreflang="en" aria-current="true">English</a>
+        <a href="../zh/edit.html" lang="zh-Hans" hreflang="zh-Hans">简体中文</a>
+        <a href="../ja/edit.html" lang="ja" hreflang="ja">日本語</a>
+        <a href="../ru/edit.html" lang="ru" hreflang="ru">Русский</a>
+      </nav>
+      <div class="meta">
+        <span class="chip">Based on v0.1.0 (7426d1c)</span>
+        <span class="chip">Updated 2026-12-23</span>
+        <span class="chip">Windows x64</span>
+      </div>
+    </div>
+  </div>
+</header>
+
+<div class="layout gutter">
+  <details class="toc" id="toc">
+    <summary>Contents</summary>
+    <ol>
+      <li class="page"><a href="index.html">Getting started</a></li>
+      <li class="page"><a href="flash.html">Firmware flashing</a></li>
+      <li class="page"><a href="bootloader.html">Bootloader unlock/relock</a></li>
+      <li class="page"><a href="dump.html">Dump DeviceInfo</a></li>
+      <li class="page"><a href="parse.html">Parse DeviceInfo</a></li>
+      <li class="page"><a href="advanced.html">Advanced tasks</a></li>
+      <li class="page current"><a href="edit.html" aria-current="page">DeviceInfo edit</a>
+        <ol>
+          <li><a href="#edit-1">The editor</a></li>
+          <li><a href="#edit-2">Review changes</a></li>
+        </ol></li>
+      <li class="page"><a href="progress.html">Progress and results</a></li>
+      <li class="page"><a href="recovery.html">Resume and recovery</a></li>
+      <li class="page"><a href="reference.html">Settings and troubleshooting</a></li>
+    </ol>
+  </details>
+
+<main>
+
+<section id="edit">
+  <p>Reads the device's DeviceInfo in TWRP and lets you edit the fields directly. This is an <b>advanced feature</b>: besides the region, bootloader flags and rollback indices, the Advanced tab can change security and structure fields. It is the last item in <b>Advanced tasks</b> in the left menu.</p>
+  <figure class="shot">
+    <div class="frame"><img src="../img/en/deviceinfo-edit.webp" loading="lazy" alt="DeviceInfo edit start screen"></div>
+    <figcaption>The DeviceInfo edit start screen. What happens to user data depends on the fields you change.</figcaption>
+  </figure>
+  <ol class="steps">
+    <li>Selecting <b>Advanced tasks → DeviceInfo edit</b> opens a <b>notice</b> first. Read it, check the box and select <span class="ui primary">Confirm</span>. The <b>?</b> next to the agreement on the start screen shows it again.</li>
+    <li>Select <span class="ui primary">Choose file</span> and pick the <b>EDL loader</b>.</li>
+    <li>Check the model and the backup location (<code>backup\DeviceInfo_Write</code>), then select <span class="ui primary">Start DeviceInfo edit</span>.</li>
+    <li>When DeviceInfo has been read in STEP 06, the editor opens.</li>
+  </ol>
+  <figure class="shot">
+    <div class="frame"><img src="../img/en/deviceinfo-edit-notice.webp" loading="lazy" alt="Notice before editing DeviceInfo"></div>
+    <figcaption>Notice before editing DeviceInfo</figcaption>
+  </figure>
+
+  <h2 id="edit-1"><span class="no">1</span>The editor</h2>
+  <figure class="shot">
+    <div class="frame"><img src="../img/en/deviceinfo-editor.webp" loading="lazy" alt="DeviceInfo editor"></div>
+    <figcaption>The Basic tab of the editor. Current values are selected in blue.</figcaption>
+  </figure>
+  <ul>
+    <li><b>Basic</b> tab — region, bootloader Unlock and Critical Unlock flags, and the 32 rollback indices (Current / 0 / Custom).</li>
+    <li><b>Advanced</b> tab — every field of the DeviceInfo structure map. Find fields by key or name with <b>Search fields</b> at the top right. Input must match the field's type and size.</li>
+    <li><b>Read-only fields</b> — structure and security fields are locked at first. Unlock them with the <b>padlock</b> button in the Advanced tab. They are locked again, and read-only fields go back to the values that were read, when you select the padlock again, go to the Basic tab or revert all changes.</li>
+    <li>Select <b>?</b> next to a field for its description.</li>
+    <li><b>If you change the region</b>, you must choose and check that region's official firmware folder in the editor, and the firmware is installed with a data reset. If the region stays the same, no firmware is installed and data is kept.</li>
+    <li><span class="ui">Revert all changes</span> — puts every changed value back.</li>
+    <li><span class="ui">Cancel · Restore originals</span> — leaves DeviceInfo unchanged and restores the original configuration automatically.</li>
+  </ul>
+
+  <h2 id="edit-2"><span class="no">2</span>Review changes</h2>
+  <p><span class="ui primary">Review changes</span> lists the fields that will change, with old → new values. Check them and select <span class="ui danger">Apply</span>; DeviceInfo is written, and all 4096 bytes are read back and verified.</p>
+  <figure class="shot">
+    <div class="frame"><img src="../img/en/deviceinfo-editor-review.webp" loading="lazy" alt="Review changes window"></div>
+    <figcaption>An example that changes the region from PRC to ROW. In this case the official firmware is installed and data is erased as well.</figcaption>
+  </figure>
+</section>
+
+<nav class="pager" aria-label="Previous and next page">
+  <a class="prev" href="advanced.html"><small>← Previous</small>Advanced tasks</a>
+  <a class="next" href="progress.html"><small>Next →</small>Progress and results</a>
+</nav>
+
+</main>
+</div>
+
+<footer>
+  <div class="inner gutter">lapiSwitch User Guide · Based on v0.1.0 (7426d1c) · 2026-12-23. Device details and paths in the pictures are preview values.</div>
+</footer>
+
+<a class="top" href="#" aria-label="Back to top">↑</a>
+
+<dialog id="zoom" aria-label="Enlarged picture" data-zoom="enlarge">
+  <img alt="">
+  <p></p>
+</dialog>
+
+<script src="../guide.js"></script>
+</body>
+</html>

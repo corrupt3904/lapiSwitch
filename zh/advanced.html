@@ -1,0 +1,225 @@
+<!doctype html>
+<html lang="zh-Hans">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>高级任务 · lapiSwitch 使用说明</title>
+<link rel="icon" href="../img/icon.png">
+<link rel="canonical" href="https://corrupt3904.github.io/lapiSwitch/zh/advanced.html">
+<link rel="alternate" hreflang="ko" href="https://corrupt3904.github.io/lapiSwitch/advanced.html">
+<link rel="alternate" hreflang="en" href="https://corrupt3904.github.io/lapiSwitch/en/advanced.html">
+<link rel="alternate" hreflang="zh-Hans" href="https://corrupt3904.github.io/lapiSwitch/zh/advanced.html">
+<link rel="alternate" hreflang="ja" href="https://corrupt3904.github.io/lapiSwitch/ja/advanced.html">
+<link rel="alternate" hreflang="ru" href="https://corrupt3904.github.io/lapiSwitch/ru/advanced.html">
+<link rel="alternate" hreflang="x-default" href="https://corrupt3904.github.io/lapiSwitch/en/advanced.html">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../style.css">
+</head>
+<body>
+
+<header class="hero">
+  <div class="hero-inner gutter">
+    <a class="home" href="index.html"><img src="../img/icon.png" alt="lapiSwitch 图标"></a>
+    <div>
+      <p class="crumb"><a class="home" href="index.html">lapiSwitch 使用说明</a></p>
+      <h1>高级任务</h1>
+      <p>镜像和分区工具，以及简单固件刷写</p>
+      <nav class="langs" aria-label="语言">
+        <a href="../advanced.html" lang="ko" hreflang="ko">한국어</a>
+        <a href="../en/advanced.html" lang="en" hreflang="en">English</a>
+        <a href="../zh/advanced.html" lang="zh-Hans" hreflang="zh-Hans" aria-current="true">简体中文</a>
+        <a href="../ja/advanced.html" lang="ja" hreflang="ja">日本語</a>
+        <a href="../ru/advanced.html" lang="ru" hreflang="ru">Русский</a>
+      </nav>
+      <div class="meta">
+        <span class="chip">基于 v0.1.0 (7426d1c) 的画面</span>
+        <span class="chip">更新于 2026-12-23</span>
+        <span class="chip">Windows x64</span>
+      </div>
+    </div>
+  </div>
+</header>
+
+<div class="layout gutter">
+  <details class="toc" id="toc">
+    <summary>目录</summary>
+    <ol>
+      <li class="page"><a href="index.html">入门</a></li>
+      <li class="page"><a href="flash.html">固件刷写</a></li>
+      <li class="page"><a href="bootloader.html">引导加载程序解锁/重新锁定</a></li>
+      <li class="page"><a href="dump.html">DeviceInfo 转储</a></li>
+      <li class="page"><a href="parse.html">解析 DeviceInfo</a></li>
+      <li class="page current"><a href="advanced.html" aria-current="page">高级任务</a>
+        <ol>
+          <li><a href="#image-info">检查镜像</a></li>
+          <li><a href="#convert-xml">.x → XML 转换</a></li>
+          <li><a href="#partition-dump">转储分区</a></li>
+          <li><a href="#partition-flash">刷写分区</a></li>
+          <li><a href="#simple-flash">简单固件刷写</a></li>
+        </ol></li>
+      <li class="page"><a href="edit.html">DeviceInfo 修改</a></li>
+      <li class="page"><a href="progress.html">进度画面与结果</a></li>
+      <li class="page"><a href="recovery.html">继续与还原</a></li>
+      <li class="page"><a href="reference.html">设置与问题解决</a></li>
+    </ol>
+  </details>
+
+<main>
+
+<section id="advanced">
+  <p>点击左侧菜单的<b>高级任务</b>，会显示任务列表。前三项不会写入设备。<b>带警告图标的三个红色任务会直接写入设备</b>，请在理解其内容后使用。</p>
+  <figure class="shot">
+    <div class="frame"><img src="../img/zh/advanced.webp" loading="lazy" alt="高级任务列表"></div>
+    <figcaption>高级任务列表。红色表示会写入设备的任务。</figcaption>
+  </figure>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>任务</th><th>作用</th><th>写入设备</th></tr></thead>
+      <tbody>
+        <tr><td class="k"><a href="#image-info">检查镜像</a></td><td>查看镜像文件的 AVB 信息。</td><td>否（无需设备）</td></tr>
+        <tr><td class="k"><a href="#convert-xml">.x → XML 转换</a></td><td>将加密的 <code>.x</code> 文件保存为 XML。</td><td>否（无需设备）</td></tr>
+        <tr><td class="k"><a href="#partition-dump">转储分区</a></td><td>将所选分区以镜像文件保存到电脑。</td><td>否（会重启）</td></tr>
+        <tr><td class="k"><a href="#partition-flash">刷写分区</a></td><td>向所选分区写入文件或清除其内容。</td><td><b>是</b></td></tr>
+        <tr><td class="k"><a href="#simple-flash">简单固件刷写</a></td><td>不做检查，直接写入固件包。</td><td><b>是</b></td></tr>
+        <tr><td class="k"><a href="edit.html">DeviceInfo 修改</a></td><td>直接修改 DeviceInfo 字段。</td><td><b>是</b></td></tr>
+      </tbody>
+    </table>
+  </div>
+  <div class="note danger">
+    <span class="title">刷写分区和简单固件刷写没有安全措施</span>
+    它们不检查型号、区域、回滚索引和签名，<b>也不创建备份。</b>使用不当可能导致无法开机，而且无法使用继续和还原功能。要更改区域，请使用<a href="flash.html">固件刷写</a>。
+  </div>
+</section>
+
+<section id="image-info">
+  <h2><span class="no">1</span>检查镜像</h2>
+  <p>显示镜像文件的 AVB 信息（签名密钥、回滚索引、哈希等）。只读取文件，无需连接设备。</p>
+  <figure class="shot">
+    <div class="frame"><img src="../img/zh/image-info.webp" loading="lazy" alt="镜像检查结果画面"></div>
+    <figcaption>选择两个镜像并检查后的画面</figcaption>
+  </figure>
+  <ol class="steps">
+    <li>点击<span class="ui primary">选择文件</span>，选择镜像文件（<code>.img</code>）。可以一次选择多个，也可以从<b>最近的文件</b>中选择。</li>
+    <li>点击<span class="ui primary">检查</span>，结果会显示在下方。</li>
+    <li>如需保留结果，请点击<span class="ui">保存结果</span>。</li>
+  </ol>
+</section>
+
+<section id="convert-xml">
+  <h2><span class="no">2</span>.x → XML 转换</h2>
+  <p>将固件中加密的 <code>.x</code> 文件解密并保存为 XML。原文件保持不变，无需连接设备。</p>
+  <figure class="shot">
+    <div class="frame"><img src="../img/zh/convert-xml.webp" loading="lazy" alt="XML 转换完成画面"></div>
+    <figcaption>转换完成的画面。可以直接打开保存的文件夹。</figcaption>
+  </figure>
+  <ol class="steps">
+    <li>点击<span class="ui primary">选择文件夹</span>，选择包含 <code>.x</code> 文件的文件夹。保存位置默认为其中的 <code>xml</code> 文件夹，可以更改。</li>
+    <li>点击<span class="ui primary">开始转换</span>。</li>
+  </ol>
+  <p>只要有一个文件无法解密，就不会保存任何文件。如果已有同名但内容不同的文件，则会中止，不会覆盖。</p>
+</section>
+
+<section id="partition-dump">
+  <h2><span class="no">3</span>转储分区</h2>
+  <p>在 EDL 中读取所选分区，并以镜像文件保存到电脑。不会写入设备。请在 ADB 或 EDL 连接状态下开始。</p>
+  <ol class="steps">
+    <li>用<span class="ui primary">选择文件</span>选择 <b>EDL 加载程序</b>，用<span class="ui primary">选择文件夹</span>选择保存位置。</li>
+    <li>点击<span class="ui primary">读取分区</span>。设备会重启到 EDL，应用读取分区列表。进度显示在日志中。</li>
+    <li>在列表中勾选要保存的分区。</li>
+    <li>点击<span class="ui primary">开始转储</span>。完成后设备会重启。</li>
+  </ol>
+  <div class="pair">
+    <figure class="shot">
+      <div class="frame"><img src="../img/zh/partition-dump-scan.webp" loading="lazy" alt="读取分区列表的画面"></div>
+      <figcaption>正在读取分区列表</figcaption>
+    </figure>
+    <figure class="shot">
+      <div class="frame"><img src="../img/zh/partition-dump.webp" loading="lazy" alt="转储分区的列表画面"></div>
+      <figcaption>选择要转储的分区的列表</figcaption>
+    </figure>
+  </div>
+  <p>文件以 <code>&lt;分区名称&gt;.img</code> 保存在保存位置下的 <code>Partition_Dump_&lt;Unix 时间&gt;</code> 文件夹中。即使某个分区读取失败，其余分区仍会继续保存，最后会告知失败的分区。</p>
+  <h3 id="partition-list">分区列表的使用方法</h3>
+  <ul>
+    <li><b>搜索</b> — 列表打开期间，键盘输入会直接进入搜索框，无需先点击搜索框。</li>
+    <li><span class="ui">仅显示已选</span> — 只显示已选择的分区。</li>
+    <li><span class="ui">重新读取</span> — 返回最初的画面。设备不会重启，保持 EDL 状态。</li>
+    <li><span class="ui">取消</span> — 结束任务并<b>重启设备</b>。</li>
+    <li>设备在 EDL 状态下等待期间，左侧菜单会被锁定。要执行其他任务，请先点击<span class="ui">取消</span>。</li>
+  </ul>
+  <div class="note warn">
+    <span class="title">请勿分享转储文件</span>
+    <code>persist</code>、<code>devinfo</code> 等分区包含设备的唯一信息。
+  </div>
+</section>
+
+<section id="partition-flash">
+  <h2><span class="no">4</span>刷写分区</h2>
+  <p>在 EDL 中向所选分区写入镜像文件或清除其内容。文件与分区是否对应，<b>必须由您自己确认。</b>应用只会阻止空文件或大于分区的文件。</p>
+  <ol class="steps">
+    <li>选择 <b>EDL 加载程序</b>，然后点击<span class="ui primary">读取分区</span>。</li>
+    <li>在要更改的分区所在行，用<span class="ui">选择文件</span>选择要写入的文件，或用<span class="ui danger">清除</span>指定清除内容。点击 ✕ 可取消指定。</li>
+    <li>点击<span class="ui danger">确认更改</span>，再次核对分区和文件，并勾选同意。</li>
+    <li>点击<span class="ui danger">开始刷写</span>。完成后设备会重启。</li>
+  </ol>
+  <div class="pair">
+    <figure class="shot">
+      <div class="frame"><img src="../img/zh/partition-flash.webp" loading="lazy" alt="刷写分区的列表画面"></div>
+      <figcaption><code>misc</code> 设为清除，<code>boot_a</code> 设为写入文件的列表</figcaption>
+    </figure>
+    <figure class="shot">
+      <div class="frame"><img src="../img/zh/partition-review.webp" loading="lazy" alt="分区更改确认窗口"></div>
+      <figcaption>写入前的最后确认窗口</figcaption>
+    </figure>
+  </div>
+  <p>列表的使用方法与<a href="#partition-list">转储分区</a>相同。被覆盖或清除的数据无法用应用恢复，请先转储要更改的分区。</p>
+  <div class="note warn">
+    <span class="title">如果写入途中中断</span>
+    可能只写入了一部分。请不要重启，通过 EDL 连接后重试。
+  </div>
+</section>
+
+<section id="simple-flash">
+  <h2><span class="no">5</span>简单固件刷写</h2>
+  <p>不检查也不修改，直接写入固件包。不会改动 DeviceInfo、区域和国家代码。适用于在已使用相同区域固件的设备上仅重新安装固件。</p>
+  <figure class="shot">
+    <div class="frame"><img src="../img/zh/simple-flash.webp" loading="lazy" alt="简单固件刷写画面"></div>
+    <figcaption>选择文件夹后，会显示型号、版本号、区域和回滚索引，仅供参考。</figcaption>
+  </figure>
+  <ol class="steps">
+    <li>阅读红色提示。</li>
+    <li>点击<span class="ui primary">选择文件夹</span>，选择已解压的固件文件夹。EDL 加载程序会从该文件夹中查找。</li>
+    <li><b>自行确认显示的信息与您的设备相符</b>，然后勾选同意。</li>
+    <li>点击<span class="ui danger">开始刷写</span>。固件全部写入后，会把活动槽位设为 A 并重启。</li>
+  </ol>
+  <ul>
+    <li>显示的信息<b>仅供参考</b>，即使与设备不符，应用也不会阻止。</li>
+    <li>是否清除用户数据取决于固件包。请按会被清除来考虑，先做好备份。</li>
+    <li>如果写入途中中断，设备可能无法开机。请通过 EDL 连接后重新刷写。</li>
+  </ul>
+</section>
+
+<nav class="pager" aria-label="上一页和下一页">
+  <a class="prev" href="parse.html"><small>← 上一页</small>解析 DeviceInfo</a>
+  <a class="next" href="edit.html"><small>下一页 →</small>DeviceInfo 修改</a>
+</nav>
+
+</main>
+</div>
+
+<footer>
+  <div class="inner gutter">lapiSwitch 使用说明 · 基于 v0.1.0 (7426d1c) 的画面 · 2026-12-23. 画面示例中的设备信息和路径为预览值。</div>
+</footer>
+
+<a class="top" href="#" aria-label="返回顶部">↑</a>
+
+<dialog id="zoom" aria-label="放大的画面" data-zoom="放大">
+  <img alt="">
+  <p></p>
+</dialog>
+
+<script src="../guide.js"></script>
+</body>
+</html>

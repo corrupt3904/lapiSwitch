@@ -5,6 +5,13 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>진행 화면과 결과 · lapiSwitch 사용 설명서</title>
 <link rel="icon" href="img/icon.png">
+<link rel="canonical" href="https://corrupt3904.github.io/lapiSwitch/progress.html">
+<link rel="alternate" hreflang="ko" href="https://corrupt3904.github.io/lapiSwitch/progress.html">
+<link rel="alternate" hreflang="en" href="https://corrupt3904.github.io/lapiSwitch/en/progress.html">
+<link rel="alternate" hreflang="zh-Hans" href="https://corrupt3904.github.io/lapiSwitch/zh/progress.html">
+<link rel="alternate" hreflang="ja" href="https://corrupt3904.github.io/lapiSwitch/ja/progress.html">
+<link rel="alternate" hreflang="ru" href="https://corrupt3904.github.io/lapiSwitch/ru/progress.html">
+<link rel="alternate" hreflang="x-default" href="https://corrupt3904.github.io/lapiSwitch/en/progress.html">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
@@ -19,11 +26,17 @@
       <p class="crumb"><a class="home" href="index.html">lapiSwitch 사용 설명서</a></p>
       <h1>진행 화면과 결과</h1>
       <p>모든 작업이 함께 쓰는 진행 단계, 확인창, 완료와 중단</p>
+      <nav class="langs" aria-label="언어">
+        <a href="progress.html" lang="ko" hreflang="ko" aria-current="true">한국어</a>
+        <a href="en/progress.html" lang="en" hreflang="en">English</a>
+        <a href="zh/progress.html" lang="zh-Hans" hreflang="zh-Hans">简体中文</a>
+        <a href="ja/progress.html" lang="ja" hreflang="ja">日本語</a>
+        <a href="ru/progress.html" lang="ru" hreflang="ru">Русский</a>
+      </nav>
       <div class="meta">
-        <span class="chip">v0.1.0 화면 기준</span>
-        <span class="chip">2026-11-11 업데이트</span>
+        <span class="chip">v0.1.0 (7426d1c) 화면 기준</span>
+        <span class="chip">2026-12-23 업데이트</span>
         <span class="chip">Windows x64</span>
-        <span class="chip">한국어</span>
       </div>
     </div>
   </div>
@@ -38,6 +51,7 @@
       <li class="page"><a href="bootloader.html">부트로더 언락/리락</a></li>
       <li class="page"><a href="dump.html">DeviceInfo 덤프</a></li>
       <li class="page"><a href="parse.html">DeviceInfo 파싱</a></li>
+      <li class="page"><a href="advanced.html">고급 작업</a></li>
       <li class="page"><a href="edit.html">DeviceInfo 수정</a></li>
       <li class="page current"><a href="progress.html" aria-current="page">진행 화면과 결과</a>
         <ol>
@@ -53,7 +67,7 @@
 
 <section id="progress">
   <h2><span class="no">1</span>진행 화면</h2>
-  <p>작업을 시작하면 단계가 자동으로 진행됩니다. 펌웨어 플래싱과 DeviceInfo 수정은 10단계, 부트로더 언락/리락과 DeviceInfo 덤프는 펌웨어 설치를 뺀 9단계입니다. 진행 중에는 왼쪽 메뉴가 잠깁니다.</p>
+  <p>작업을 시작하면 단계가 자동으로 진행됩니다. 펌웨어 플래싱과 DeviceInfo 수정은 10단계, 부트로더 언락/리락과 DeviceInfo 덤프는 펌웨어 설치를 뺀 9단계입니다. 단순 펌웨어 플래싱과 파티션 작업은 파일 검사, EDL 연결, 쓰기(또는 덤프), 마무리의 4단계로 진행됩니다(<a href="advanced.html">고급 작업</a>). 진행 중에는 왼쪽 메뉴가 잠깁니다.</p>
 
   <div class="note danger">
     <span class="title">진행 중에는 절대로</span>
@@ -62,7 +76,7 @@
 
   <figure class="shot">
     <div class="frame">
-      <img src="img/progress.png" loading="lazy" alt="펌웨어 설치 중인 진행 화면">
+      <img src="img/ko/progress.webp" loading="lazy" alt="펌웨어 설치 중인 진행 화면">
       <span class="pin" style="--x:26.5%;--y:29.1%">1</span>
       <span class="pin" style="--x:26.5%;--y:35.4%">2</span>
       <span class="pin" style="--x:26.5%;--y:42.7%">3</span>
@@ -102,28 +116,28 @@
   <h3>EDL 상태에서 시작한 경우</h3>
   <p>이미 EDL 모드로 연결된 채로 시작하면 아래 확인창이 나옵니다. 이 작업은 <b>기기가 정상 부팅이 가능한 상태일 때만</b> 진행할 수 있습니다. 정상 부팅이 되는 기기라면 <span class="ui primary">확인</span>, 부팅이 안 되는 기기라면 <span class="ui">취소</span>를 누르세요.</p>
   <figure class="shot">
-    <div class="frame"><img src="img/edl-start-warning.png" loading="lazy" alt="EDL에서 작업 시작 확인창"></div>
+    <div class="frame"><img src="img/ko/edl-start-warning.webp" loading="lazy" alt="EDL에서 작업 시작 확인창"></div>
     <figcaption>EDL 상태에서 시작할 때의 확인창</figcaption>
   </figure>
 
   <h3>순정롬으로 확인할 수 없을 때</h3>
   <p>STEP 03 시작 때 기기에 설치된 펌웨어를 지원되는 순정롬 버전으로 확인하지 못하면 아래 창이 나옵니다. 커스텀롬·GSI·테스트 빌드일 수 있습니다. <span class="ui">취소</span>하면 기기를 바꾸지 않고 중단하며, <span class="ui primary">계속 진행</span>을 골라야 작업이 이어집니다. 모델 확인과 통신 오류 검사는 그대로 적용됩니다.</p>
   <figure class="shot">
-    <div class="frame"><img src="img/custom-firmware-warning.png" loading="lazy" alt="순정롬 확인 불가 창"></div>
+    <div class="frame"><img src="img/ko/custom-firmware-warning.webp" loading="lazy" alt="순정롬 확인 불가 창"></div>
     <figcaption>순정롬 확인 불가 창</figcaption>
   </figure>
 
   <h3>재부팅 전 확인 (STEP 05·07)</h3>
   <p>TWRP나 EDL로 재부팅하기 전에 빨간 테두리의 <b>재부팅 전 확인</b> 창이 뜹니다. 내용을 읽고 <span class="ui primary">확인</span>을 누르세요. <b>누르지 않아도 10초 뒤 자동으로 확인</b>됩니다. 태블릿에 TWRP 화면이 나타나도 앱이 자동으로 진행하므로 태블릿에서 따로 조작할 필요는 없습니다.</p>
   <figure class="shot">
-    <div class="frame"><img src="img/twrp-warning.png" loading="lazy" alt="TWRP 재부팅 전 확인창"></div>
+    <div class="frame"><img src="img/ko/twrp-warning.webp" loading="lazy" alt="TWRP 재부팅 전 확인창"></div>
     <figcaption>TWRP 재부팅 전 확인창. 오른쪽 아래 숫자가 자동 확인까지 남은 초입니다.</figcaption>
   </figure>
 
   <h3>롤백 인덱스 경고</h3>
   <p>최종 확인에서 롤백 인덱스를 <b>유지</b>로 골랐는데 설치할 펌웨어의 롤백 인덱스가 기기 DeviceInfo에 저장된 값보다 낮으면, TWRP 단계에서 아래 경고가 나옵니다. 그대로 설치하면 롤백 방지로 부팅되지 않습니다.</p>
   <figure class="shot">
-    <div class="frame"><img src="img/rollback-confirm.png" loading="lazy" alt="롤백 인덱스 경고 창"></div>
+    <div class="frame"><img src="img/ko/rollback-confirm.webp" loading="lazy" alt="롤백 인덱스 경고 창"></div>
     <figcaption>롤백 인덱스 경고 창</figcaption>
   </figure>
   <ul>
@@ -136,11 +150,11 @@
   <p><b>3분(180초) 안에 연결되지 않으면</b> 오류로 중단하며 백업과 작업 기록은 보존됩니다. 연결을 확인한 뒤 이어하기를 선택하거나 원본 복구를 진행하세요.</p>
   <div class="pair">
     <figure class="shot">
-      <div class="frame"><img src="img/twrp-stop.png" loading="lazy" alt="작업 중지 버튼이 나타난 대기 화면"></div>
+      <div class="frame"><img src="img/ko/twrp-stop.webp" loading="lazy" alt="작업 중지 버튼이 나타난 대기 화면"></div>
       <figcaption>30초가 지나 <span class="ui danger">작업 중지</span> 버튼이 나타난 화면</figcaption>
     </figure>
     <figure class="shot">
-      <div class="frame"><img src="img/twrp-stop-confirm.png" loading="lazy" alt="작업 중지 확인창"></div>
+      <div class="frame"><img src="img/ko/twrp-stop-confirm.webp" loading="lazy" alt="작업 중지 확인창"></div>
       <figcaption>작업 중지 확인창</figcaption>
     </figure>
   </div>
@@ -156,7 +170,7 @@
   <h3>정상 완료</h3>
   <p>100%와 완료 안내가 표시되면 끝입니다. 태블릿이 시스템으로 부팅됩니다. 초기화 직후의 첫 부팅은 평소보다 오래 걸릴 수 있으니 기다려 주세요. 부팅이 끝나면 <b>실제로 부팅되는지와 국가 코드가 맞는지</b> 확인하세요.</p>
   <figure class="shot">
-    <div class="frame"><img src="img/flash-result.png" loading="lazy" alt="펌웨어 플래싱 완료 화면"></div>
+    <div class="frame"><img src="img/ko/flash-result.webp" loading="lazy" alt="펌웨어 플래싱 완료 화면"></div>
     <figcaption>펌웨어 플래싱 완료 화면. 백업과 로그 폴더를 바로 열 수 있습니다.</figcaption>
   </figure>
   <ul>
@@ -166,7 +180,7 @@
   </ul>
 
   <h3>작업이 중단된 경우</h3>
-  <p>문제가 생기면 “작업이 중단되었습니다”와 함께 <b>원인</b>, <b>백업 위치</b>, 로그가 표시됩니다. 원인을 읽고 해결한 뒤 다시 시도하거나, 필요하면 원본 복구를 진행하세요. 백업 폴더는 지우지 마세요.</p>
+  <p>문제가 생기면 “작업이 중단되었습니다”와 함께 <b>원인</b>, <b>백업 위치</b>, 로그가 표시됩니다. 원인을 읽고 해결한 뒤 다시 시도하거나, 필요하면 원본 복구를 진행하세요. 백업 폴더는 지우지 마세요. 단순 펌웨어 플래싱과 파티션 작업은 백업이 없어 원본 복구를 쓸 수 없습니다(<a href="advanced.html">고급 작업</a>).</p>
 </section>
 
 <nav class="pager" aria-label="이전·다음 페이지">
@@ -178,12 +192,12 @@
 </div>
 
 <footer>
-  <div class="inner gutter">lapiSwitch 사용 설명서 · v0.1.0 화면 기준 (2026-11-11). 화면 예시의 기기 정보와 경로는 미리보기 값입니다.</div>
+  <div class="inner gutter">lapiSwitch 사용 설명서 · v0.1.0 (7426d1c) 화면 기준 · 2026-12-23. 화면 예시의 기기 정보와 경로는 미리보기 값입니다.</div>
 </footer>
 
 <a class="top" href="#" aria-label="맨 위로">↑</a>
 
-<dialog id="zoom" aria-label="확대한 화면">
+<dialog id="zoom" aria-label="확대한 화면" data-zoom="크게 보기">
   <img alt="">
   <p></p>
 </dialog>

@@ -1,0 +1,225 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Расширенные задачи · Руководство lapiSwitch</title>
+<link rel="icon" href="../img/icon.png">
+<link rel="canonical" href="https://corrupt3904.github.io/lapiSwitch/ru/advanced.html">
+<link rel="alternate" hreflang="ko" href="https://corrupt3904.github.io/lapiSwitch/advanced.html">
+<link rel="alternate" hreflang="en" href="https://corrupt3904.github.io/lapiSwitch/en/advanced.html">
+<link rel="alternate" hreflang="zh-Hans" href="https://corrupt3904.github.io/lapiSwitch/zh/advanced.html">
+<link rel="alternate" hreflang="ja" href="https://corrupt3904.github.io/lapiSwitch/ja/advanced.html">
+<link rel="alternate" hreflang="ru" href="https://corrupt3904.github.io/lapiSwitch/ru/advanced.html">
+<link rel="alternate" hreflang="x-default" href="https://corrupt3904.github.io/lapiSwitch/en/advanced.html">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans:wght@400;500;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../style.css">
+</head>
+<body>
+
+<header class="hero">
+  <div class="hero-inner gutter">
+    <a class="home" href="index.html"><img src="../img/icon.png" alt="Значок lapiSwitch"></a>
+    <div>
+      <p class="crumb"><a class="home" href="index.html">Руководство lapiSwitch</a></p>
+      <h1>Расширенные задачи</h1>
+      <p>Инструменты для образов и разделов, простая прошивка</p>
+      <nav class="langs" aria-label="Язык">
+        <a href="../advanced.html" lang="ko" hreflang="ko">한국어</a>
+        <a href="../en/advanced.html" lang="en" hreflang="en">English</a>
+        <a href="../zh/advanced.html" lang="zh-Hans" hreflang="zh-Hans">简体中文</a>
+        <a href="../ja/advanced.html" lang="ja" hreflang="ja">日本語</a>
+        <a href="../ru/advanced.html" lang="ru" hreflang="ru" aria-current="true">Русский</a>
+      </nav>
+      <div class="meta">
+        <span class="chip">По версии v0.1.0 (7426d1c)</span>
+        <span class="chip">Обновлено 2026-12-23</span>
+        <span class="chip">Windows x64</span>
+      </div>
+    </div>
+  </div>
+</header>
+
+<div class="layout gutter">
+  <details class="toc" id="toc">
+    <summary>Содержание</summary>
+    <ol>
+      <li class="page"><a href="index.html">Начало работы</a></li>
+      <li class="page"><a href="flash.html">Прошивка</a></li>
+      <li class="page"><a href="bootloader.html">Разблокировка/блокировка загрузчика</a></li>
+      <li class="page"><a href="dump.html">Дамп DeviceInfo</a></li>
+      <li class="page"><a href="parse.html">Разбор DeviceInfo</a></li>
+      <li class="page current"><a href="advanced.html" aria-current="page">Расширенные задачи</a>
+        <ol>
+          <li><a href="#image-info">Проверка образов</a></li>
+          <li><a href="#convert-xml">Преобразование .x в XML</a></li>
+          <li><a href="#partition-dump">Сохранение разделов</a></li>
+          <li><a href="#partition-flash">Прошивка разделов</a></li>
+          <li><a href="#simple-flash">Простая прошивка</a></li>
+        </ol></li>
+      <li class="page"><a href="edit.html">Изменение DeviceInfo</a></li>
+      <li class="page"><a href="progress.html">Ход операции и результат</a></li>
+      <li class="page"><a href="recovery.html">Продолжение и восстановление</a></li>
+      <li class="page"><a href="reference.html">Настройки и решение проблем</a></li>
+    </ol>
+  </details>
+
+<main>
+
+<section id="advanced">
+  <p>Нажмите <b>Расширенные задачи</b> в левом меню, чтобы открыть список. Первые три ничего не пишут на устройство. <b>Три красные задачи со значком предупреждения пишут прямо на устройство</b>, поэтому используйте их, только если понимаете, что они делают.</p>
+  <figure class="shot">
+    <div class="frame"><img src="../img/ru/advanced.webp" loading="lazy" alt="Список расширенных задач"></div>
+    <figcaption>Список расширенных задач. Красные пишут на устройство.</figcaption>
+  </figure>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Задача</th><th>Что делает</th><th>Запись на устройство</th></tr></thead>
+      <tbody>
+        <tr><td class="k"><a href="#image-info">Проверка образов</a></td><td>Показывает данные AVB файлов образов.</td><td>Нет (устройство не нужно)</td></tr>
+        <tr><td class="k"><a href="#convert-xml">Преобразование .x в XML</a></td><td>Сохраняет зашифрованные файлы <code>.x</code> в XML.</td><td>Нет (устройство не нужно)</td></tr>
+        <tr><td class="k"><a href="#partition-dump">Сохранение разделов</a></td><td>Сохраняет выбранные разделы на ПК как файлы образов.</td><td>Нет (но перезагружается)</td></tr>
+        <tr><td class="k"><a href="#partition-flash">Прошивка разделов</a></td><td>Записывает файлы в выбранные разделы или стирает их.</td><td><b>Да</b></td></tr>
+        <tr><td class="k"><a href="#simple-flash">Простая прошивка</a></td><td>Записывает прошивку как есть, без проверок.</td><td><b>Да</b></td></tr>
+        <tr><td class="k"><a href="edit.html">Изменение DeviceInfo</a></td><td>Напрямую меняет поля DeviceInfo.</td><td><b>Да</b></td></tr>
+      </tbody>
+    </table>
+  </div>
+  <div class="note danger">
+    <span class="title">У прошивки разделов и простой прошивки нет защиты</span>
+    Они не проверяют модель, регион, индексы отката и подпись и <b>не создают резервную копию.</b> При ошибке устройство может не загрузиться, а продолжение и восстановление недоступны. Чтобы сменить регион, используйте <a href="flash.html">Прошивку</a>.
+  </div>
+</section>
+
+<section id="image-info">
+  <h2><span class="no">1</span>Проверка образов</h2>
+  <p>Показывает данные AVB файлов образов (ключ подписи, индекс отката, хеши и т. д.). Файлы только читаются, подключать устройство не нужно.</p>
+  <figure class="shot">
+    <div class="frame"><img src="../img/ru/image-info.webp" loading="lazy" alt="Результат проверки образов"></div>
+    <figcaption>Выбраны и проверены два образа</figcaption>
+  </figure>
+  <ol class="steps">
+    <li>Нажмите <span class="ui primary">Выбрать файл</span> и укажите файлы образов (<code>.img</code>). Можно выбрать сразу несколько или взять их из списка <b>Недавние файлы</b>.</li>
+    <li>Нажмите <span class="ui primary">Проверить</span>, и результат появится ниже.</li>
+    <li>Чтобы сохранить результат, нажмите <span class="ui">Сохранить отчёт</span>.</li>
+  </ol>
+</section>
+
+<section id="convert-xml">
+  <h2><span class="no">2</span>Преобразование .x в XML</h2>
+  <p>Расшифровывает файлы <code>.x</code> прошивки и сохраняет их в XML. Исходные файлы не меняются, подключать устройство не нужно.</p>
+  <figure class="shot">
+    <div class="frame"><img src="../img/ru/convert-xml.webp" loading="lazy" alt="Преобразование в XML завершено"></div>
+    <figcaption>Преобразование завершено. Папку с результатом можно открыть сразу.</figcaption>
+  </figure>
+  <ol class="steps">
+    <li>Нажмите <span class="ui primary">Выбрать папку</span> и укажите папку с файлами <code>.x</code>. Местом сохранения станет папка <code>xml</code> внутри неё; его можно изменить.</li>
+    <li>Нажмите <span class="ui primary">Преобразовать</span>.</li>
+  </ol>
+  <p>Если хотя бы один файл не удаётся расшифровать, ничего не сохраняется. Если уже есть файл с тем же именем, но другим содержимым, операция останавливается и не перезаписывает его.</p>
+</section>
+
+<section id="partition-dump">
+  <h2><span class="no">3</span>Сохранение разделов</h2>
+  <p>Читает выбранные разделы в EDL и сохраняет их на ПК как файлы образов. На устройство ничего не записывается. Начинайте с подключения в ADB или EDL.</p>
+  <ol class="steps">
+    <li>Кнопкой <span class="ui primary">Выбрать файл</span> укажите <b>загрузчик EDL</b>, а кнопкой <span class="ui primary">Выбрать папку</span> — место сохранения.</li>
+    <li>Нажмите <span class="ui primary">Прочитать разделы</span>. Устройство перезагрузится в EDL, и приложение прочитает список разделов. Ход виден в журнале.</li>
+    <li>Отметьте в списке разделы, которые нужно сохранить.</li>
+    <li>Нажмите <span class="ui primary">Начать дамп</span>. По окончании устройство перезагрузится.</li>
+  </ol>
+  <div class="pair">
+    <figure class="shot">
+      <div class="frame"><img src="../img/ru/partition-dump-scan.webp" loading="lazy" alt="Чтение списка разделов"></div>
+      <figcaption>Идёт чтение списка разделов</figcaption>
+    </figure>
+    <figure class="shot">
+      <div class="frame"><img src="../img/ru/partition-dump.webp" loading="lazy" alt="Список для сохранения разделов"></div>
+      <figcaption>Выбор разделов для сохранения</figcaption>
+    </figure>
+  </div>
+  <p>Файлы сохраняются как <code>&lt;имя раздела&gt;.img</code> в папке <code>Partition_Dump_&lt;время Unix&gt;</code> в месте сохранения. Если один раздел прочитать не удалось, остальные всё равно сохраняются, а в конце приложение назовёт неудачные.</p>
+  <h3 id="partition-list">Как пользоваться списком разделов</h3>
+  <ul>
+    <li><b>Поиск</b> — пока список открыт, всё, что вы вводите с клавиатуры, сразу попадает в строку поиска. Нажимать на неё не нужно.</li>
+    <li><span class="ui">Только выбранные</span> — показывает только выбранные разделы.</li>
+    <li><span class="ui">Прочитать снова</span> — возвращает к первому окну. Устройство не перезагружается и остаётся в EDL.</li>
+    <li><span class="ui">Отмена</span> — завершает задачу и <b>перезагружает устройство</b>.</li>
+    <li>Пока устройство ждёт в EDL, левое меню заблокировано. Чтобы перейти к другой задаче, сначала нажмите <span class="ui">Отмена</span>.</li>
+  </ul>
+  <div class="note warn">
+    <span class="title">Не передавайте файлы дампов другим</span>
+    Такие разделы, как <code>persist</code> и <code>devinfo</code>, содержат уникальные данные вашего устройства.
+  </div>
+</section>
+
+<section id="partition-flash">
+  <h2><span class="no">4</span>Прошивка разделов</h2>
+  <p>Записывает файлы образов в выбранные разделы в EDL или стирает их. <b>Проверьте сами</b>, что файл подходит к разделу. Приложение не пропустит только пустой файл или файл больше раздела.</p>
+  <ol class="steps">
+    <li>Укажите <b>загрузчик EDL</b> и нажмите <span class="ui primary">Прочитать разделы</span>.</li>
+    <li>В строке нужного раздела выберите файл для записи кнопкой <span class="ui">Выбрать файл</span> или назначьте стирание кнопкой <span class="ui danger">Удалить</span>. ✕ отменяет выбор.</li>
+    <li>Нажмите <span class="ui danger">Проверить изменения</span>, ещё раз проверьте разделы и файлы и поставьте отметку о согласии.</li>
+    <li>Нажмите <span class="ui danger">Начать прошивку</span>. По окончании устройство перезагрузится.</li>
+  </ol>
+  <div class="pair">
+    <figure class="shot">
+      <div class="frame"><img src="../img/ru/partition-flash.webp" loading="lazy" alt="Список для прошивки разделов"></div>
+      <figcaption><code>misc</code> будет стёрт, а в <code>boot_a</code> будет записан файл</figcaption>
+    </figure>
+    <figure class="shot">
+      <div class="frame"><img src="../img/ru/partition-review.webp" loading="lazy" alt="Окно проверки изменений разделов"></div>
+      <figcaption>Последняя проверка перед записью</figcaption>
+    </figure>
+  </div>
+  <p>Список работает так же, как в разделе <a href="#partition-list">Сохранение разделов</a>. Перезаписанные и стёртые данные приложение восстановить не может, поэтому сначала сохраните разделы, которые собираетесь менять.</p>
+  <div class="note warn">
+    <span class="title">Если запись прервалась</span>
+    Могла записаться только часть данных. Не перезагружайте устройство: подключите его в EDL и повторите.
+  </div>
+</section>
+
+<section id="simple-flash">
+  <h2><span class="no">5</span>Простая прошивка</h2>
+  <p>Записывает прошивку как есть, без проверок и изменений. DeviceInfo, регион и код страны не затрагиваются. Подходит, чтобы переустановить прошивку на устройстве, где уже стоит прошивка того же региона.</p>
+  <figure class="shot">
+    <div class="frame"><img src="../img/ru/simple-flash.webp" loading="lazy" alt="Окно простой прошивки"></div>
+    <figcaption>После выбора папки для справки показаны модель, номер сборки, регион и индексы отката.</figcaption>
+  </figure>
+  <ol class="steps">
+    <li>Прочитайте красное предупреждение.</li>
+    <li>Нажмите <span class="ui primary">Выбрать папку</span> и укажите распакованную папку прошивки. Загрузчик EDL приложение найдёт в ней.</li>
+    <li><b>Сами убедитесь, что данные подходят вашему устройству</b>, и поставьте отметку о согласии.</li>
+    <li>Нажмите <span class="ui danger">Начать прошивку</span>. Когда вся прошивка записана, активным становится слот A и устройство перезагружается.</li>
+  </ol>
+  <ul>
+    <li>Показанные данные — <b>только для справки</b>. Если они не подходят устройству, приложение вас не остановит.</li>
+    <li>Удалятся ли пользовательские данные, зависит от пакета прошивки. Исходите из того, что удалятся, и заранее сделайте копию.</li>
+    <li>Если запись прервётся, устройство может не загрузиться. Подключите его в EDL и прошейте снова.</li>
+  </ul>
+</section>
+
+<nav class="pager" aria-label="Предыдущая и следующая страницы">
+  <a class="prev" href="parse.html"><small>← Назад</small>Разбор DeviceInfo</a>
+  <a class="next" href="edit.html"><small>Далее →</small>Изменение DeviceInfo</a>
+</nav>
+
+</main>
+</div>
+
+<footer>
+  <div class="inner gutter">Руководство lapiSwitch · По версии v0.1.0 (7426d1c) · 2026-12-23. Данные устройства и пути на изображениях приведены для примера.</div>
+</footer>
+
+<a class="top" href="#" aria-label="Наверх">↑</a>
+
+<dialog id="zoom" aria-label="Увеличенное изображение" data-zoom="увеличить">
+  <img alt="">
+  <p></p>
+</dialog>
+
+<script src="../guide.js"></script>
+</body>
+</html>

@@ -30,7 +30,7 @@
   document.querySelectorAll('figure.shot img').forEach(function (img) {
     img.tabIndex = 0;
     img.setAttribute('role', 'button');
-    img.setAttribute('aria-label', img.alt + ' — 크게 보기');
+    img.setAttribute('aria-label', img.alt + ' — ' + dlg.dataset.zoom);
     function open() {
       zimg.src = img.src;
       zimg.alt = img.alt;

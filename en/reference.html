@@ -1,0 +1,219 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Settings and troubleshooting · lapiSwitch User Guide</title>
+<link rel="icon" href="../img/icon.png">
+<link rel="canonical" href="https://corrupt3904.github.io/lapiSwitch/en/reference.html">
+<link rel="alternate" hreflang="ko" href="https://corrupt3904.github.io/lapiSwitch/reference.html">
+<link rel="alternate" hreflang="en" href="https://corrupt3904.github.io/lapiSwitch/en/reference.html">
+<link rel="alternate" hreflang="zh-Hans" href="https://corrupt3904.github.io/lapiSwitch/zh/reference.html">
+<link rel="alternate" hreflang="ja" href="https://corrupt3904.github.io/lapiSwitch/ja/reference.html">
+<link rel="alternate" hreflang="ru" href="https://corrupt3904.github.io/lapiSwitch/ru/reference.html">
+<link rel="alternate" hreflang="x-default" href="https://corrupt3904.github.io/lapiSwitch/en/reference.html">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans:wght@400;500;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../style.css">
+</head>
+<body>
+
+<header class="hero">
+  <div class="hero-inner gutter">
+    <a class="home" href="index.html"><img src="../img/icon.png" alt="lapiSwitch icon"></a>
+    <div>
+      <p class="crumb"><a class="home" href="index.html">lapiSwitch User Guide</a></p>
+      <h1>Settings and troubleshooting</h1>
+      <p>App settings, backup and log locations, common questions</p>
+      <nav class="langs" aria-label="Language">
+        <a href="../reference.html" lang="ko" hreflang="ko">한국어</a>
+        <a href="../en/reference.html" lang="en" hreflang="en" aria-current="true">English</a>
+        <a href="../zh/reference.html" lang="zh-Hans" hreflang="zh-Hans">简体中文</a>
+        <a href="../ja/reference.html" lang="ja" hreflang="ja">日本語</a>
+        <a href="../ru/reference.html" lang="ru" hreflang="ru">Русский</a>
+      </nav>
+      <div class="meta">
+        <span class="chip">Based on v0.1.0 (7426d1c)</span>
+        <span class="chip">Updated 2026-12-23</span>
+        <span class="chip">Windows x64</span>
+      </div>
+    </div>
+  </div>
+</header>
+
+<div class="layout gutter">
+  <details class="toc" id="toc">
+    <summary>Contents</summary>
+    <ol>
+      <li class="page"><a href="index.html">Getting started</a></li>
+      <li class="page"><a href="flash.html">Firmware flashing</a></li>
+      <li class="page"><a href="bootloader.html">Bootloader unlock/relock</a></li>
+      <li class="page"><a href="dump.html">Dump DeviceInfo</a></li>
+      <li class="page"><a href="parse.html">Parse DeviceInfo</a></li>
+      <li class="page"><a href="advanced.html">Advanced tasks</a></li>
+      <li class="page"><a href="edit.html">DeviceInfo edit</a></li>
+      <li class="page"><a href="progress.html">Progress and results</a></li>
+      <li class="page"><a href="recovery.html">Resume and recovery</a></li>
+      <li class="page current"><a href="reference.html" aria-current="page">Settings and troubleshooting</a>
+        <ol>
+          <li><a href="#settings">Settings</a></li>
+          <li><a href="#files">Backup and log files</a></li>
+          <li><a href="#faq">Troubleshooting</a></li>
+          <li><a href="#credits">Credits and licenses</a></li>
+        </ol></li>
+    </ol>
+  </details>
+
+<main>
+
+<section id="settings">
+  <h2><span class="no">1</span>Settings</h2>
+  <p>Select <b>Settings</b> at the bottom left to open the app settings.</p>
+  <figure class="shot">
+    <div class="frame"><img src="../img/en/settings.webp" loading="lazy" alt="App settings screen"></div>
+    <figcaption>The top of the app settings</figcaption>
+  </figure>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Item</th><th>Description</th></tr></thead>
+      <tbody>
+        <tr><td class="k">Language</td><td>Language of the app: 한국어, English, 简体中文, 日本語, Русский. You can also change it in the disclaimer at startup.</td></tr>
+        <tr><td class="k">Theme</td><td>Windows setting (default), Light, Dark.</td></tr>
+        <tr><td class="k">Privacy</td><td><b>Mask serial numbers in app logs</b>. Hides serial fields and ADB lists. Backups and the device records needed for recovery are not changed, and logs that are already saved stay as they are.</td></tr>
+        <tr><td class="k">Logs and backup location</td><td>New logs go to <code>logs</code> in the chosen location, and new backups to a folder per task in <code>backup</code>. Change it with <span class="ui">Choose folder</span>; existing files are not moved.</td></tr>
+        <tr><td class="k">USB driver</td><td>Kernel (Qualcomm serial, default) or Userspace (WinUSB / libusb). Check, install and update the driver (see <a href="index.html#install">Installation and drivers</a>).</td></tr>
+        <tr><td class="k">Open-source licenses</td><td><span class="ui">View licenses</span> shows the included notices and license texts offline.</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section id="files">
+  <h2><span class="no">2</span>Backup and log files</h2>
+  <p>The default location is <code>%LOCALAPPDATA%\lapiSwitch</code>. Paste it into the File Explorer address bar to open it.</p>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Contents</th><th>Subfolder or file</th></tr></thead>
+      <tbody>
+        <tr><td class="k">Run logs</td><td><code>logs</code></td></tr>
+        <tr><td class="k">Firmware flashing backups</td><td><code>backup\firmware_flashing</code></td></tr>
+        <tr><td class="k">DeviceInfo edit backups</td><td><code>backup\DeviceInfo_Write</code></td></tr>
+        <tr><td class="k">DeviceInfo dump backups</td><td><code>backup\DeviceInfo_Dump</code></td></tr>
+        <tr><td class="k">Bootloader backups</td><td><code>backup\Bootloader_Unlock</code>, <code>backup\Bootloader_Relock</code></td></tr>
+        <tr><td class="k">App settings</td><td><code>preferences.json</code></td></tr>
+        <tr><td class="k">Run records (Resume and Recovery)</td><td><code>state.json</code>, <code>history</code></td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p>Each run gets its own <code>&lt;model&gt;_&lt;date&gt;_&lt;time&gt;</code> folder (for example <code>TB520FU_2026-11-11_145301</code>) in the folder of its task. DeviceInfo files are saved in its <code>Partition</code> folder.</p>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>File</th><th>Contents</th></tr></thead>
+      <tbody>
+        <tr><td class="k"><code>DeviceInfo\DeviceInfo_original.bin</code></td><td>Original DeviceInfo, read before writing</td></tr>
+        <tr><td class="k"><code>DeviceInfo\DeviceInfo_written.bin</code></td><td>DeviceInfo read back and verified after writing</td></tr>
+        <tr><td class="k"><code>OriginalRestore\DeviceInfo_before_restore.bin</code></td><td>DeviceInfo just before Recovery</td></tr>
+        <tr><td class="k"><code>OriginalRestore\DeviceInfo_after_restore.bin</code></td><td>DeviceInfo read back after Recovery</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p>You can change the log and backup location in Settings, but app settings and run records always stay in <code>%LOCALAPPDATA%\lapiSwitch</code>. DeviceInfo dumps are saved separately, in the location chosen on the dump screen (<a href="dump.html">Dump DeviceInfo</a>). Partition dumps are also saved in the location you choose, without a backup folder.</p>
+  <ul>
+    <li>Keep <b>whole</b> backup folders. If only some of the files are moved, the hash check fails and Recovery may be refused.</li>
+    <li>Backups and run records made by an earlier app version cannot be opened in this version. If you have an interrupted run, finish or recover it with the version that made it before updating.</li>
+    <li>Logs contain device information. Turn on serial number masking in Settings before sharing; it applies to logs made after that.</li>
+  </ul>
+</section>
+
+<section id="faq">
+  <h2><span class="no">3</span>Troubleshooting</h2>
+
+  <details class="faq">
+    <summary>My device is not recognized (the name shows “—”)</summary>
+    <div>
+      <ul>
+        <li>Make sure the cable is a <b>data cable</b>, not charge-only, and is plugged directly into the PC.</li>
+        <li>Make sure USB debugging is on and you approved the prompt on the tablet.</li>
+        <li>If a driver notice is shown, install the driver, then select <span class="ui">Recheck drivers</span> in Settings → USB driver.</li>
+        <li>Close Software Fix and other ADB tools.</li>
+        <li>In EDL mode the name and model always show “—”. If the badge says <code>EDL</code>, all is well.</li>
+      </ul>
+    </div>
+  </details>
+
+  <details class="faq">
+    <summary>A menu is dimmed or the start button does not work</summary>
+    <div>
+      <ul>
+        <li>The left menu is locked during a run and while a partition list is open. In the list, <span class="ui">Cancel</span> reboots the device and unlocks the menu.</li>
+        <li>Tasks cannot be started if an unsupported model is connected.</li>
+        <li>If the firmware check fails, <span class="ui">Continue</span> is disabled. Read the message at the top.</li>
+        <li>The start button needs the box to be checked and a device to be connected. The grey text at the bottom gives the reason.</li>
+      </ul>
+    </div>
+  </details>
+
+  <details class="faq">
+    <summary>I get a “Rollback index warning”</summary>
+    <div><p>You chose “Keep” for the rollback indices and firmware with a lower index. Choose <span class="ui danger">Reset to 0 and continue</span>, or cancel, let the original configuration be restored, and try again with firmware of the same or a higher index (<a href="progress.html#progress">Progress screen</a>).</p></div>
+  </details>
+
+  <details class="faq">
+    <summary>It keeps waiting for TWRP or EDL</summary>
+    <div>
+      <ul>
+        <li>Leave the cable alone and wait a little longer. Going back to EDL usually takes about a minute.</li>
+        <li>After 30 seconds you can use <span class="ui danger">Stop operation</span>. Without a connection within 3 minutes, the run stops with an error and keeps its record. Then use Resume or Recovery (<a href="progress.html#progress">Progress screen</a>).</li>
+      </ul>
+    </div>
+  </details>
+
+  <details class="faq">
+    <summary>The app closed during a run</summary>
+    <div><p>Leave the cable connected and start the app again. When “An unfinished run was found” appears at the top, select <span class="ui primary">Review run</span> and resume (<a href="recovery.html#resume">Resume</a>).</p></div>
+  </details>
+
+  <details class="faq">
+    <summary>I want to go back to the original region</summary>
+    <div><p>Recovery works only for runs that stopped partway. To undo a finished region change, run Firmware flashing again with official firmware of the original region. Data is erased again. Check the requirements first (<a href="index.html#prepare">Requirements and supported devices</a>).</p></div>
+  </details>
+
+  <details class="faq">
+    <summary>What should I send when I ask for help?</summary>
+    <div><p>Attach the log saved with <span class="ui">Export log</span> on the result screen, or the matching file in the <code>logs</code> folder. Do not share backups or DeviceInfo dumps; they contain information unique to your device.</p></div>
+  </details>
+</section>
+
+<section id="credits">
+  <h2><span class="no">4</span>Credits and licenses</h2>
+  <ul>
+    <li><b><a href="https://github.com/miner7222/LTBox">LTBox</a> · <a href="https://github.com/miner7222/avbtool-rs">avbtool-rs</a> — <a href="https://github.com/miner7222">@miner7222</a></b>: lapiSwitch is an independent tool based on LTBox.</li>
+    <li><b><a href="https://twrp.me/">TWRP</a></b> — TeamWin · <a href="https://github.com/lenovo-sm8650/android_device_lenovo_TB520FU-twrp/releases/tag/v3.7.1_16-20261107">TB520FU build</a> <a href="https://github.com/wnduddld0513">@wnduddld0513</a> · <a href="https://github.com/lanweikayu/android_device_lenovo_TB522FU/releases/tag/TWRP-3.7.1_16">TB522FU build</a> lanweikayu</li>
+    <li><b>Others</b> — qdlrs, flag-icons, Noto Sans KR, iced and Rust dependencies.</li>
+  </ul>
+  <p>lapiSwitch is distributed under <b>GPL-3.0-or-later</b>. Third-party components have their own licenses, which you can read in <b>Settings → Open-source licenses → View licenses</b>. Product names and trademarks belong to their owners.</p>
+  <p>Source code and latest release: <a href="https://github.com/corrupt3904/lapiSwitch">github.com/corrupt3904/lapiSwitch</a></p>
+</section>
+
+<nav class="pager" aria-label="Previous and next page">
+  <a class="prev" href="recovery.html"><small>← Previous</small>Resume and recovery</a>
+</nav>
+
+</main>
+</div>
+
+<footer>
+  <div class="inner gutter">lapiSwitch User Guide · Based on v0.1.0 (7426d1c) · 2026-12-23. Device details and paths in the pictures are preview values.</div>
+</footer>
+
+<a class="top" href="#" aria-label="Back to top">↑</a>
+
+<dialog id="zoom" aria-label="Enlarged picture" data-zoom="enlarge">
+  <img alt="">
+  <p></p>
+</dialog>
+
+<script src="../guide.js"></script>
+</body>
+</html>

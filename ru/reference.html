@@ -1,0 +1,219 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Настройки и решение проблем · Руководство lapiSwitch</title>
+<link rel="icon" href="../img/icon.png">
+<link rel="canonical" href="https://corrupt3904.github.io/lapiSwitch/ru/reference.html">
+<link rel="alternate" hreflang="ko" href="https://corrupt3904.github.io/lapiSwitch/reference.html">
+<link rel="alternate" hreflang="en" href="https://corrupt3904.github.io/lapiSwitch/en/reference.html">
+<link rel="alternate" hreflang="zh-Hans" href="https://corrupt3904.github.io/lapiSwitch/zh/reference.html">
+<link rel="alternate" hreflang="ja" href="https://corrupt3904.github.io/lapiSwitch/ja/reference.html">
+<link rel="alternate" hreflang="ru" href="https://corrupt3904.github.io/lapiSwitch/ru/reference.html">
+<link rel="alternate" hreflang="x-default" href="https://corrupt3904.github.io/lapiSwitch/en/reference.html">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans:wght@400;500;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../style.css">
+</head>
+<body>
+
+<header class="hero">
+  <div class="hero-inner gutter">
+    <a class="home" href="index.html"><img src="../img/icon.png" alt="Значок lapiSwitch"></a>
+    <div>
+      <p class="crumb"><a class="home" href="index.html">Руководство lapiSwitch</a></p>
+      <h1>Настройки и решение проблем</h1>
+      <p>Настройки приложения, место копий и журналов, частые вопросы</p>
+      <nav class="langs" aria-label="Язык">
+        <a href="../reference.html" lang="ko" hreflang="ko">한국어</a>
+        <a href="../en/reference.html" lang="en" hreflang="en">English</a>
+        <a href="../zh/reference.html" lang="zh-Hans" hreflang="zh-Hans">简体中文</a>
+        <a href="../ja/reference.html" lang="ja" hreflang="ja">日本語</a>
+        <a href="../ru/reference.html" lang="ru" hreflang="ru" aria-current="true">Русский</a>
+      </nav>
+      <div class="meta">
+        <span class="chip">По версии v0.1.0 (7426d1c)</span>
+        <span class="chip">Обновлено 2026-12-23</span>
+        <span class="chip">Windows x64</span>
+      </div>
+    </div>
+  </div>
+</header>
+
+<div class="layout gutter">
+  <details class="toc" id="toc">
+    <summary>Содержание</summary>
+    <ol>
+      <li class="page"><a href="index.html">Начало работы</a></li>
+      <li class="page"><a href="flash.html">Прошивка</a></li>
+      <li class="page"><a href="bootloader.html">Разблокировка/блокировка загрузчика</a></li>
+      <li class="page"><a href="dump.html">Дамп DeviceInfo</a></li>
+      <li class="page"><a href="parse.html">Разбор DeviceInfo</a></li>
+      <li class="page"><a href="advanced.html">Расширенные задачи</a></li>
+      <li class="page"><a href="edit.html">Изменение DeviceInfo</a></li>
+      <li class="page"><a href="progress.html">Ход операции и результат</a></li>
+      <li class="page"><a href="recovery.html">Продолжение и восстановление</a></li>
+      <li class="page current"><a href="reference.html" aria-current="page">Настройки и решение проблем</a>
+        <ol>
+          <li><a href="#settings">Настройки</a></li>
+          <li><a href="#files">Где хранятся копии и журналы</a></li>
+          <li><a href="#faq">Решение проблем</a></li>
+          <li><a href="#credits">Благодарности и лицензии</a></li>
+        </ol></li>
+    </ol>
+  </details>
+
+<main>
+
+<section id="settings">
+  <h2><span class="no">1</span>Настройки</h2>
+  <p>Нажмите <b>Настройки</b> слева внизу, чтобы открыть настройки приложения.</p>
+  <figure class="shot">
+    <div class="frame"><img src="../img/ru/settings.webp" loading="lazy" alt="Окно настроек приложения"></div>
+    <figcaption>Верхняя часть настроек приложения</figcaption>
+  </figure>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Параметр</th><th>Описание</th></tr></thead>
+      <tbody>
+        <tr><td class="k">Language</td><td>Язык приложения: 한국어, English, 简体中文, 日本語, Русский. Его можно сменить и в окне отказа от ответственности при запуске.</td></tr>
+        <tr><td class="k">Тема</td><td>Как в Windows (по умолчанию), Светлая, Тёмная.</td></tr>
+        <tr><td class="k">Конфиденциальность</td><td><b>Скрывать серийные номера в журналах приложения</b>. Скрывает поля с серийным номером и списки ADB. Резервные копии и записи об устройстве, нужные для восстановления, не меняются; уже сохранённые журналы остаются прежними.</td></tr>
+        <tr><td class="k">Журналы и резервные копии</td><td>Новые журналы сохраняются в <code>logs</code> в выбранном месте, а новые копии — в папках по задачам внутри <code>backup</code>. Место меняется кнопкой <span class="ui">Выбрать папку</span>; существующие файлы не переносятся.</td></tr>
+        <tr><td class="k">Драйвер USB</td><td>Kernel (последовательный Qualcomm, по умолчанию) или Userspace (WinUSB / libusb). Проверка, установка и обновление (см. <a href="index.html#install">Установка и драйверы</a>).</td></tr>
+        <tr><td class="k">Лицензии открытого ПО</td><td>Кнопка <span class="ui">Просмотреть лицензии</span> показывает уведомления и тексты лицензий без интернета.</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section id="files">
+  <h2><span class="no">2</span>Где хранятся копии и журналы</h2>
+  <p>Место по умолчанию — <code>%LOCALAPPDATA%\lapiSwitch</code>. Вставьте этот путь в адресную строку Проводника, чтобы открыть папку.</p>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Содержимое</th><th>Вложенный путь</th></tr></thead>
+      <tbody>
+        <tr><td class="k">Журналы операций</td><td><code>logs</code></td></tr>
+        <tr><td class="k">Копии при прошивке</td><td><code>backup\firmware_flashing</code></td></tr>
+        <tr><td class="k">Копии при изменении DeviceInfo</td><td><code>backup\DeviceInfo_Write</code></td></tr>
+        <tr><td class="k">Копии при дампе DeviceInfo</td><td><code>backup\DeviceInfo_Dump</code></td></tr>
+        <tr><td class="k">Копии загрузчика</td><td><code>backup\Bootloader_Unlock</code>, <code>backup\Bootloader_Relock</code></td></tr>
+        <tr><td class="k">Настройки приложения</td><td><code>preferences.json</code></td></tr>
+        <tr><td class="k">Записи об операциях (продолжение, восстановление)</td><td><code>state.json</code>, <code>history</code></td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p>Для каждой операции в папке её задачи создаётся папка <code>&lt;модель&gt;_&lt;дата&gt;_&lt;время&gt;</code> (например, <code>TB520FU_2026-11-11_145301</code>). Файлы DeviceInfo сохраняются внутри неё в папке <code>Partition</code>.</p>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Файл</th><th>Содержимое</th></tr></thead>
+      <tbody>
+        <tr><td class="k"><code>DeviceInfo\DeviceInfo_original.bin</code></td><td>Исходный DeviceInfo, прочитанный до записи</td></tr>
+        <tr><td class="k"><code>DeviceInfo\DeviceInfo_written.bin</code></td><td>DeviceInfo, перечитанный и проверенный после записи</td></tr>
+        <tr><td class="k"><code>OriginalRestore\DeviceInfo_before_restore.bin</code></td><td>DeviceInfo непосредственно перед восстановлением</td></tr>
+        <tr><td class="k"><code>OriginalRestore\DeviceInfo_after_restore.bin</code></td><td>DeviceInfo, перечитанный после восстановления</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p>Место журналов и копий можно изменить в настройках, но настройки приложения и записи об операциях всегда остаются в <code>%LOCALAPPDATA%\lapiSwitch</code>. Дампы DeviceInfo сохраняются отдельно, в месте, выбранном в окне дампа (<a href="dump.html">Дамп DeviceInfo</a>). Сохранённые разделы тоже попадают в выбранное место, папка резервной копии не создаётся.</p>
+  <ul>
+    <li>Храните папки резервных копий <b>целиком</b>. Если перенести только часть файлов, хеши не совпадут и восстановление может быть отклонено.</li>
+    <li>Копии и записи, созданные старыми версиями приложения, в этой версии не открываются. Если есть прерванная операция, до обновления завершите её или выполните восстановление в той версии, где она начата.</li>
+    <li>В журналах есть данные об устройстве. Перед тем как делиться ими, включите в настройках скрытие серийных номеров; оно действует на последующие журналы.</li>
+  </ul>
+</section>
+
+<section id="faq">
+  <h2><span class="no">3</span>Решение проблем</h2>
+
+  <details class="faq">
+    <summary>Устройство не определяется (вместо названия «—»)</summary>
+    <div>
+      <ul>
+        <li>Убедитесь, что это <b>кабель для данных</b>, а не только для зарядки, и что он подключён прямо к порту ПК.</li>
+        <li>Проверьте, что на планшете включена отладка по USB и вы её разрешили.</li>
+        <li>Если показано уведомление о драйвере, установите его, затем нажмите <span class="ui">Проверить драйверы снова</span> в Настройки → Драйвер USB.</li>
+        <li>Закройте Software Fix и другие программы с ADB.</li>
+        <li>В режиме EDL название и модель всегда показаны как «—». Если указано <code>EDL</code>, всё в порядке.</li>
+      </ul>
+    </div>
+  </details>
+
+  <details class="faq">
+    <summary>Пункт меню бледный или кнопка запуска не нажимается</summary>
+    <div>
+      <ul>
+        <li>Во время операции и пока открыт список разделов, левое меню заблокировано. В списке разделов нажмите <span class="ui">Отмена</span>: устройство перезагрузится, а меню снова станет доступно.</li>
+        <li>Если подключена неподдерживаемая модель, начать операцию нельзя.</li>
+        <li>Если проверка прошивки не пройдена, кнопка <span class="ui">Далее</span> недоступна. Прочитайте сообщение вверху.</li>
+        <li>Кнопка запуска доступна, только когда поставлена отметка о согласии и подключено устройство. Причина указана серым текстом внизу окна.</li>
+      </ul>
+    </div>
+  </details>
+
+  <details class="faq">
+    <summary>Появилось «Предупреждение об индексах отката»</summary>
+    <div><p>Для индексов отката выбрано «Сохранить», а индекс прошивки ниже. Выберите <span class="ui danger">Сбросить в 0 и продолжить</span> или отмените операцию, дождитесь возврата исходной конфигурации и повторите с прошивкой, у которой индекс такой же или выше (<a href="progress.html#progress">Окно выполнения</a>).</p></div>
+  </details>
+
+  <details class="faq">
+    <summary>Бесконечно ожидается подключение TWRP или EDL</summary>
+    <div>
+      <ul>
+        <li>Не трогайте кабель и подождите ещё немного. Возврат в EDL обычно занимает около минуты.</li>
+        <li>Через 30 секунд можно нажать <span class="ui danger">Остановить</span>. Если подключения нет 3 минуты, операция прерывается с ошибкой, а запись о ней сохраняется. Затем продолжите её или выполните восстановление (<a href="progress.html#progress">Окно выполнения</a>).</li>
+      </ul>
+    </div>
+  </details>
+
+  <details class="faq">
+    <summary>Приложение закрылось во время операции</summary>
+    <div><p>Не отключая кабель, снова запустите приложение. Когда вверху появится «Найдена незавершённая операция», нажмите <span class="ui primary">Просмотреть</span> и продолжите (<a href="recovery.html#resume">Продолжение</a>).</p></div>
+  </details>
+
+  <details class="faq">
+    <summary>Хочу вернуть прежний регион</summary>
+    <div><p>Восстановление работает только для операций, остановившихся на полпути. Чтобы отменить завершённую смену региона, снова выполните прошивку с официальной прошивкой прежнего региона. Данные опять будут удалены. Сначала проверьте требования (<a href="index.html#prepare">Требования и поддерживаемые устройства</a>).</p></div>
+  </details>
+
+  <details class="faq">
+    <summary>Что прислать, если нужна помощь?</summary>
+    <div><p>Приложите журнал, сохранённый кнопкой <span class="ui">Экспорт журнала</span> в окне результата, или нужный файл из папки <code>logs</code>. Не передавайте резервные копии и дампы DeviceInfo: в них есть уникальные данные устройства.</p></div>
+  </details>
+</section>
+
+<section id="credits">
+  <h2><span class="no">4</span>Благодарности и лицензии</h2>
+  <ul>
+    <li><b><a href="https://github.com/miner7222/LTBox">LTBox</a> · <a href="https://github.com/miner7222/avbtool-rs">avbtool-rs</a> — <a href="https://github.com/miner7222">@miner7222</a></b>: lapiSwitch — самостоятельный инструмент на основе LTBox.</li>
+    <li><b><a href="https://twrp.me/">TWRP</a></b> — TeamWin · <a href="https://github.com/lenovo-sm8650/android_device_lenovo_TB520FU-twrp/releases/tag/v3.7.1_16-20261107">сборка для TB520FU</a> <a href="https://github.com/wnduddld0513">@wnduddld0513</a> · <a href="https://github.com/lanweikayu/android_device_lenovo_TB522FU/releases/tag/TWRP-3.7.1_16">сборка для TB522FU</a> lanweikayu</li>
+    <li><b>Прочее</b> — qdlrs, flag-icons, Noto Sans KR, iced и зависимости Rust.</li>
+  </ul>
+  <p>lapiSwitch распространяется по лицензии <b>GPL-3.0-or-later</b>. У сторонних компонентов свои лицензии; их можно посмотреть в <b>Настройки → Лицензии открытого ПО → Просмотреть лицензии</b>. Названия продуктов и товарные знаки принадлежат их владельцам.</p>
+  <p>Исходный код и последний выпуск: <a href="https://github.com/corrupt3904/lapiSwitch">github.com/corrupt3904/lapiSwitch</a></p>
+</section>
+
+<nav class="pager" aria-label="Предыдущая и следующая страницы">
+  <a class="prev" href="recovery.html"><small>← Назад</small>Продолжение и восстановление</a>
+</nav>
+
+</main>
+</div>
+
+<footer>
+  <div class="inner gutter">Руководство lapiSwitch · По версии v0.1.0 (7426d1c) · 2026-12-23. Данные устройства и пути на изображениях приведены для примера.</div>
+</footer>
+
+<a class="top" href="#" aria-label="Наверх">↑</a>
+
+<dialog id="zoom" aria-label="Увеличенное изображение" data-zoom="увеличить">
+  <img alt="">
+  <p></p>
+</dialog>
+
+<script src="../guide.js"></script>
+</body>
+</html>

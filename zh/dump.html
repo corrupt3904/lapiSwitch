@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="zh-Hans">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>DeviceInfo 转储 · lapiSwitch 使用说明</title>
+<link rel="icon" href="../img/icon.png">
+<link rel="canonical" href="https://corrupt3904.github.io/lapiSwitch/zh/dump.html">
+<link rel="alternate" hreflang="ko" href="https://corrupt3904.github.io/lapiSwitch/dump.html">
+<link rel="alternate" hreflang="en" href="https://corrupt3904.github.io/lapiSwitch/en/dump.html">
+<link rel="alternate" hreflang="zh-Hans" href="https://corrupt3904.github.io/lapiSwitch/zh/dump.html">
+<link rel="alternate" hreflang="ja" href="https://corrupt3904.github.io/lapiSwitch/ja/dump.html">
+<link rel="alternate" hreflang="ru" href="https://corrupt3904.github.io/lapiSwitch/ru/dump.html">
+<link rel="alternate" hreflang="x-default" href="https://corrupt3904.github.io/lapiSwitch/en/dump.html">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../style.css">
+</head>
+<body>
+
+<header class="hero">
+  <div class="hero-inner gutter">
+    <a class="home" href="index.html"><img src="../img/icon.png" alt="lapiSwitch 图标"></a>
+    <div>
+      <p class="crumb"><a class="home" href="index.html">lapiSwitch 使用说明</a></p>
+      <h1>DeviceInfo 转储</h1>
+      <p>读取 DeviceInfo 并保存为文件。</p>
+      <nav class="langs" aria-label="语言">
+        <a href="../dump.html" lang="ko" hreflang="ko">한국어</a>
+        <a href="../en/dump.html" lang="en" hreflang="en">English</a>
+        <a href="../zh/dump.html" lang="zh-Hans" hreflang="zh-Hans" aria-current="true">简体中文</a>
+        <a href="../ja/dump.html" lang="ja" hreflang="ja">日本語</a>
+        <a href="../ru/dump.html" lang="ru" hreflang="ru">Русский</a>
+      </nav>
+      <div class="meta">
+        <span class="chip">基于 v0.1.0 (7426d1c) 的画面</span>
+        <span class="chip">更新于 2026-12-23</span>
+        <span class="chip">Windows x64</span>
+      </div>
+    </div>
+  </div>
+</header>
+
+<div class="layout gutter">
+  <details class="toc" id="toc">
+    <summary>目录</summary>
+    <ol>
+      <li class="page"><a href="index.html">入门</a></li>
+      <li class="page"><a href="flash.html">固件刷写</a></li>
+      <li class="page"><a href="bootloader.html">引导加载程序解锁/重新锁定</a></li>
+      <li class="page current"><a href="dump.html" aria-current="page">DeviceInfo 转储</a></li>
+      <li class="page"><a href="parse.html">解析 DeviceInfo</a></li>
+      <li class="page"><a href="advanced.html">高级任务</a></li>
+      <li class="page"><a href="edit.html">DeviceInfo 修改</a></li>
+      <li class="page"><a href="progress.html">进度画面与结果</a></li>
+      <li class="page"><a href="recovery.html">继续与还原</a></li>
+      <li class="page"><a href="reference.html">设置与问题解决</a></li>
+    </ol>
+  </details>
+
+<main>
+
+<section id="dump">
+  <p>在 TWRP 中读取 DeviceInfo 并保存为文件。<b>不会更改设备的 DeviceInfo 值，也会保留用户数据。</b>为运行 TWRP 而临时更改的配置会在任务后恢复。无需勾选同意即可开始。</p>
+  <figure class="shot">
+    <div class="frame"><img src="../img/zh/dump.webp" loading="lazy" alt="DeviceInfo 转储画面"></div>
+    <figcaption>DeviceInfo 转储画面</figcaption>
+  </figure>
+  <ol class="steps">
+    <li>点击<span class="ui primary">选择文件</span>，选择 <b>EDL 加载程序</b>。</li>
+    <li>点击<span class="ui primary">选择文件夹</span>，选择转储的保存位置。它与备份位置相互独立。</li>
+    <li>点击<span class="ui primary">开始转储</span>。流程共 9 个步骤。</li>
+  </ol>
+  <p>DeviceInfo 会读取两次，只有内容一致时才保存。保存位置下会创建 <code>DeviceInfo_Dump_&lt;型号&gt;_&lt;Unix 时间&gt;</code> 文件夹，其中包含 4096 字节的原始数据 <code>DeviceInfo.bin</code>，以及记录型号、时间和 SHA-256 的 <code>info.json</code>。</p>
+  <figure class="shot">
+    <div class="frame"><img src="../img/zh/dump-result.webp" loading="lazy" alt="DeviceInfo 转储完成画面"></div>
+    <figcaption>转储完成画面。可以直接打开转储文件夹、备份和日志。</figcaption>
+  </figure>
+</section>
+
+<nav class="pager" aria-label="上一页和下一页">
+  <a class="prev" href="bootloader.html"><small>← 上一页</small>引导加载程序解锁/重新锁定</a>
+  <a class="next" href="parse.html"><small>下一页 →</small>解析 DeviceInfo</a>
+</nav>
+
+</main>
+</div>
+
+<footer>
+  <div class="inner gutter">lapiSwitch 使用说明 · 基于 v0.1.0 (7426d1c) 的画面 · 2026-12-23. 画面示例中的设备信息和路径为预览值。</div>
+</footer>
+
+<a class="top" href="#" aria-label="返回顶部">↑</a>
+
+<dialog id="zoom" aria-label="放大的画面" data-zoom="放大">
+  <img alt="">
+  <p></p>
+</dialog>
+
+<script src="../guide.js"></script>
+</body>
+</html>

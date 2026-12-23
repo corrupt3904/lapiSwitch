@@ -1,0 +1,207 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>進行画面と結果 · lapiSwitch ユーザーガイド</title>
+<link rel="icon" href="../img/icon.png">
+<link rel="canonical" href="https://corrupt3904.github.io/lapiSwitch/ja/progress.html">
+<link rel="alternate" hreflang="ko" href="https://corrupt3904.github.io/lapiSwitch/progress.html">
+<link rel="alternate" hreflang="en" href="https://corrupt3904.github.io/lapiSwitch/en/progress.html">
+<link rel="alternate" hreflang="zh-Hans" href="https://corrupt3904.github.io/lapiSwitch/zh/progress.html">
+<link rel="alternate" hreflang="ja" href="https://corrupt3904.github.io/lapiSwitch/ja/progress.html">
+<link rel="alternate" hreflang="ru" href="https://corrupt3904.github.io/lapiSwitch/ru/progress.html">
+<link rel="alternate" hreflang="x-default" href="https://corrupt3904.github.io/lapiSwitch/en/progress.html">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../style.css">
+</head>
+<body>
+
+<header class="hero">
+  <div class="hero-inner gutter">
+    <a class="home" href="index.html"><img src="../img/icon.png" alt="lapiSwitch アイコン"></a>
+    <div>
+      <p class="crumb"><a class="home" href="index.html">lapiSwitch ユーザーガイド</a></p>
+      <h1>進行画面と結果</h1>
+      <p>すべての作業に共通のステップ、確認、完了と中断</p>
+      <nav class="langs" aria-label="言語">
+        <a href="../progress.html" lang="ko" hreflang="ko">한국어</a>
+        <a href="../en/progress.html" lang="en" hreflang="en">English</a>
+        <a href="../zh/progress.html" lang="zh-Hans" hreflang="zh-Hans">简体中文</a>
+        <a href="../ja/progress.html" lang="ja" hreflang="ja" aria-current="true">日本語</a>
+        <a href="../ru/progress.html" lang="ru" hreflang="ru">Русский</a>
+      </nav>
+      <div class="meta">
+        <span class="chip">v0.1.0 (7426d1c) の画面を基準</span>
+        <span class="chip">2026-12-23 更新</span>
+        <span class="chip">Windows x64</span>
+      </div>
+    </div>
+  </div>
+</header>
+
+<div class="layout gutter">
+  <details class="toc" id="toc">
+    <summary>目次</summary>
+    <ol>
+      <li class="page"><a href="index.html">はじめに</a></li>
+      <li class="page"><a href="flash.html">ファームウェア書き込み</a></li>
+      <li class="page"><a href="bootloader.html">ブートローダーのアンロック/再ロック</a></li>
+      <li class="page"><a href="dump.html">DeviceInfo ダンプ</a></li>
+      <li class="page"><a href="parse.html">DeviceInfo の解析</a></li>
+      <li class="page"><a href="advanced.html">高度な作業</a></li>
+      <li class="page"><a href="edit.html">DeviceInfo 編集</a></li>
+      <li class="page current"><a href="progress.html" aria-current="page">進行画面と結果</a>
+        <ol>
+          <li><a href="#progress">進行画面</a></li>
+          <li><a href="#result">完了と中断</a></li>
+        </ol></li>
+      <li class="page"><a href="recovery.html">再開と復元</a></li>
+      <li class="page"><a href="reference.html">設定とトラブルシューティング</a></li>
+    </ol>
+  </details>
+
+<main>
+
+<section id="progress">
+  <h2><span class="no">1</span>進行画面</h2>
+  <p>作業を開始すると、ステップが自動で進みます。ファームウェア書き込みと DeviceInfo 編集は 10 ステップ、ブートローダーのアンロック/再ロックと DeviceInfo ダンプは、ファームウェアのインストールを除く 9 ステップです。シンプル書き込みとパーティション作業は、ファイル検査、EDL 接続、書き込み（またはダンプ）、仕上げの 4 ステップです（<a href="advanced.html">高度な作業</a>）。進行中は左メニューがロックされます。</p>
+
+  <div class="note danger">
+    <span class="title">進行中は絶対にしないでください</span>
+    USB ケーブルを抜く、アプリを終了する、PC をスリープにすることは避けてください。リアルタイムログは自動で保存されます。
+  </div>
+
+  <figure class="shot">
+    <div class="frame">
+      <img src="../img/ja/progress.webp" loading="lazy" alt="ファームウェアをインストール中の進行画面">
+      <span class="pin" style="--x:26.5%;--y:29.1%">1</span>
+      <span class="pin" style="--x:26.5%;--y:35.4%">2</span>
+      <span class="pin" style="--x:26.5%;--y:44.9%">3</span>
+      <span class="pin" style="--x:69.1%;--y:52.6%">4</span>
+      <span class="pin" style="--x:26.5%;--y:64.9%">5</span>
+      <span class="pin" style="--x:26.5%;--y:77.8%">6</span>
+      <span class="pin" style="--x:26.5%;--y:84.1%">7</span>
+      <span class="pin" style="--x:26.5%;--y:96.4%">8</span>
+    </div>
+    <figcaption>STEP 09、ファームウェアをインストール中の進行画面</figcaption>
+  </figure>
+  <ol class="legend">
+    <li><b class="n">1</b><span><b>全体の進行状況</b> — ステップごとの予想時間を基に計算し、ファームウェアのインストールでは実際の転送量を反映します。</span></li>
+    <li><b class="n">2</b><span>現在のステップの番号と名前。</span></li>
+    <li><b class="n">3</b><span><b>ステップカード</b> — 終わったステップには ✓ が付きます。</span></li>
+    <li><b class="n">4</b><span>進行中のステップ（青い枠）。</span></li>
+    <li><b class="n">5</b><span>デバイスとファームウェアのロールバックインデックスの比較。</span></li>
+    <li><b class="n">6</b><span>ファームウェアのインストールの詳しい進行状況（パーティション名と転送の割合）。</span></li>
+    <li><b class="n">7</b><span><b>リアルタイムログ</b> — 詳しい作業記録。同じ内容がログファイルにも保存されます。</span></li>
+    <li><b class="n">8</b><span>注意書き。接続待ちが 30 秒を超えると、この右側に<span class="ui danger">作業を中止</span>ボタンが表示されます。</span></li>
+  </ol>
+
+  <h3>各ステップの説明</h3>
+  <div class="stepgrid">
+    <div class="stepcard"><div class="s">STEP 01</div><div class="t">ファイル検査</div><p>ファームウェア（書き込み時）と、デバイスごとの公式 TWRP ファイルを検査します。TWRP は指定されたリリースからダウンロードし、使うたびにサイズと SHA-256 を確認します。</p></div>
+    <div class="stepcard"><div class="s">STEP 02</div><div class="t">デバイス・スロット確認</div><p>接続モード、モデル、アクティブスロットを確認し、バックアップのために EDL に切り替えます。タブレットが再起動します。</p></div>
+    <div class="stepcard"><div class="s">STEP 03</div><div class="t">元データのバックアップ</div><p>まずデバイスのパーティションからインストール済みファームウェアのバージョンを読み取り、上限を確認します。次に、元の GPT・Recovery・vendor_boot・misc と固有パーティションをバックアップし、読み直してサイズと SHA-256 を確認します。</p></div>
+    <div class="stepcard"><div class="s">STEP 04</div><div class="t">GPT・TWRP の準備</div><p>TWRP で起動できるように、GPT と Recovery の構成を準備します。</p></div>
+    <div class="stepcard"><div class="s">STEP 05</div><div class="t">TWRP 接続</div><p>再起動の確認後、タブレットが TWRP Recovery で起動します。アプリは TWRP の ADB 接続を待ち、デバイスをもう一度確認します。</p></div>
+    <div class="stepcard"><div class="s">STEP 06</div><div class="t">DeviceInfo の変更・検証</div><p>DeviceInfo を 2 回読み取って PC にバックアップし、変更を適用した後、4096 バイト全体を読み直して検証します。ダンプでは読み取って保存するだけです。</p></div>
+    <div class="stepcard"><div class="s">STEP 07</div><div class="t">EDL 接続</div><p>再起動の確認後、もう一度 EDL に入ります。EDL への自動再移行には通常 1 分ほどかかります。</p></div>
+    <div class="stepcard"><div class="s">STEP 08</div><div class="t">復元・検証</div><p>STEP 03 でバックアップした元の GPT・Recovery・vendor_boot を戻し、検証します。</p></div>
+    <div class="stepcard"><div class="s">STEP 09</div><div class="t">ファームウェアのインストール</div><p>ファームウェア書き込み（またはリージョンを変更する DeviceInfo 編集）でのみ行います。公式ファームウェアをインストールし、ユーザーデータを消去します。最も時間のかかるステップです。</p></div>
+    <div class="stepcard"><div class="s">STEP 10</div><div class="t">仕上げ・再起動</div><p>GPT・国コード・アクティブスロットを確認し、システムの起動を要求します。</p></div>
+  </div>
+
+  <h3>EDL の状態で開始した場合</h3>
+  <p>すでに EDL モードで接続されている状態で開始すると、次の確認が表示されます。この作業は、<b>デバイスが正常に起動できる状態の場合にだけ</b>行えます。正常に起動するデバイスなら<span class="ui primary">OK</span>、起動しないデバイスなら<span class="ui">キャンセル</span>を押してください。</p>
+  <figure class="shot">
+    <div class="frame"><img src="../img/ja/edl-start-warning.webp" loading="lazy" alt="EDL での作業開始の確認"></div>
+    <figcaption>EDL の状態で開始するときの確認</figcaption>
+  </figure>
+
+  <h3>純正ファームウェアと確認できないとき</h3>
+  <p>STEP 03 の開始時に、インストール済みのファームウェアを対応する純正バージョンと確認できない場合、次のウィンドウが表示されます。カスタム ROM・GSI・テストビルドの可能性があります。<span class="ui">キャンセル</span>するとデバイスを変更せずに中断し、<span class="ui primary">続行</span>を選んだ場合だけ作業が続きます。モデルの確認と通信エラーの検査は、そのまま適用されます。</p>
+  <figure class="shot">
+    <div class="frame"><img src="../img/ja/custom-firmware-warning.webp" loading="lazy" alt="純正ファームウェアを確認できないときのウィンドウ"></div>
+    <figcaption>純正ファームウェアを確認できないときのウィンドウ</figcaption>
+  </figure>
+
+  <h3>再起動前の確認（STEP 05・07）</h3>
+  <p>TWRP や EDL に再起動する前に、赤い枠の<b>再起動前の確認</b>が表示されます。内容を読んで<span class="ui primary">OK</span>を押してください。<b>押さなくても、10 秒後に自動で確認されます。</b>タブレットに TWRP の画面が出てもアプリが自動で進めるため、タブレットを操作する必要はありません。</p>
+  <figure class="shot">
+    <div class="frame"><img src="../img/ja/twrp-warning.webp" loading="lazy" alt="TWRP への再起動前の確認"></div>
+    <figcaption>TWRP への再起動前の確認。右下の数字は、自動で確認されるまでの残り秒数です。</figcaption>
+  </figure>
+
+  <h3>ロールバックインデックスの警告</h3>
+  <p>最終確認でロールバックインデックスを<b>維持</b>にし、インストールするファームウェアのインデックスがデバイスの DeviceInfo に保存された値より低い場合、TWRP のステップで次の警告が表示されます。そのままインストールすると、ロールバック保護により起動しません。</p>
+  <figure class="shot">
+    <div class="frame"><img src="../img/ja/rollback-confirm.webp" loading="lazy" alt="ロールバックインデックスの警告ウィンドウ"></div>
+    <figcaption>ロールバックインデックスの警告ウィンドウ</figcaption>
+  </figure>
+  <ul>
+    <li><span class="ui danger">0 に初期化して続行</span> — DeviceInfo の 32 個のロールバックインデックスを 0 にして、作業を続けます。</li>
+    <li><span class="ui">取り消し · 元の構成に復元</span> — DeviceInfo を変更せずに EDL に切り替え、元の GPT・Recovery・vendor_boot を自動で復元します。</li>
+  </ul>
+
+  <h3>接続に時間がかかるとき：作業を中止</h3>
+  <p>TWRP や EDL の接続を <b>30 秒以上</b>待つと、右下に<span class="ui danger">作業を中止</span>ボタンが表示されます。まずケーブルとタブレットの画面を確認し、それでも接続できない場合にだけ使ってください。押すと確認が表示され、確認すると待機をやめます。</p>
+  <p><b>3 分（180 秒）以内に接続できない場合</b>はエラーで中断し、バックアップと作業記録は保存されます。接続を確認してから、再開するか、復元を行ってください。</p>
+  <div class="pair">
+    <figure class="shot">
+      <div class="frame"><img src="../img/ja/twrp-stop.webp" loading="lazy" alt="作業を中止ボタンが表示された待機画面"></div>
+      <figcaption>30 秒が過ぎ、<span class="ui danger">作業を中止</span>ボタンが表示された画面</figcaption>
+    </figure>
+    <figure class="shot">
+      <div class="frame"><img src="../img/ja/twrp-stop-confirm.webp" loading="lazy" alt="作業中止の確認"></div>
+      <figcaption>作業中止の確認</figcaption>
+    </figure>
+  </div>
+  <p>中止した後は、2 つの方法があります。</p>
+  <ul>
+    <li>後で TWRP の ADB に接続できたら、アプリを開き直し、<b>再開</b>（<a href="recovery.html#resume">再開</a>）で続けます。</li>
+    <li>デバイスを TWRP または EDL で接続し、<b>復元</b>（<a href="recovery.html#recovery">復元</a>）を行います。</li>
+  </ul>
+</section>
+
+<section id="result">
+  <h2><span class="no">2</span>完了と中断</h2>
+  <h3>正常に完了した場合</h3>
+  <p>100% と完了の案内が表示されれば終わりです。タブレットがシステムを起動します。データ消去直後の最初の起動は普段より時間がかかることがあるので、お待ちください。起動したら、<b>実際に起動することと、国コードが正しいこと</b>を確認してください。</p>
+  <figure class="shot">
+    <div class="frame"><img src="../img/ja/flash-result.webp" loading="lazy" alt="ファームウェア書き込みの完了画面"></div>
+    <figcaption>ファームウェア書き込みの完了画面。バックアップとログのフォルダーをすぐに開けます。</figcaption>
+  </figure>
+  <ul>
+    <li><span class="ui">フォルダーを開く</span> — この作業のバックアップフォルダー、またはログのあるフォルダーを開きます。</li>
+    <li><span class="ui">ログを別の場所に保存</span> — この作業のログを好きな場所にコピーします。問い合わせの際に添付してください。</li>
+    <li><span class="ui primary">最初に戻る</span> — デバイス画面に戻ります。</li>
+  </ul>
+
+  <h3>作業が中断した場合</h3>
+  <p>問題が起きると、「作業が中断されました」と一緒に<b>原因</b>、<b>バックアップ場所</b>、ログが表示されます。原因を解決してからやり直すか、必要に応じて復元を行ってください。バックアップフォルダーは削除しないでください。シンプル書き込みとパーティション作業にはバックアップがないため、復元は使えません（<a href="advanced.html">高度な作業</a>）。</p>
+</section>
+
+<nav class="pager" aria-label="前後のページ">
+  <a class="prev" href="edit.html"><small>← 前へ</small>DeviceInfo 編集</a>
+  <a class="next" href="recovery.html"><small>次へ →</small>再開と復元</a>
+</nav>
+
+</main>
+</div>
+
+<footer>
+  <div class="inner gutter">lapiSwitch ユーザーガイド · v0.1.0 (7426d1c) の画面を基準 · 2026-12-23. 画面例のデバイス情報とパスはプレビュー用の値です。</div>
+</footer>
+
+<a class="top" href="#" aria-label="一番上へ">↑</a>
+
+<dialog id="zoom" aria-label="拡大した画面" data-zoom="拡大">
+  <img alt="">
+  <p></p>
+</dialog>
+
+<script src="../guide.js"></script>
+</body>
+</html>

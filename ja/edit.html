@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>DeviceInfo 編集 · lapiSwitch ユーザーガイド</title>
+<link rel="icon" href="../img/icon.png">
+<link rel="canonical" href="https://corrupt3904.github.io/lapiSwitch/ja/edit.html">
+<link rel="alternate" hreflang="ko" href="https://corrupt3904.github.io/lapiSwitch/edit.html">
+<link rel="alternate" hreflang="en" href="https://corrupt3904.github.io/lapiSwitch/en/edit.html">
+<link rel="alternate" hreflang="zh-Hans" href="https://corrupt3904.github.io/lapiSwitch/zh/edit.html">
+<link rel="alternate" hreflang="ja" href="https://corrupt3904.github.io/lapiSwitch/ja/edit.html">
+<link rel="alternate" hreflang="ru" href="https://corrupt3904.github.io/lapiSwitch/ru/edit.html">
+<link rel="alternate" hreflang="x-default" href="https://corrupt3904.github.io/lapiSwitch/en/edit.html">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../style.css">
+</head>
+<body>
+
+<header class="hero">
+  <div class="hero-inner gutter">
+    <a class="home" href="index.html"><img src="../img/icon.png" alt="lapiSwitch アイコン"></a>
+    <div>
+      <p class="crumb"><a class="home" href="index.html">lapiSwitch ユーザーガイド</a></p>
+      <h1>DeviceInfo 編集</h1>
+      <p>DeviceInfo のフィールドを直接編集します。</p>
+      <nav class="langs" aria-label="言語">
+        <a href="../edit.html" lang="ko" hreflang="ko">한국어</a>
+        <a href="../en/edit.html" lang="en" hreflang="en">English</a>
+        <a href="../zh/edit.html" lang="zh-Hans" hreflang="zh-Hans">简体中文</a>
+        <a href="../ja/edit.html" lang="ja" hreflang="ja" aria-current="true">日本語</a>
+        <a href="../ru/edit.html" lang="ru" hreflang="ru">Русский</a>
+      </nav>
+      <div class="meta">
+        <span class="chip">v0.1.0 (7426d1c) の画面を基準</span>
+        <span class="chip">2026-12-23 更新</span>
+        <span class="chip">Windows x64</span>
+      </div>
+    </div>
+  </div>
+</header>
+
+<div class="layout gutter">
+  <details class="toc" id="toc">
+    <summary>目次</summary>
+    <ol>
+      <li class="page"><a href="index.html">はじめに</a></li>
+      <li class="page"><a href="flash.html">ファームウェア書き込み</a></li>
+      <li class="page"><a href="bootloader.html">ブートローダーのアンロック/再ロック</a></li>
+      <li class="page"><a href="dump.html">DeviceInfo ダンプ</a></li>
+      <li class="page"><a href="parse.html">DeviceInfo の解析</a></li>
+      <li class="page"><a href="advanced.html">高度な作業</a></li>
+      <li class="page current"><a href="edit.html" aria-current="page">DeviceInfo 編集</a>
+        <ol>
+          <li><a href="#edit-1">編集ウィンドウ</a></li>
+          <li><a href="#edit-2">変更内容を確認</a></li>
+        </ol></li>
+      <li class="page"><a href="progress.html">進行画面と結果</a></li>
+      <li class="page"><a href="recovery.html">再開と復元</a></li>
+      <li class="page"><a href="reference.html">設定とトラブルシューティング</a></li>
+    </ol>
+  </details>
+
+<main>
+
+<section id="edit">
+  <p>TWRP でデバイスの DeviceInfo を読み取り、フィールドを直接編集します。リージョン、ブートローダーのフラグ、ロールバックインデックスに加え、詳細タブではセキュリティ・構造フィールドまで変更できる<b>上級者向けの機能</b>です。左メニューの<b>高度な作業</b>の一覧の一番下にあります。</p>
+  <figure class="shot">
+    <div class="frame"><img src="../img/ja/deviceinfo-edit.webp" loading="lazy" alt="DeviceInfo 編集の開始画面"></div>
+    <figcaption>DeviceInfo 編集の開始画面。ユーザーデータの扱いは変更するフィールドによって異なります。</figcaption>
+  </figure>
+  <ol class="steps">
+    <li><b>高度な作業 → DeviceInfo 編集</b>を押すと、最初に<b>注意事項のウィンドウ</b>が表示されます。内容を読んで同意にチェックを入れ、<span class="ui primary">OK</span>を押します。開始画面の同意文の横の <b>?</b> でもう一度読めます。</li>
+    <li><span class="ui primary">ファイルを選択</span>で <b>EDL ローダー</b>を選びます。</li>
+    <li>モデルとバックアップ場所（<code>backup\DeviceInfo_Write</code>）を確認し、<span class="ui primary">DeviceInfo 編集を開始</span>を押します。</li>
+    <li>STEP 06 で DeviceInfo を読み取ると、編集ウィンドウが開きます。</li>
+  </ol>
+  <figure class="shot">
+    <div class="frame"><img src="../img/ja/deviceinfo-edit-notice.webp" loading="lazy" alt="DeviceInfo 編集前の注意事項"></div>
+    <figcaption>DeviceInfo 編集前の注意事項</figcaption>
+  </figure>
+
+  <h2 id="edit-1"><span class="no">1</span>編集ウィンドウ</h2>
+  <figure class="shot">
+    <div class="frame"><img src="../img/ja/deviceinfo-editor.webp" loading="lazy" alt="DeviceInfo の編集ウィンドウ"></div>
+    <figcaption>編集ウィンドウの基本タブ。現在の値が青で選択されています。</figcaption>
+  </figure>
+  <ul>
+    <li><b>基本</b>タブ — リージョン、ブートローダーの Unlock・Critical Unlock フラグ、32 個のロールバックインデックス（現在値 / 0 / カスタム）。</li>
+    <li><b>詳細</b>タブ — DeviceInfo 構造マップのすべてのフィールドを表示します。右上の<b>フィールドを検索</b>でフィールドキーや名前を探せます。入力はフィールドの形式とサイズに合っている必要があります。</li>
+    <li><b>読み取り専用フィールド</b> — 構造・セキュリティフィールドは、最初はロックされています。詳細タブの<b>錠前</b>ボタンでロックを解除すると編集できます。錠前をもう一度押すか、基本タブに移るか、すべて元の値に戻すと、再びロックされ、読み取り専用フィールドは読み取った値に戻ります。</li>
+    <li>フィールドの横の <b>?</b> で説明を読めます。</li>
+    <li><b>リージョンを変更する場合</b>は、そのリージョンの公式ファームウェアのフォルダーを編集ウィンドウで選んで検査する必要があり、ファームウェアのインストールとデータの消去も行われます。リージョンを変更しない場合は、ファームウェアをインストールせず、データを維持します。</li>
+    <li><span class="ui">すべて元の値に戻す</span> — 変更した値をすべて最初の値に戻します。</li>
+    <li><span class="ui">取り消し · 元の構成に復元</span> — DeviceInfo を変更せず、元の構成を自動で復元します。</li>
+  </ul>
+
+  <h2 id="edit-2"><span class="no">2</span>変更内容を確認</h2>
+  <p><span class="ui primary">変更内容を確認</span>を押すと、変更されるフィールドと、以前の値 → 新しい値が表示されます。確認して<span class="ui danger">適用</span>を押すと、DeviceInfo を書き込み、4096 バイト全体を読み直して検証します。</p>
+  <figure class="shot">
+    <div class="frame"><img src="../img/ja/deviceinfo-editor-review.webp" loading="lazy" alt="変更内容の確認ウィンドウ"></div>
+    <figcaption>リージョンを PRC から ROW に変更する例。この場合、公式ファームウェアのインストールとデータの消去も行われます。</figcaption>
+  </figure>
+</section>
+
+<nav class="pager" aria-label="前後のページ">
+  <a class="prev" href="advanced.html"><small>← 前へ</small>高度な作業</a>
+  <a class="next" href="progress.html"><small>次へ →</small>進行画面と結果</a>
+</nav>
+
+</main>
+</div>
+
+<footer>
+  <div class="inner gutter">lapiSwitch ユーザーガイド · v0.1.0 (7426d1c) の画面を基準 · 2026-12-23. 画面例のデバイス情報とパスはプレビュー用の値です。</div>
+</footer>
+
+<a class="top" href="#" aria-label="一番上へ">↑</a>
+
+<dialog id="zoom" aria-label="拡大した画面" data-zoom="拡大">
+  <img alt="">
+  <p></p>
+</dialog>
+
+<script src="../guide.js"></script>
+</body>
+</html>

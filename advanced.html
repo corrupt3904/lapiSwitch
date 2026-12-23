@@ -1,0 +1,225 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>고급 작업 · lapiSwitch 사용 설명서</title>
+<link rel="icon" href="img/icon.png">
+<link rel="canonical" href="https://corrupt3904.github.io/lapiSwitch/advanced.html">
+<link rel="alternate" hreflang="ko" href="https://corrupt3904.github.io/lapiSwitch/advanced.html">
+<link rel="alternate" hreflang="en" href="https://corrupt3904.github.io/lapiSwitch/en/advanced.html">
+<link rel="alternate" hreflang="zh-Hans" href="https://corrupt3904.github.io/lapiSwitch/zh/advanced.html">
+<link rel="alternate" hreflang="ja" href="https://corrupt3904.github.io/lapiSwitch/ja/advanced.html">
+<link rel="alternate" hreflang="ru" href="https://corrupt3904.github.io/lapiSwitch/ru/advanced.html">
+<link rel="alternate" hreflang="x-default" href="https://corrupt3904.github.io/lapiSwitch/en/advanced.html">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<header class="hero">
+  <div class="hero-inner gutter">
+    <a class="home" href="index.html"><img src="img/icon.png" alt="lapiSwitch 아이콘"></a>
+    <div>
+      <p class="crumb"><a class="home" href="index.html">lapiSwitch 사용 설명서</a></p>
+      <h1>고급 작업</h1>
+      <p>이미지·파티션 도구와 단순 펌웨어 플래싱</p>
+      <nav class="langs" aria-label="언어">
+        <a href="advanced.html" lang="ko" hreflang="ko" aria-current="true">한국어</a>
+        <a href="en/advanced.html" lang="en" hreflang="en">English</a>
+        <a href="zh/advanced.html" lang="zh-Hans" hreflang="zh-Hans">简体中文</a>
+        <a href="ja/advanced.html" lang="ja" hreflang="ja">日本語</a>
+        <a href="ru/advanced.html" lang="ru" hreflang="ru">Русский</a>
+      </nav>
+      <div class="meta">
+        <span class="chip">v0.1.0 (7426d1c) 화면 기준</span>
+        <span class="chip">2026-12-23 업데이트</span>
+        <span class="chip">Windows x64</span>
+      </div>
+    </div>
+  </div>
+</header>
+
+<div class="layout gutter">
+  <details class="toc" id="toc">
+    <summary>목차</summary>
+    <ol>
+      <li class="page"><a href="index.html">시작하기</a></li>
+      <li class="page"><a href="flash.html">펌웨어 플래싱</a></li>
+      <li class="page"><a href="bootloader.html">부트로더 언락/리락</a></li>
+      <li class="page"><a href="dump.html">DeviceInfo 덤프</a></li>
+      <li class="page"><a href="parse.html">DeviceInfo 파싱</a></li>
+      <li class="page current"><a href="advanced.html" aria-current="page">고급 작업</a>
+        <ol>
+          <li><a href="#image-info">이미지 검사</a></li>
+          <li><a href="#convert-xml">.x → XML 변환</a></li>
+          <li><a href="#partition-dump">파티션 덤프</a></li>
+          <li><a href="#partition-flash">파티션 플래싱</a></li>
+          <li><a href="#simple-flash">단순 펌웨어 플래싱</a></li>
+        </ol></li>
+      <li class="page"><a href="edit.html">DeviceInfo 수정</a></li>
+      <li class="page"><a href="progress.html">진행 화면과 결과</a></li>
+      <li class="page"><a href="recovery.html">이어하기와 원본 복구</a></li>
+      <li class="page"><a href="reference.html">설정과 문제 해결</a></li>
+    </ol>
+  </details>
+
+<main>
+
+<section id="advanced">
+  <p>왼쪽 메뉴의 <b>고급 작업</b>을 누르면 작업 목록이 나옵니다. 위 세 가지는 기기에 쓰지 않습니다. <b>경고 아이콘이 붙은 빨간색 작업 세 가지는 기기에 직접 쓰므로</b> 내용을 이해한 뒤에 사용하세요.</p>
+  <figure class="shot">
+    <div class="frame"><img src="img/ko/advanced.webp" loading="lazy" alt="고급 작업 목록"></div>
+    <figcaption>고급 작업 목록. 빨간색은 기기에 쓰는 작업입니다.</figcaption>
+  </figure>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>작업</th><th>하는 일</th><th>기기에 쓰기</th></tr></thead>
+      <tbody>
+        <tr><td class="k"><a href="#image-info">이미지 검사</a></td><td>이미지 파일의 AVB 정보를 봅니다.</td><td>안 함 (기기 불필요)</td></tr>
+        <tr><td class="k"><a href="#convert-xml">.x → XML 변환</a></td><td>암호화된 <code>.x</code> 파일을 XML로 저장합니다.</td><td>안 함 (기기 불필요)</td></tr>
+        <tr><td class="k"><a href="#partition-dump">파티션 덤프</a></td><td>고른 파티션을 PC에 이미지 파일로 저장합니다.</td><td>안 함 (재부팅함)</td></tr>
+        <tr><td class="k"><a href="#partition-flash">파티션 플래싱</a></td><td>고른 파티션에 파일을 쓰거나 내용을 삭제합니다.</td><td><b>씀</b></td></tr>
+        <tr><td class="k"><a href="#simple-flash">단순 펌웨어 플래싱</a></td><td>검사 없이 펌웨어 패키지를 그대로 씁니다.</td><td><b>씀</b></td></tr>
+        <tr><td class="k"><a href="edit.html">DeviceInfo 수정</a></td><td>DeviceInfo 필드를 직접 고칩니다.</td><td><b>씀</b></td></tr>
+      </tbody>
+    </table>
+  </div>
+  <div class="note danger">
+    <span class="title">파티션 플래싱과 단순 펌웨어 플래싱에는 안전장치가 없습니다</span>
+    모델, 리전, 롤백 인덱스, 서명을 확인하지 않고 <b>백업도 만들지 않습니다.</b> 잘못 쓰면 부팅되지 않을 수 있고, 이어하기와 원본 복구도 쓸 수 없습니다. 리전을 바꾸려면 <a href="flash.html">펌웨어 플래싱</a>을 사용하세요.
+  </div>
+</section>
+
+<section id="image-info">
+  <h2><span class="no">1</span>이미지 검사</h2>
+  <p>이미지 파일의 AVB 정보(서명 키, 롤백 인덱스, 해시 등)를 보여 줍니다. 파일은 읽기만 하며, 기기를 연결하지 않아도 됩니다.</p>
+  <figure class="shot">
+    <div class="frame"><img src="img/ko/image-info.webp" loading="lazy" alt="이미지 검사 결과 화면"></div>
+    <figcaption>이미지 두 개를 고르고 검사한 화면</figcaption>
+  </figure>
+  <ol class="steps">
+    <li><span class="ui primary">파일 선택</span>으로 이미지 파일(<code>.img</code>)을 고릅니다. 여러 개를 한 번에 고를 수 있고, <b>최근 파일</b>에서도 고를 수 있습니다.</li>
+    <li><span class="ui primary">검사</span>를 누르면 결과가 아래에 표시됩니다.</li>
+    <li>결과를 보관하려면 <span class="ui">결과 저장</span>을 누릅니다.</li>
+  </ol>
+</section>
+
+<section id="convert-xml">
+  <h2><span class="no">2</span>.x → XML 변환</h2>
+  <p>펌웨어의 암호화된 <code>.x</code> 파일을 복호화해 XML로 저장합니다. 원본 파일은 그대로 두며, 기기를 연결하지 않아도 됩니다.</p>
+  <figure class="shot">
+    <div class="frame"><img src="img/ko/convert-xml.webp" loading="lazy" alt="XML 변환 완료 화면"></div>
+    <figcaption>변환을 마친 화면. 저장한 폴더를 바로 열 수 있습니다.</figcaption>
+  </figure>
+  <ol class="steps">
+    <li><span class="ui primary">폴더 선택</span>으로 <code>.x</code> 파일이 있는 폴더를 고릅니다. 저장 위치는 그 안의 <code>xml</code> 폴더로 정해지며 바꿀 수 있습니다.</li>
+    <li><span class="ui primary">변환 시작</span>을 누릅니다.</li>
+  </ol>
+  <p>파일 하나라도 복호화하지 못하면 아무것도 저장하지 않습니다. 같은 이름이지만 내용이 다른 파일이 이미 있으면 덮어쓰지 않고 중단합니다.</p>
+</section>
+
+<section id="partition-dump">
+  <h2><span class="no">3</span>파티션 덤프</h2>
+  <p>EDL에서 고른 파티션을 읽어 PC에 이미지 파일로 저장합니다. 기기에는 쓰지 않습니다. ADB 또는 EDL로 연결해 시작합니다.</p>
+  <ol class="steps">
+    <li><span class="ui primary">파일 선택</span>으로 <b>EDL 로더</b>를, <span class="ui primary">폴더 선택</span>으로 저장 위치를 고릅니다.</li>
+    <li><span class="ui primary">파티션 조회</span>를 누릅니다. 기기가 EDL로 재부팅되고, 앱이 파티션 목록을 읽습니다. 진행 상황은 로그에 표시됩니다.</li>
+    <li>목록에서 저장할 파티션을 체크합니다.</li>
+    <li><span class="ui primary">덤프 시작</span>을 누릅니다. 끝나면 기기가 재부팅됩니다.</li>
+  </ol>
+  <div class="pair">
+    <figure class="shot">
+      <div class="frame"><img src="img/ko/partition-dump-scan.webp" loading="lazy" alt="파티션 목록을 읽는 화면"></div>
+      <figcaption>파티션 목록을 읽는 중</figcaption>
+    </figure>
+    <figure class="shot">
+      <div class="frame"><img src="img/ko/partition-dump.webp" loading="lazy" alt="파티션 덤프 목록 화면"></div>
+      <figcaption>덤프할 파티션을 고르는 목록</figcaption>
+    </figure>
+  </div>
+  <p>파일은 저장 위치 아래 <code>Partition_Dump_&lt;유닉스 시간&gt;</code> 폴더에 <code>&lt;파티션 이름&gt;.img</code>로 저장됩니다. 한 파티션을 읽지 못해도 나머지는 계속 저장하고, 끝에 실패한 파티션을 알려 줍니다.</p>
+  <h3 id="partition-list">파티션 목록 사용법</h3>
+  <ul>
+    <li><b>검색</b> — 목록이 열려 있는 동안 키보드로 입력하면 바로 검색창에 들어갑니다. 검색창을 먼저 누를 필요가 없습니다.</li>
+    <li><span class="ui">선택한 항목만</span> — 고른 파티션만 보여 줍니다.</li>
+    <li><span class="ui">다시 조회</span> — 첫 화면으로 돌아갑니다. 기기는 재부팅하지 않고 EDL 상태로 둡니다.</li>
+    <li><span class="ui">취소</span> — 작업을 그만두고 <b>기기를 재부팅</b>합니다.</li>
+    <li>기기가 EDL 상태로 기다리는 동안에는 왼쪽 메뉴가 잠깁니다. 다른 작업을 하려면 먼저 <span class="ui">취소</span>를 누르세요.</li>
+  </ul>
+  <div class="note warn">
+    <span class="title">덤프 파일을 공유하지 마세요</span>
+    <code>persist</code>, <code>devinfo</code> 같은 파티션에는 기기 고유 정보가 들어 있습니다.
+  </div>
+</section>
+
+<section id="partition-flash">
+  <h2><span class="no">4</span>파티션 플래싱</h2>
+  <p>EDL에서 고른 파티션에 이미지 파일을 쓰거나 내용을 삭제합니다. 파티션 이름과 파일이 맞는지는 <b>직접 확인해야 합니다.</b> 앱은 파일이 비어 있거나 파티션보다 큰 경우만 막습니다.</p>
+  <ol class="steps">
+    <li><b>EDL 로더</b>를 고르고 <span class="ui primary">파티션 조회</span>를 누릅니다.</li>
+    <li>바꿀 파티션 줄에서 <span class="ui">파일 선택</span>으로 쓸 파일을 고르거나, <span class="ui danger">삭제</span>로 내용을 지우도록 정합니다. ✕를 누르면 정한 것을 취소합니다.</li>
+    <li><span class="ui danger">변경 내용 확인</span>을 눌러 파티션과 파일을 다시 확인하고, 동의를 체크합니다.</li>
+    <li><span class="ui danger">플래싱 시작</span>을 누릅니다. 끝나면 기기가 재부팅됩니다.</li>
+  </ol>
+  <div class="pair">
+    <figure class="shot">
+      <div class="frame"><img src="img/ko/partition-flash.webp" loading="lazy" alt="파티션 플래싱 목록 화면"></div>
+      <figcaption><code>misc</code>는 삭제, <code>boot_a</code>는 파일 쓰기로 정한 목록</figcaption>
+    </figure>
+    <figure class="shot">
+      <div class="frame"><img src="img/ko/partition-review.webp" loading="lazy" alt="파티션 변경 내용 확인 창"></div>
+      <figcaption>쓰기 전 마지막 확인 창</figcaption>
+    </figure>
+  </div>
+  <p>목록 사용법은 <a href="#partition-list">파티션 덤프</a>와 같습니다. 덮어쓰거나 삭제한 데이터는 앱으로 복구할 수 없으니, 바꿀 파티션을 먼저 덤프해 두세요.</p>
+  <div class="note warn">
+    <span class="title">쓰는 도중 중단되었다면</span>
+    일부만 기록되었을 수 있습니다. 재부팅하지 말고 EDL로 연결해 다시 시도하세요.
+  </div>
+</section>
+
+<section id="simple-flash">
+  <h2><span class="no">5</span>단순 펌웨어 플래싱</h2>
+  <p>펌웨어 패키지를 검사나 수정 없이 그대로 씁니다. DeviceInfo, 리전, 국가 코드는 건드리지 않습니다. 이미 같은 리전의 펌웨어를 쓰는 기기에 펌웨어만 다시 설치할 때 쓰는 작업입니다.</p>
+  <figure class="shot">
+    <div class="frame"><img src="img/ko/simple-flash.webp" loading="lazy" alt="단순 펌웨어 플래싱 화면"></div>
+    <figcaption>폴더를 고르면 모델번호, 빌드번호, 리전, 롤백 인덱스가 참고용으로 표시됩니다.</figcaption>
+  </figure>
+  <ol class="steps">
+    <li>빨간 안내를 읽습니다.</li>
+    <li><span class="ui primary">폴더 선택</span>으로 압축을 푼 펌웨어 폴더를 고릅니다. EDL 로더는 그 폴더에서 찾습니다.</li>
+    <li>표시된 정보가 <b>내 기기와 맞는지 직접 확인</b>하고 동의를 체크합니다.</li>
+    <li><span class="ui danger">플래싱 시작</span>을 누릅니다. 펌웨어를 모두 쓰면 활성 슬롯을 A로 설정하고 재부팅합니다.</li>
+  </ol>
+  <ul>
+    <li>표시되는 정보는 <b>참고용</b>이며, 기기와 맞지 않아도 앱이 막지 않습니다.</li>
+    <li>사용자 데이터가 지워지는지는 패키지 구성에 따라 다릅니다. 지워진다고 생각하고 먼저 백업하세요.</li>
+    <li>쓰는 도중 중단되면 부팅되지 않을 수 있습니다. EDL로 연결해 다시 플래싱하세요.</li>
+  </ul>
+</section>
+
+<nav class="pager" aria-label="이전·다음 페이지">
+  <a class="prev" href="parse.html"><small>← 이전</small>DeviceInfo 파싱</a>
+  <a class="next" href="edit.html"><small>다음 →</small>DeviceInfo 수정</a>
+</nav>
+
+</main>
+</div>
+
+<footer>
+  <div class="inner gutter">lapiSwitch 사용 설명서 · v0.1.0 (7426d1c) 화면 기준 · 2026-12-23. 화면 예시의 기기 정보와 경로는 미리보기 값입니다.</div>
+</footer>
+
+<a class="top" href="#" aria-label="맨 위로">↑</a>
+
+<dialog id="zoom" aria-label="확대한 화면" data-zoom="크게 보기">
+  <img alt="">
+  <p></p>
+</dialog>
+
+<script src="guide.js"></script>
+</body>
+</html>

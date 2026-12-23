@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="zh-Hans">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>解析 DeviceInfo · lapiSwitch 使用说明</title>
+<link rel="icon" href="../img/icon.png">
+<link rel="canonical" href="https://corrupt3904.github.io/lapiSwitch/zh/parse.html">
+<link rel="alternate" hreflang="ko" href="https://corrupt3904.github.io/lapiSwitch/parse.html">
+<link rel="alternate" hreflang="en" href="https://corrupt3904.github.io/lapiSwitch/en/parse.html">
+<link rel="alternate" hreflang="zh-Hans" href="https://corrupt3904.github.io/lapiSwitch/zh/parse.html">
+<link rel="alternate" hreflang="ja" href="https://corrupt3904.github.io/lapiSwitch/ja/parse.html">
+<link rel="alternate" hreflang="ru" href="https://corrupt3904.github.io/lapiSwitch/ru/parse.html">
+<link rel="alternate" hreflang="x-default" href="https://corrupt3904.github.io/lapiSwitch/en/parse.html">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../style.css">
+</head>
+<body>
+
+<header class="hero">
+  <div class="hero-inner gutter">
+    <a class="home" href="index.html"><img src="../img/icon.png" alt="lapiSwitch 图标"></a>
+    <div>
+      <p class="crumb"><a class="home" href="index.html">lapiSwitch 使用说明</a></p>
+      <h1>解析 DeviceInfo</h1>
+      <p>按字段查看已保存的 DeviceInfo 文件。</p>
+      <nav class="langs" aria-label="语言">
+        <a href="../parse.html" lang="ko" hreflang="ko">한국어</a>
+        <a href="../en/parse.html" lang="en" hreflang="en">English</a>
+        <a href="../zh/parse.html" lang="zh-Hans" hreflang="zh-Hans" aria-current="true">简体中文</a>
+        <a href="../ja/parse.html" lang="ja" hreflang="ja">日本語</a>
+        <a href="../ru/parse.html" lang="ru" hreflang="ru">Русский</a>
+      </nav>
+      <div class="meta">
+        <span class="chip">基于 v0.1.0 (7426d1c) 的画面</span>
+        <span class="chip">更新于 2026-12-23</span>
+        <span class="chip">Windows x64</span>
+      </div>
+    </div>
+  </div>
+</header>
+
+<div class="layout gutter">
+  <details class="toc" id="toc">
+    <summary>目录</summary>
+    <ol>
+      <li class="page"><a href="index.html">入门</a></li>
+      <li class="page"><a href="flash.html">固件刷写</a></li>
+      <li class="page"><a href="bootloader.html">引导加载程序解锁/重新锁定</a></li>
+      <li class="page"><a href="dump.html">DeviceInfo 转储</a></li>
+      <li class="page current"><a href="parse.html" aria-current="page">解析 DeviceInfo</a></li>
+      <li class="page"><a href="advanced.html">高级任务</a></li>
+      <li class="page"><a href="edit.html">DeviceInfo 修改</a></li>
+      <li class="page"><a href="progress.html">进度画面与结果</a></li>
+      <li class="page"><a href="recovery.html">继续与还原</a></li>
+      <li class="page"><a href="reference.html">设置与问题解决</a></li>
+    </ol>
+  </details>
+
+<main>
+
+<section id="parse">
+  <p>按照设备结构逐个字段显示已保存的 DeviceInfo 文件（<code>.bin</code>）。<b>不会更改文件和设备</b>，也无需连接设备。</p>
+  <figure class="shot">
+    <div class="frame"><img src="../img/zh/parse.webp" loading="lazy" alt="解析 DeviceInfo 的文件选择画面"></div>
+    <figcaption>选择文件后，会显示型号和 SHA-256。最近打开过的文件可从下方列表再次打开。</figcaption>
+  </figure>
+  <ol class="steps">
+    <li>点击<span class="ui primary">选择文件</span>选择 DeviceInfo 文件，或从<b>最近的文件</b>中选择。已移动或删除的文件会显示“文件不存在”，可以用 ✕ 从列表中删除。</li>
+    <li>型号根据文件内容自动判断。如果转储文件夹中的 <code>info.json</code> 对应同一个文件，则使用其中的型号。</li>
+    <li>点击<span class="ui primary">确认</span>后会打开字段列表。</li>
+  </ol>
+  <figure class="shot">
+    <div class="frame"><img src="../img/zh/parse-view.webp" loading="lazy" alt="DeviceInfo 字段列表"></div>
+    <figcaption>字段列表。显示每个字段的名称、偏移、大小、说明和值。</figcaption>
+  </figure>
+  <ul>
+    <li>在上方的<b>搜索字段</b>中输入字段键（如 <code>is_unlocked</code>）或字段名称（如 <code>引导加载程序</code>）的一部分，就只显示匹配的字段。字段说明不在搜索范围内。</li>
+    <li>点击字段旁的 <b>?</b>，可以查看该字段作用的说明。</li>
+  </ul>
+</section>
+
+<nav class="pager" aria-label="上一页和下一页">
+  <a class="prev" href="dump.html"><small>← 上一页</small>DeviceInfo 转储</a>
+  <a class="next" href="advanced.html"><small>下一页 →</small>高级任务</a>
+</nav>
+
+</main>
+</div>
+
+<footer>
+  <div class="inner gutter">lapiSwitch 使用说明 · 基于 v0.1.0 (7426d1c) 的画面 · 2026-12-23. 画面示例中的设备信息和路径为预览值。</div>
+</footer>
+
+<a class="top" href="#" aria-label="返回顶部">↑</a>
+
+<dialog id="zoom" aria-label="放大的画面" data-zoom="放大">
+  <img alt="">
+  <p></p>
+</dialog>
+
+<script src="../guide.js"></script>
+</body>
+</html>

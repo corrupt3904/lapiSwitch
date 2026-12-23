@@ -1,0 +1,200 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Resume and recovery · lapiSwitch User Guide</title>
+<link rel="icon" href="../img/icon.png">
+<link rel="canonical" href="https://corrupt3904.github.io/lapiSwitch/en/recovery.html">
+<link rel="alternate" hreflang="ko" href="https://corrupt3904.github.io/lapiSwitch/recovery.html">
+<link rel="alternate" hreflang="en" href="https://corrupt3904.github.io/lapiSwitch/en/recovery.html">
+<link rel="alternate" hreflang="zh-Hans" href="https://corrupt3904.github.io/lapiSwitch/zh/recovery.html">
+<link rel="alternate" hreflang="ja" href="https://corrupt3904.github.io/lapiSwitch/ja/recovery.html">
+<link rel="alternate" hreflang="ru" href="https://corrupt3904.github.io/lapiSwitch/ru/recovery.html">
+<link rel="alternate" hreflang="x-default" href="https://corrupt3904.github.io/lapiSwitch/en/recovery.html">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans:wght@400;500;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../style.css">
+</head>
+<body>
+
+<header class="hero">
+  <div class="hero-inner gutter">
+    <a class="home" href="index.html"><img src="../img/icon.png" alt="lapiSwitch icon"></a>
+    <div>
+      <p class="crumb"><a class="home" href="index.html">lapiSwitch User Guide</a></p>
+      <h1>Resume and recovery</h1>
+      <p>Continue an interrupted run or go back to the original configuration.</p>
+      <nav class="langs" aria-label="Language">
+        <a href="../recovery.html" lang="ko" hreflang="ko">한국어</a>
+        <a href="../en/recovery.html" lang="en" hreflang="en" aria-current="true">English</a>
+        <a href="../zh/recovery.html" lang="zh-Hans" hreflang="zh-Hans">简体中文</a>
+        <a href="../ja/recovery.html" lang="ja" hreflang="ja">日本語</a>
+        <a href="../ru/recovery.html" lang="ru" hreflang="ru">Русский</a>
+      </nav>
+      <div class="meta">
+        <span class="chip">Based on v0.1.0 (7426d1c)</span>
+        <span class="chip">Updated 2026-12-23</span>
+        <span class="chip">Windows x64</span>
+      </div>
+    </div>
+  </div>
+</header>
+
+<div class="layout gutter">
+  <details class="toc" id="toc">
+    <summary>Contents</summary>
+    <ol>
+      <li class="page"><a href="index.html">Getting started</a></li>
+      <li class="page"><a href="flash.html">Firmware flashing</a></li>
+      <li class="page"><a href="bootloader.html">Bootloader unlock/relock</a></li>
+      <li class="page"><a href="dump.html">Dump DeviceInfo</a></li>
+      <li class="page"><a href="parse.html">Parse DeviceInfo</a></li>
+      <li class="page"><a href="advanced.html">Advanced tasks</a></li>
+      <li class="page"><a href="edit.html">DeviceInfo edit</a></li>
+      <li class="page"><a href="progress.html">Progress and results</a></li>
+      <li class="page current"><a href="recovery.html" aria-current="page">Resume and recovery</a>
+        <ol>
+          <li><a href="#resume">Resume</a></li>
+          <li><a href="#recovery">Recovery</a></li>
+        </ol></li>
+      <li class="page"><a href="reference.html">Settings and troubleshooting</a></li>
+    </ol>
+  </details>
+
+<main>
+
+<section id="resume">
+  <h2><span class="no">1</span>Resume</h2>
+  <p>If the app closed during a run or you stopped waiting, <b>“An unfinished run was found”</b> appears at the top when you open the app again. The small text below it is the task, target region and saved step (for example <code>Firmware flashing · ROW · S5</code>). Select <span class="ui primary">Review run</span>.</p>
+  <figure class="shot">
+    <div class="frame"><img src="../img/en/resume.webp" loading="lazy" alt="Saved run screen"></div>
+    <figcaption>Saved run screen</figcaption>
+  </figure>
+  <ol class="steps">
+    <li>Check the saved task, target region, user data, country code, firmware folder, backup location and current step.</li>
+    <li>Read the note and check “I have reviewed the saved settings and resume behavior.” This makes <span class="ui primary">Resume</span> available.</li>
+    <li>Select <span class="ui primary">Resume</span>. To go back to the original state instead, select <span class="ui danger">Recovery</span>.</li>
+  </ol>
+  <p>If you start a new task while an unfinished run remains, the <b>Archive run and start over</b> prompt appears. <span class="ui primary">Confirm</span> ends the old run and prepares the new one; existing backups and logs are kept.</p>
+  <div class="note warn">
+    <span class="title">When Resume is refused</span>
+    Resume and Recovery rely only on records that can be verified. If the result of a DeviceInfo write is unknown or the backup fails its check, they may refuse to go on for safety.
+  </div>
+</section>
+
+<section id="recovery">
+  <h2><span class="no">2</span>Recovery</h2>
+  <p><span class="ui danger">Restore original</span> in the left menu is for <b>a run that stopped partway and left the device in an in-between state</b>. It uses the backup made at the start of that run to return the device to its earlier configuration. It does not undo finished runs; it safely winds up unfinished ones.</p>
+
+  <h3 id="recovery-scope">What Recovery restores</h3>
+  <ul>
+    <li><b>Original vendor_boot, Recovery and GPT</b> — a run changes these for a while to boot TWRP. They are restored from the STEP 03 backup and read back to verify them.</li>
+    <li><b>The whole earlier DeviceInfo (4096 bytes)</b> — if the run already wrote DeviceInfo, the earlier values are restored and verified in TWRP. The region, bootloader flags, rollback indices and any other changed fields all go back.</li>
+  </ul>
+  <p>Nothing else is restored, such as deleted user data or the installed firmware version.</p>
+
+  <h3 id="recovery-ok">When it can be used</h3>
+  <p>In every case, <b>the run must have stopped before STEP 09, the firmware installation, began</b>. This covers firmware flashing, bootloader unlock/relock, and DeviceInfo dump and edit.</p>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Where the run stopped</th><th>State of the device</th><th>What Recovery does</th></tr></thead>
+      <tbody>
+        <tr>
+          <td class="k">After STEP 03 Back up originals<br>to STEP 05 Connect TWRP</td>
+          <td>The GPT and Recovery are set up for TWRP. The device may boot TWRP or not boot normally. DeviceInfo is unchanged.</td>
+          <td>Leaves DeviceInfo alone and restores only the original vendor_boot, Recovery and GPT in EDL. <b>No TWRP connection is needed.</b></td>
+        </tr>
+        <tr>
+          <td class="k">STEP 06, after reading DeviceInfo,<br>before writing</td>
+          <td>The app closed or the connection broke while the editor or rollback warning was open. DeviceInfo is still unchanged.</td>
+          <td>Same as above. DeviceInfo is not written; only the original partitions are restored.</td>
+        </tr>
+        <tr>
+          <td class="k">STEP 06 after write and verify<br>to STEP 07 Connect EDL</td>
+          <td>DeviceInfo has changed, and the partitions are still set up for TWRP. If the region changed, it no longer matches the firmware and the device may not boot.</td>
+          <td>Restores and verifies the earlier DeviceInfo in TWRP, then restores the original partitions in EDL.</td>
+        </tr>
+        <tr>
+          <td class="k">After STEP 08 Restore / verify<br>to just before STEP 09</td>
+          <td>The partitions are back, but DeviceInfo is changed. With firmware flashing, the region is new and the firmware is old, so the device may not boot.</td>
+          <td>Same as above. Restores the earlier DeviceInfo, then checks and restores the original partitions again.</td>
+        </tr>
+        <tr>
+          <td class="k">Recovery itself stopped partway</td>
+          <td>The connection broke or you stopped waiting during Recovery.</td>
+          <td>Start again with the same backup and it carries on from its record. DeviceInfo that was already restored and verified is not written again.</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+  <p>If you select <span class="ui">Cancel · Restore originals</span> in the editor, or cancel at the rollback index warning, the app does this automatically. If that automatic recovery stopped partway, start it again here with the same backup.</p>
+
+  <h3 id="recovery-no">When it cannot be used</h3>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Situation</th><th>Reason and what to do instead</th></tr></thead>
+      <tbody>
+        <tr><td class="k">After STEP 09, the firmware installation, began</td><td>Once any new firmware is written, going back to the old GPT and Recovery is more dangerous, so it is blocked. Use <b>Resume</b> (<a href="#resume">Resume</a>) to finish the installation.</td></tr>
+        <tr><td class="k">Runs that finished normally</td><td>Finished runs cannot be recovered. Reverse the bootloader with the opposite task (unlock ↔ relock), DeviceInfo values with <b>DeviceInfo edit</b>, and the region by flashing the original region's firmware again.</td></tr>
+        <tr><td class="k">Simple firmware flashing,<br>partition dump and flash</td><td>These tasks make no backup, so there is no original to go back to. Resume is not supported either. If one was interrupted, connect in EDL and run the same task again from the start.</td></tr>
+        <tr><td class="k">Unknown result of a DeviceInfo write</td><td>If the connection broke while writing and there is nothing to verify against, the app cannot tell whether restoring is safe and refuses. Use <b>Resume</b> first, so the app reads the device again and settles the result.</td></tr>
+        <tr><td class="k">DeviceInfo read in TWRP is not as expected</td><td>If it is neither the original nor what this run wrote, another tool or run may have changed it, so the app stops without writing anything.</td></tr>
+        <tr><td class="k">Damaged backup or another device</td><td>It is refused if backup files were changed or are missing (hash mismatch), or if the connected device is not the one that was backed up. Always keep the whole backup folder.</td></tr>
+        <tr><td class="k">Backups from an earlier app version</td><td>They cannot be opened in this version. Recover with the version that made the backup.</td></tr>
+        <tr><td class="k">Neither EDL nor TWRP connects</td><td>Recovery needs to communicate with the device. It cannot be used if a hardware fault keeps the 9008 (EDL) device from appearing.</td></tr>
+        <tr><td class="k">Going back to older firmware</td><td>There is no function that returns the whole installed firmware to an earlier version.</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h3 id="recovery-steps">Recovery steps</h3>
+  <figure class="shot">
+    <div class="frame"><img src="../img/en/recovery.webp" loading="lazy" alt="Recovery screen"></div>
+    <figcaption>The Recovery screen. Choose the backup and loader and check the box to make <span class="ui">Restore original</span> available.</figcaption>
+  </figure>
+  <ol class="steps">
+    <li>Connect <b>only the device that was backed up</b>, in <b>TWRP (ADB Recovery) or EDL</b>. If it boots TWRP, connect it as it is; if it does not boot, put it in EDL (9008).</li>
+    <li>Select <span class="ui primary">Choose folder</span> and pick the backup folder of the interrupted run (for example <code>backup\firmware_flashing\TB520FU_…</code>). The app checks the files and hashes and shows the model, slot, region, number of files and DeviceInfo state (before writing / change verified / result unknown).</li>
+    <li>Select <span class="ui primary">Choose file</span> and pick the <b>EDL loader</b> for the device.</li>
+    <li>Read the red notice and check the box that confirms this is the device the backup was made from and that you want its original region and configuration back.</li>
+    <li>Select <span class="ui primary">Restore original</span>. It runs in this order: check files → connect EDL → restore / verify → finish.</li>
+  </ol>
+
+  <h3 id="recovery-twrp">Starting in TWRP or in EDL</h3>
+  <ul>
+    <li><b>Starting in TWRP</b> — DeviceInfo is read and compared first.
+      <ul>
+        <li>If it equals the original, DeviceInfo is not written.</li>
+        <li>If it equals what this run wrote, the whole earlier DeviceInfo is written and verified.</li>
+        <li>If it is neither, the app stops without writing anything.</li>
+      </ul>
+      After that, it switches to EDL and restores the original vendor_boot, Recovery and GPT.</li>
+    <li><b>Starting in EDL</b> — if the run stopped before writing DeviceInfo, the original partitions are restored at once. If DeviceInfo was changed, the app prepares a vendor_boot for the current region and the official TWRP, reboots to TWRP, restores DeviceInfo as above, and then restores the partitions in EDL.</li>
+  </ul>
+  <p>When it is done, the run is archived and no longer offered for Resume. A run whose backup was used for Recovery cannot be continued; start it again from the beginning.</p>
+</section>
+
+<nav class="pager" aria-label="Previous and next page">
+  <a class="prev" href="progress.html"><small>← Previous</small>Progress and results</a>
+  <a class="next" href="reference.html"><small>Next →</small>Settings and troubleshooting</a>
+</nav>
+
+</main>
+</div>
+
+<footer>
+  <div class="inner gutter">lapiSwitch User Guide · Based on v0.1.0 (7426d1c) · 2026-12-23. Device details and paths in the pictures are preview values.</div>
+</footer>
+
+<a class="top" href="#" aria-label="Back to top">↑</a>
+
+<dialog id="zoom" aria-label="Enlarged picture" data-zoom="enlarge">
+  <img alt="">
+  <p></p>
+</dialog>
+
+<script src="../guide.js"></script>
+</body>
+</html>

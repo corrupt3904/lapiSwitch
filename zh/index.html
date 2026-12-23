@@ -1,0 +1,276 @@
+<!doctype html>
+<html lang="zh-Hans">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>lapiSwitch 使用说明</title>
+<link rel="icon" href="../img/icon.png">
+<link rel="canonical" href="https://corrupt3904.github.io/lapiSwitch/zh/">
+<link rel="alternate" hreflang="ko" href="https://corrupt3904.github.io/lapiSwitch/">
+<link rel="alternate" hreflang="en" href="https://corrupt3904.github.io/lapiSwitch/en/">
+<link rel="alternate" hreflang="zh-Hans" href="https://corrupt3904.github.io/lapiSwitch/zh/">
+<link rel="alternate" hreflang="ja" href="https://corrupt3904.github.io/lapiSwitch/ja/">
+<link rel="alternate" hreflang="ru" href="https://corrupt3904.github.io/lapiSwitch/ru/">
+<link rel="alternate" hreflang="x-default" href="https://corrupt3904.github.io/lapiSwitch/en/">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../style.css">
+</head>
+<body>
+
+<header class="hero">
+  <div class="hero-inner gutter">
+    <a class="home" href="index.html"><img src="../img/icon.png" alt="lapiSwitch 图标"></a>
+    <div>
+      <h1>lapiSwitch 使用说明</h1>
+      <p>按画面顺序介绍 Lenovo TB520FU（<code>lapis</code>）和 TB522FU（<code>mojito</code>）的固件刷写（更改区域）、引导加载程序解锁/重新锁定、DeviceInfo 转储、解析、修改以及高级任务。</p>
+      <nav class="langs" aria-label="语言">
+        <a href="../index.html" lang="ko" hreflang="ko">한국어</a>
+        <a href="../en/index.html" lang="en" hreflang="en">English</a>
+        <a href="../zh/index.html" lang="zh-Hans" hreflang="zh-Hans" aria-current="true">简体中文</a>
+        <a href="../ja/index.html" lang="ja" hreflang="ja">日本語</a>
+        <a href="../ru/index.html" lang="ru" hreflang="ru">Русский</a>
+      </nav>
+      <div class="meta">
+        <span class="chip">基于 v0.1.0 (7426d1c) 的画面</span>
+        <span class="chip">更新于 2026-12-23</span>
+        <span class="chip">Windows x64</span>
+      </div>
+    </div>
+  </div>
+</header>
+
+<div class="layout gutter">
+  <details class="toc" id="toc">
+    <summary>目录</summary>
+    <ol>
+      <li class="page current"><a href="index.html" aria-current="page">入门</a>
+        <ol>
+          <li><a href="#before">开始之前</a></li>
+          <li><a href="#prepare">准备与支持条件</a></li>
+          <li><a href="#install">安装与驱动</a></li>
+          <li><a href="#connect">连接设备与设备画面</a></li>
+        </ol></li>
+      <li class="page"><a href="flash.html">固件刷写</a></li>
+      <li class="page"><a href="bootloader.html">引导加载程序解锁/重新锁定</a></li>
+      <li class="page"><a href="dump.html">DeviceInfo 转储</a></li>
+      <li class="page"><a href="parse.html">解析 DeviceInfo</a></li>
+      <li class="page"><a href="advanced.html">高级任务</a></li>
+      <li class="page"><a href="edit.html">DeviceInfo 修改</a></li>
+      <li class="page"><a href="progress.html">进度画面与结果</a></li>
+      <li class="page"><a href="recovery.html">继续与还原</a></li>
+      <li class="page"><a href="reference.html">设置与问题解决</a></li>
+    </ol>
+  </details>
+
+<main>
+
+<section id="before">
+  <h2><span class="no">1</span>开始之前</h2>
+  <p class="lead">lapiSwitch 会直接操作平板的 DeviceInfo 和分区。请在完全理解以下内容后再开始。</p>
+
+  <div class="note danger">
+    <span class="title">请务必阅读</span>
+    <ul>
+      <li>更改固件或区域可能导致<b>无法开机（变砖）、设备损坏或数据丢失</b>，且不保证能够恢复。</li>
+      <li><b>固件刷写（更改区域）和引导加载程序解锁/重新锁定一定会清除用户数据。</b>平板上的应用、照片和账户都会被删除。</li>
+      <li>如果错误修改 DeviceInfo 的安全或结构字段，设备可能无法开机，或安全状态发生变化。</li>
+      <li>制造商保修可能失效，维修和支持也可能受限。</li>
+      <li>lapiSwitch 是用于研究和实验的<b>非官方工具</b>，不是 Lenovo 的官方软件。在法律允许的范围内按“原样”提供，不附带任何保证。</li>
+    </ul>
+  </div>
+
+  <p>操作前，请把照片、文档等个人文件另行保存到电脑或云端。<b>应用创建的原始备份文件夹和日志，在任务结束后也请保留，不要删除。</b>还原时必须用到它们。</p>
+
+  <h3>任务一览</h3>
+  <p>在应用左侧菜单中选择任务。固件刷写、引导加载程序解锁/重新锁定、DeviceInfo 转储和修改会先备份原始分区，在 TWRP 中处理 DeviceInfo，然后恢复原始配置（GPT、Recovery、vendor_boot）。高级任务中的分区任务和简单固件刷写<b>不会创建备份。</b></p>
+  <div class="tasks">
+    <a href="flash.html"><span class="t">固件刷写</span><p>安装官方固件并更改区域。会清除数据。</p></a>
+    <a href="bootloader.html"><span class="t">引导加载程序解锁/重新锁定</span><p>仅更改 Unlock 和 Critical Unlock 标志。会清除数据。</p></a>
+    <a href="dump.html"><span class="t">DeviceInfo 转储</span><p>将 DeviceInfo 保存为文件。保留数据。</p></a>
+    <a href="parse.html"><span class="t">解析 DeviceInfo</span><p>按字段查看已保存的文件。无需设备。</p></a>
+    <a href="advanced.html"><span class="t">高级任务</span><p>检查镜像、XML 转换、分区转储与刷写、简单固件刷写。</p></a>
+    <a href="edit.html"><span class="t">DeviceInfo 修改</span><p>位于高级任务中。直接修改字段，是否清除数据取决于所改的字段。</p></a>
+    <a href="recovery.html"><span class="t">继续与还原</span><p>继续被中断的任务，或恢复到原始配置。</p></a>
+  </div>
+  <p>您要做的是选择设置、确认途中出现的重启提示，并始终保持 USB 连接。</p>
+
+  <div class="note">
+    <span class="title">关于本文中的画面</span>
+    本说明书描述截至 2026-12-23 的最新源代码。公开的预发布版 <code>v0.1.0-pre.2</code> 可能尚未包含部分功能，例如高级任务、启动时的免责声明和 TB522FU 写入支持。画面在预览（演示）模式下截取。序列号、固件路径、版本号和 DeviceInfo 值均为示例，实际画面会显示所连接设备和所选文件的值。点击图片可放大。
+  </div>
+</section>
+
+<section id="prepare">
+  <h2><span class="no">2</span>准备与支持条件</h2>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>项目</th><th>条件</th></tr></thead>
+      <tbody>
+        <tr><td class="k">电脑操作系统</td><td><b>仅限 Windows x64</b></td></tr>
+        <tr><td class="k">平板</td><td><b>Lenovo TB520FU（<code>lapis</code>）</b>、<b>TB522FU（<code>mojito</code>）</b>：支持所有任务<br>其他型号会被阻止。</td></tr>
+        <tr><td class="k">已安装的国行固件（PRC）</td><td>TB520FU：<code>ZUXOS_1.5.10.186</code> 及更早版本，也允许更早的 PRC ZUI 系列<br>TB522FU：构建日期 2026-11-25（<code>…261125C</code>）及更早</td></tr>
+        <tr><td class="k">已安装的国际版固件（ROW）</td><td>TB520FU：<code>ZUI_18.5.10.037</code> 及更早版本<br>TB522FU：构建日期 2026-10-20（<code>…261020W</code>）及更早</td></tr>
+        <tr><td class="k">固件刷写</td><td>要安装的官方固件解压后的文件夹</td></tr>
+        <tr><td class="k">其他设备任务</td><td>适用于设备的 EDL 加载程序文件（<code>.melf</code>、<code>.xml</code>、<code>.x</code>），通常在官方固件文件夹中。简单固件刷写会自行在固件文件夹中查找加载程序。</td></tr>
+        <tr><td class="k">连接环境</td><td>可传输数据的稳定 USB 线、充足的电量，以及用于下载 TWRP 和驱动的网络连接</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p>版本上限针对<b>平板上当前安装的固件</b>，所列版本或日期本身也允许。要安装的固件包由应用另行检查。如果设备固件被确认为原厂固件且比上限更新，任务会被阻止。如果无法确认为原厂固件，会出现<b>无法确认原厂固件</b>窗口，提示可能是自定义 ROM、GSI 或测试版本，选择<span class="ui primary">继续操作</span>后才会继续（<a href="progress.html#progress">进度画面</a>）。</p>
+
+  <h3>设置平板</h3>
+  <ol class="steps">
+    <li>在平板的<b>设置 → 关于平板电脑</b>中连续点击<b>版本号</b>，开启开发者选项。菜单名称和位置可能因固件版本而略有不同。</li>
+    <li>开启<b>开发者选项 → USB 调试</b>。</li>
+    <li>请充足电量。操作途中断电很危险。</li>
+    <li>请直接连接电脑本体的 USB 接口，不要使用集线器或延长线。</li>
+  </ol>
+
+  <h3>准备电脑</h3>
+  <ul>
+    <li>要刷写固件，请下载目标区域的官方固件并<b>解压</b>。在应用中选择的是解压后的文件夹，而不是压缩包。</li>
+    <li>请关闭 Lenovo <b>Software Fix</b> 和其他 ADB 工具（Android Studio、投屏应用等）。它们可能导致断开连接或冲突。应用检测到时会显示关闭按钮（<a href="#connect">连接设备与设备画面</a>）。</li>
+  </ul>
+</section>
+
+<section id="install">
+  <h2><span class="no">3</span>安装与驱动</h2>
+  <ol class="steps">
+    <li>从 <a href="https://github.com/corrupt3904/lapiSwitch/releases">GitHub Releases</a> 下载 Windows ZIP 文件和 <code>.zip.sha256</code> 校验文件。</li>
+    <li>核对校验值。在 PowerShell 中运行下面的命令，结果必须与 <code>.zip.sha256</code> 文件中的值一致。
+      <div class="card mono" style="line-height:1.6;padding:10px 14px;">Get-FileHash &lt;下载的 ZIP 文件路径&gt; -Algorithm SHA256</div>
+    </li>
+    <li>解压 ZIP 并运行 <code>lapiSwitch.exe</code>。无需安装。</li>
+    <li>阅读<b>免责声明</b>窗口，勾选同意后点击<span class="ui primary">继续操作</span>。</li>
+    <li>如果缺少 USB 驱动，画面上方会出现提示。请点击<span class="ui primary">下载并安装</span>。Windows 会请求管理员权限。</li>
+  </ol>
+
+  <h3>启动时的免责声明</h3>
+  <p>每次运行应用时，都会先出现<b>免责声明</b>窗口。勾选同意后<span class="ui primary">继续操作</span>才可用，同意之前无法进行其他操作。可以在窗口右上角更改应用语言。如果不同意，请点击<span class="ui">关闭应用</span>。</p>
+  <figure class="shot">
+    <div class="frame"><img src="../img/zh/disclaimer.webp" loading="lazy" alt="免责声明窗口"></div>
+    <figcaption>运行应用后最先出现的免责声明窗口</figcaption>
+  </figure>
+
+  <h3>安装 USB 驱动</h3>
+  <figure class="shot">
+    <div class="frame"><img src="../img/zh/drivers.webp" loading="lazy" alt="缺少所需驱动时的提示"></div>
+    <figcaption>缺少所需驱动时画面上方的提示。点击右侧按钮即可安装。</figcaption>
+  </figure>
+
+  <h3>驱动更新通知</h3>
+  <p>已安装驱动时，应用会与 GitHub 上最新的 Qualcomm 驱动版本比较。如有更新的版本，会出现黄色的<b>驱动程序更新可用</b>通知。</p>
+  <figure class="shot">
+    <div class="frame"><img src="../img/zh/driver-update.webp" loading="lazy" alt="驱动更新通知"></div>
+    <figcaption>显示已安装版本和可安装版本的更新通知</figcaption>
+  </figure>
+  <ul>
+    <li><span class="ui primary">更新</span> — 下载并安装新驱动。更新是可选的，显示通知时也可以执行任务。</li>
+    <li><span class="ui">不再显示</span> — 隐藏此版本的通知。有更新的版本时会再次提示。隐藏后仍可在设置 → USB 驱动中更新。</li>
+    <li>未连接网络时不会显示通知。</li>
+  </ul>
+
+  <h3>应用新版本通知</h3>
+  <p>应用启动时会检查 GitHub 上是否有新版本。如有，会出现<b>有新版本可用</b>通知，点击<span class="ui primary">打开发布页面</span>可打开下载页面。应用不会自行更新。</p>
+  <figure class="shot">
+    <div class="frame"><img src="../img/zh/app-update.webp" loading="lazy" alt="应用新版本通知"></div>
+    <figcaption>显示当前版本和新版本的通知</figcaption>
+  </figure>
+
+  <h3>驱动方式</h3>
+  <p>也可以在<b>设置 → USB 驱动</b>中查看和更改驱动方式（<a href="reference.html#settings">设置</a>）。</p>
+  <ul>
+    <li><b>Kernel</b>（默认，与 LTBox 相同）：使用 Qualcomm 串口驱动。没有特殊原因时请使用此方式。</li>
+    <li><b>Userspace</b>：使用 WinUSB / libusb。EDL（9008）设备必须安装 WinUSB 驱动。</li>
+  </ul>
+</section>
+
+<section id="connect">
+  <h2><span class="no">4</span>连接设备与设备画面</h2>
+  <p>在平板开机状态下连接 USB，<b>设备</b>画面会显示其信息。随时点击左上角的设备卡片即可返回此画面。连接状态约每 3 秒自动检查一次，任务进行期间会暂停检查。</p>
+
+  <figure class="shot">
+    <div class="frame">
+      <img src="../img/zh/dashboard.webp" loading="lazy" alt="设备正常连接时的设备画面">
+      <span class="pin" style="--x:25.6%;--y:8.0%">1</span>
+      <span class="pin" style="--x:1.8%;--y:23.2%">2</span>
+      <span class="pin" style="--x:1.8%;--y:86.1%">3</span>
+      <span class="pin" style="--x:27.0%;--y:20.2%">4</span>
+      <span class="pin" style="--x:27.0%;--y:41.5%">5</span>
+      <span class="pin" style="--x:96.0%;--y:57.0%">6</span>
+      <span class="pin" style="--x:27.0%;--y:96.4%">7</span>
+    </div>
+    <figcaption>设备正常连接时的设备画面</figcaption>
+  </figure>
+  <ol class="legend">
+    <li><b class="n">1</b><span><b>设备卡片</b> — 设备名称、型号和连接状态标记（<code>ADB</code>、<code>Fastboot</code>、<code>EDL</code>、<code>ADB · Recovery</code>（TWRP））。没有连接设备或无法读取信息时，名称处显示“—”。</span></li>
+    <li><b class="n">2</b><span><b>任务菜单</b> — 固件刷写、引导加载程序解锁/重新锁定、DeviceInfo 转储、解析 DeviceInfo、高级任务。当前无法执行的任务显示为灰色。</span></li>
+    <li><b class="n">3</b><span><span class="ui danger">开始还原</span>（<a href="recovery.html#recovery">还原</a>）和<b>设置</b>（<a href="reference.html#settings">设置</a>）。最下方显示应用版本和提交编号。</span></li>
+    <li><b class="n">4</b><span><b>设备摘要</b> — 设备名称、型号、Android 版本、连接状态。</span></li>
+    <li><b class="n">5</b><span><b>设备信息</b> — 内存与存储空间、活动槽位（a/b）、已安装的固件、回滚保护状态、序列号。</span></li>
+    <li><b class="n">6</b><span><b>支持状态</b> — 显示所连接的设备是否受支持。</span></li>
+    <li><b class="n">7</b><span>连接状态自动检查的说明。</span></li>
+  </ol>
+
+  <h3>需要授权 USB 调试时</h3>
+  <p>首次连接时，平板上会出现<b>“允许 USB 调试吗？”</b>窗口。请勾选<b>一律允许使用这台计算机进行调试</b>，然后点击<b>允许</b>。授权之前，状态显示为 <code>ADB · 需要授权</code>，设备信息显示为“—”。</p>
+  <figure class="shot">
+    <div class="frame"><img src="../img/zh/unauthorized.webp" loading="lazy" alt="ADB 需要授权时的设备画面"></div>
+    <figcaption>尚未授权 USB 调试的状态。在平板上允许后，信息会自动显示。</figcaption>
+  </figure>
+
+  <h3>通过 EDL 连接时</h3>
+  <p>在 EDL（9008）模式下，设备不会提供型号信息，因此名称和型号显示为“—”。EDL 状态下也可以开始任务，应用会在任务初期读取设备分区来确认型号和槽位。Fastboot 状态下无法开始任务。</p>
+  <figure class="shot">
+    <div class="frame"><img src="../img/zh/dashboard-edl.webp" loading="lazy" alt="通过 EDL 连接时的设备画面"></div>
+    <figcaption>通过 EDL 连接的状态</figcaption>
+  </figure>
+
+  <h3>与其他程序冲突时</h3>
+  <p>如果其他程序的 ADB 服务器占用了设备，会显示 <code>ADB · 服务器冲突</code>。点击上方提示中的<span class="ui primary">停止 ADB 服务器</span>，即可停止冲突的服务器并重新连接。</p>
+  <figure class="shot">
+    <div class="frame"><img src="../img/zh/adb-conflict.webp" loading="lazy" alt="ADB 服务器冲突提示"></div>
+    <figcaption>其他 ADB 服务器占用连接的状态</figcaption>
+  </figure>
+
+  <p>如果 Lenovo <b>Software Fix</b> 正在运行，可能会断开设备连接，因此会出现关闭提示。点击<span class="ui primary">强制关闭</span>会出现确认窗口，再点击<span class="ui primary">关闭</span>后，Windows 会请求管理员权限。</p>
+  <div class="pair">
+    <figure class="shot">
+      <div class="frame"><img src="../img/zh/software-fix.webp" loading="lazy" alt="关闭 Software Fix 的提示"></div>
+      <figcaption>Software Fix 正在运行时的提示</figcaption>
+    </figure>
+    <figure class="shot">
+      <div class="frame"><img src="../img/zh/software-fix-confirm.webp" loading="lazy" alt="关闭 Software Fix 的确认窗口"></div>
+      <figcaption>强制关闭的确认窗口。允许管理员权限请求后才会关闭。</figcaption>
+    </figure>
+  </div>
+
+  <div class="note">
+    <span class="title">不支持的设备</span>
+    连接其他型号时，支持状态会显示提示并阻止任务。请<b>只连接一台</b>设备。
+  </div>
+</section>
+
+<nav class="pager" aria-label="上一页和下一页">
+  <a class="next" href="flash.html"><small>下一页 →</small>固件刷写</a>
+</nav>
+
+</main>
+</div>
+
+<footer>
+  <div class="inner gutter">lapiSwitch 使用说明 · 基于 v0.1.0 (7426d1c) 的画面 · 2026-12-23. 画面示例中的设备信息和路径为预览值。</div>
+</footer>
+
+<a class="top" href="#" aria-label="返回顶部">↑</a>
+
+<dialog id="zoom" aria-label="放大的画面" data-zoom="放大">
+  <img alt="">
+  <p></p>
+</dialog>
+
+<script src="../guide.js"></script>
+</body>
+</html>

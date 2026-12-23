@@ -1,0 +1,207 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Progress and results · lapiSwitch User Guide</title>
+<link rel="icon" href="../img/icon.png">
+<link rel="canonical" href="https://corrupt3904.github.io/lapiSwitch/en/progress.html">
+<link rel="alternate" hreflang="ko" href="https://corrupt3904.github.io/lapiSwitch/progress.html">
+<link rel="alternate" hreflang="en" href="https://corrupt3904.github.io/lapiSwitch/en/progress.html">
+<link rel="alternate" hreflang="zh-Hans" href="https://corrupt3904.github.io/lapiSwitch/zh/progress.html">
+<link rel="alternate" hreflang="ja" href="https://corrupt3904.github.io/lapiSwitch/ja/progress.html">
+<link rel="alternate" hreflang="ru" href="https://corrupt3904.github.io/lapiSwitch/ru/progress.html">
+<link rel="alternate" hreflang="x-default" href="https://corrupt3904.github.io/lapiSwitch/en/progress.html">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans:wght@400;500;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../style.css">
+</head>
+<body>
+
+<header class="hero">
+  <div class="hero-inner gutter">
+    <a class="home" href="index.html"><img src="../img/icon.png" alt="lapiSwitch icon"></a>
+    <div>
+      <p class="crumb"><a class="home" href="index.html">lapiSwitch User Guide</a></p>
+      <h1>Progress and results</h1>
+      <p>The steps, prompts, completion and interruption shared by all tasks</p>
+      <nav class="langs" aria-label="Language">
+        <a href="../progress.html" lang="ko" hreflang="ko">한국어</a>
+        <a href="../en/progress.html" lang="en" hreflang="en" aria-current="true">English</a>
+        <a href="../zh/progress.html" lang="zh-Hans" hreflang="zh-Hans">简体中文</a>
+        <a href="../ja/progress.html" lang="ja" hreflang="ja">日本語</a>
+        <a href="../ru/progress.html" lang="ru" hreflang="ru">Русский</a>
+      </nav>
+      <div class="meta">
+        <span class="chip">Based on v0.1.0 (7426d1c)</span>
+        <span class="chip">Updated 2026-12-23</span>
+        <span class="chip">Windows x64</span>
+      </div>
+    </div>
+  </div>
+</header>
+
+<div class="layout gutter">
+  <details class="toc" id="toc">
+    <summary>Contents</summary>
+    <ol>
+      <li class="page"><a href="index.html">Getting started</a></li>
+      <li class="page"><a href="flash.html">Firmware flashing</a></li>
+      <li class="page"><a href="bootloader.html">Bootloader unlock/relock</a></li>
+      <li class="page"><a href="dump.html">Dump DeviceInfo</a></li>
+      <li class="page"><a href="parse.html">Parse DeviceInfo</a></li>
+      <li class="page"><a href="advanced.html">Advanced tasks</a></li>
+      <li class="page"><a href="edit.html">DeviceInfo edit</a></li>
+      <li class="page current"><a href="progress.html" aria-current="page">Progress and results</a>
+        <ol>
+          <li><a href="#progress">Progress screen</a></li>
+          <li><a href="#result">Completion and interruption</a></li>
+        </ol></li>
+      <li class="page"><a href="recovery.html">Resume and recovery</a></li>
+      <li class="page"><a href="reference.html">Settings and troubleshooting</a></li>
+    </ol>
+  </details>
+
+<main>
+
+<section id="progress">
+  <h2><span class="no">1</span>Progress screen</h2>
+  <p>Once a run starts, the steps go on automatically. Firmware flashing and DeviceInfo edit have 10 steps; bootloader unlock/relock and DeviceInfo dump have 9, without the firmware installation. Simple firmware flashing and the partition tasks have 4: file check, EDL connection, write (or dump) and finish (<a href="advanced.html">Advanced tasks</a>). The left menu is locked during a run.</p>
+
+  <div class="note danger">
+    <span class="title">Never do this during a run</span>
+    Do not unplug the USB cable, close the app or let the PC sleep. The live log is saved automatically.
+  </div>
+
+  <figure class="shot">
+    <div class="frame">
+      <img src="../img/en/progress.webp" loading="lazy" alt="Progress screen while installing firmware">
+      <span class="pin" style="--x:26.5%;--y:29.1%">1</span>
+      <span class="pin" style="--x:26.5%;--y:35.4%">2</span>
+      <span class="pin" style="--x:26.5%;--y:44.9%">3</span>
+      <span class="pin" style="--x:69.1%;--y:52.6%">4</span>
+      <span class="pin" style="--x:26.5%;--y:64.9%">5</span>
+      <span class="pin" style="--x:26.5%;--y:75.6%">6</span>
+      <span class="pin" style="--x:26.5%;--y:82.1%">7</span>
+      <span class="pin" style="--x:26.5%;--y:96.4%">8</span>
+    </div>
+    <figcaption>STEP 09, installing firmware</figcaption>
+  </figure>
+  <ol class="legend">
+    <li><b class="n">1</b><span><b>Overall progress</b> — based on the expected time of each step; the firmware step uses the real amount transferred.</span></li>
+    <li><b class="n">2</b><span>Number and name of the current step.</span></li>
+    <li><b class="n">3</b><span><b>Step cards</b> — finished steps are marked ✓.</span></li>
+    <li><b class="n">4</b><span>The step in progress (blue border).</span></li>
+    <li><b class="n">5</b><span>Rollback indices of the device and the firmware.</span></li>
+    <li><b class="n">6</b><span>Details of the firmware step (partition name and share transferred).</span></li>
+    <li><b class="n">7</b><span><b>Live log</b> — a detailed record, also saved to the log file.</span></li>
+    <li><b class="n">8</b><span>Reminder text. If a connection takes longer than 30 seconds, a <span class="ui danger">Stop operation</span> button appears to the right.</span></li>
+  </ol>
+
+  <h3>The steps</h3>
+  <div class="stepgrid">
+    <div class="stepcard"><div class="s">STEP 01</div><div class="t">Check files</div><p>Checks the firmware (when flashing) and the official TWRP file for the device. TWRP is downloaded from a fixed release, and its size and SHA-256 are checked every time it is used.</p></div>
+    <div class="stepcard"><div class="s">STEP 02</div><div class="t">Device / slot</div><p>Checks the connection mode, model and active slot, then switches to EDL for the backup. The tablet reboots.</p></div>
+    <div class="stepcard"><div class="s">STEP 03</div><div class="t">Back up originals</div><p>First reads the installed firmware version from the device's partitions and checks it against the limit. Then backs up the original GPT, Recovery, vendor_boot, misc and device-unique partitions, and reads them back to check their size and SHA-256.</p></div>
+    <div class="stepcard"><div class="s">STEP 04</div><div class="t">Prepare GPT / TWRP</div><p>Prepares the GPT and Recovery so that the tablet can boot TWRP.</p></div>
+    <div class="stepcard"><div class="s">STEP 05</div><div class="t">Connect TWRP</div><p>After the reboot prompt, the tablet boots TWRP Recovery. The app waits for TWRP's ADB connection and checks the device again.</p></div>
+    <div class="stepcard"><div class="s">STEP 06</div><div class="t">Update / verify DeviceInfo</div><p>Reads DeviceInfo twice and backs it up to the PC, applies the changes, then reads back all 4096 bytes to verify them. A dump only reads and saves.</p></div>
+    <div class="stepcard"><div class="s">STEP 07</div><div class="t">Connect EDL</div><p>After the reboot prompt, goes back to EDL. This usually takes about a minute.</p></div>
+    <div class="stepcard"><div class="s">STEP 08</div><div class="t">Restore / verify</div><p>Restores and verifies the original GPT, Recovery and vendor_boot backed up in STEP 03.</p></div>
+    <div class="stepcard"><div class="s">STEP 09</div><div class="t">Install firmware</div><p>Only for firmware flashing, or a DeviceInfo edit that changes the region. Installs the official firmware and erases user data. This is the longest step.</p></div>
+    <div class="stepcard"><div class="s">STEP 10</div><div class="t">Finish / reboot</div><p>Checks the GPT, country code and active slot, then asks the device to boot the system.</p></div>
+  </div>
+
+  <h3>When you start in EDL</h3>
+  <p>If the device is already in EDL when you start, the prompt below appears. You can go on <b>only if the device is able to boot normally</b>. Select <span class="ui primary">Confirm</span> if it is, or <span class="ui">Cancel</span> if it does not boot.</p>
+  <figure class="shot">
+    <div class="frame"><img src="../img/en/edl-start-warning.webp" loading="lazy" alt="Prompt for starting in EDL"></div>
+    <figcaption>The prompt shown when starting in EDL</figcaption>
+  </figure>
+
+  <h3>When stock firmware cannot be confirmed</h3>
+  <p>If the installed firmware cannot be confirmed as a supported stock version at the start of STEP 03, the window below appears. It may be a custom ROM, GSI or test build. <span class="ui">Cancel</span> stops without changing the device; the run goes on only if you choose <span class="ui primary">Continue</span>. The model and communication checks still apply.</p>
+  <figure class="shot">
+    <div class="frame"><img src="../img/en/custom-firmware-warning.webp" loading="lazy" alt="Stock firmware could not be verified"></div>
+    <figcaption>Stock firmware could not be verified</figcaption>
+  </figure>
+
+  <h3>Before rebooting (STEP 05 and 07)</h3>
+  <p>Before rebooting to TWRP or EDL, a <b>Before rebooting</b> window with a red border appears. Read it and select <span class="ui primary">Confirm</span>. <b>If you do nothing, it is confirmed automatically after 10 seconds.</b> When TWRP appears on the tablet, the app carries on by itself, so you do not need to do anything there.</p>
+  <figure class="shot">
+    <div class="frame"><img src="../img/en/twrp-warning.webp" loading="lazy" alt="Prompt before rebooting to TWRP"></div>
+    <figcaption>The prompt before rebooting to TWRP. The number at the bottom right is the seconds left.</figcaption>
+  </figure>
+
+  <h3>Rollback index warning</h3>
+  <p>If you chose <b>Keep</b> for the rollback indices and the firmware's index is lower than the one stored in DeviceInfo, the warning below appears in the TWRP step. Installed as it is, the firmware would not boot because of rollback protection.</p>
+  <figure class="shot">
+    <div class="frame"><img src="../img/en/rollback-confirm.webp" loading="lazy" alt="Rollback index warning window"></div>
+    <figcaption>Rollback index warning window</figcaption>
+  </figure>
+  <ul>
+    <li><span class="ui danger">Reset to 0 and continue</span> — sets the 32 rollback indices in DeviceInfo to 0 and goes on.</li>
+    <li><span class="ui">Cancel · Restore originals</span> — leaves DeviceInfo unchanged, switches to EDL and restores the original GPT, Recovery and vendor_boot automatically.</li>
+  </ul>
+
+  <h3>When connecting takes long: Stop operation</h3>
+  <p>If TWRP or EDL does not connect for <b>more than 30 seconds</b>, a <span class="ui danger">Stop operation</span> button appears at the bottom right. Check the cable and the tablet's screen first, and use it only if the device still does not connect. It asks once more, then stops waiting.</p>
+  <p><b>If there is no connection within 3 minutes (180 seconds)</b>, the run stops with an error; the backup and run record are kept. Check the connection, then resume or start a recovery.</p>
+  <div class="pair">
+    <figure class="shot">
+      <div class="frame"><img src="../img/en/twrp-stop.webp" loading="lazy" alt="Waiting screen with the Stop operation button"></div>
+      <figcaption>The <span class="ui danger">Stop operation</span> button after 30 seconds</figcaption>
+    </figure>
+    <figure class="shot">
+      <div class="frame"><img src="../img/en/twrp-stop-confirm.webp" loading="lazy" alt="Stop operation prompt"></div>
+      <figcaption>Stop operation prompt</figcaption>
+    </figure>
+  </div>
+  <p>After stopping, there are two ways to go on.</p>
+  <ul>
+    <li>Once TWRP connects over ADB, open the app again and continue with <b>Resume</b> (<a href="recovery.html#resume">Resume</a>).</li>
+    <li>Connect the device in TWRP or EDL and run <b>Recovery</b> (<a href="recovery.html#recovery">Recovery</a>).</li>
+  </ul>
+</section>
+
+<section id="result">
+  <h2><span class="no">2</span>Completion and interruption</h2>
+  <h3>Normal completion</h3>
+  <p>The run is finished when 100% and the completion message are shown. The tablet boots the system. The first boot after a reset can take longer than usual. When it is done, check <b>that the tablet really boots and that the country code is right</b>.</p>
+  <figure class="shot">
+    <div class="frame"><img src="../img/en/flash-result.webp" loading="lazy" alt="Firmware flashing completed"></div>
+    <figcaption>Firmware flashing is complete. The backup and log folders can be opened from here.</figcaption>
+  </figure>
+  <ul>
+    <li><span class="ui">Open folder</span> — opens this run's backup folder or the folder with the log.</li>
+    <li><span class="ui">Export log</span> — copies this run's log to a place you choose. Attach it when you ask for help.</li>
+    <li><span class="ui primary">Home</span> — goes back to the device screen.</li>
+  </ul>
+
+  <h3>If a run stops partway</h3>
+  <p>If something goes wrong, “Operation stopped” is shown with the <b>cause</b>, the <b>backup location</b> and the log. Fix the cause and try again, or run Recovery if needed. Do not delete the backup folder. Simple firmware flashing and the partition tasks have no backup, so Recovery cannot be used for them (<a href="advanced.html">Advanced tasks</a>).</p>
+</section>
+
+<nav class="pager" aria-label="Previous and next page">
+  <a class="prev" href="edit.html"><small>← Previous</small>DeviceInfo edit</a>
+  <a class="next" href="recovery.html"><small>Next →</small>Resume and recovery</a>
+</nav>
+
+</main>
+</div>
+
+<footer>
+  <div class="inner gutter">lapiSwitch User Guide · Based on v0.1.0 (7426d1c) · 2026-12-23. Device details and paths in the pictures are preview values.</div>
+</footer>
+
+<a class="top" href="#" aria-label="Back to top">↑</a>
+
+<dialog id="zoom" aria-label="Enlarged picture" data-zoom="enlarge">
+  <img alt="">
+  <p></p>
+</dialog>
+
+<script src="../guide.js"></script>
+</body>
+</html>

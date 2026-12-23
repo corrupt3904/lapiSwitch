@@ -1,0 +1,219 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>設定とトラブルシューティング · lapiSwitch ユーザーガイド</title>
+<link rel="icon" href="../img/icon.png">
+<link rel="canonical" href="https://corrupt3904.github.io/lapiSwitch/ja/reference.html">
+<link rel="alternate" hreflang="ko" href="https://corrupt3904.github.io/lapiSwitch/reference.html">
+<link rel="alternate" hreflang="en" href="https://corrupt3904.github.io/lapiSwitch/en/reference.html">
+<link rel="alternate" hreflang="zh-Hans" href="https://corrupt3904.github.io/lapiSwitch/zh/reference.html">
+<link rel="alternate" hreflang="ja" href="https://corrupt3904.github.io/lapiSwitch/ja/reference.html">
+<link rel="alternate" hreflang="ru" href="https://corrupt3904.github.io/lapiSwitch/ru/reference.html">
+<link rel="alternate" hreflang="x-default" href="https://corrupt3904.github.io/lapiSwitch/en/reference.html">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../style.css">
+</head>
+<body>
+
+<header class="hero">
+  <div class="hero-inner gutter">
+    <a class="home" href="index.html"><img src="../img/icon.png" alt="lapiSwitch アイコン"></a>
+    <div>
+      <p class="crumb"><a class="home" href="index.html">lapiSwitch ユーザーガイド</a></p>
+      <h1>設定とトラブルシューティング</h1>
+      <p>アプリの設定、バックアップとログの場所、よくある質問</p>
+      <nav class="langs" aria-label="言語">
+        <a href="../reference.html" lang="ko" hreflang="ko">한국어</a>
+        <a href="../en/reference.html" lang="en" hreflang="en">English</a>
+        <a href="../zh/reference.html" lang="zh-Hans" hreflang="zh-Hans">简体中文</a>
+        <a href="../ja/reference.html" lang="ja" hreflang="ja" aria-current="true">日本語</a>
+        <a href="../ru/reference.html" lang="ru" hreflang="ru">Русский</a>
+      </nav>
+      <div class="meta">
+        <span class="chip">v0.1.0 (7426d1c) の画面を基準</span>
+        <span class="chip">2026-12-23 更新</span>
+        <span class="chip">Windows x64</span>
+      </div>
+    </div>
+  </div>
+</header>
+
+<div class="layout gutter">
+  <details class="toc" id="toc">
+    <summary>目次</summary>
+    <ol>
+      <li class="page"><a href="index.html">はじめに</a></li>
+      <li class="page"><a href="flash.html">ファームウェア書き込み</a></li>
+      <li class="page"><a href="bootloader.html">ブートローダーのアンロック/再ロック</a></li>
+      <li class="page"><a href="dump.html">DeviceInfo ダンプ</a></li>
+      <li class="page"><a href="parse.html">DeviceInfo の解析</a></li>
+      <li class="page"><a href="advanced.html">高度な作業</a></li>
+      <li class="page"><a href="edit.html">DeviceInfo 編集</a></li>
+      <li class="page"><a href="progress.html">進行画面と結果</a></li>
+      <li class="page"><a href="recovery.html">再開と復元</a></li>
+      <li class="page current"><a href="reference.html" aria-current="page">設定とトラブルシューティング</a>
+        <ol>
+          <li><a href="#settings">設定</a></li>
+          <li><a href="#files">バックアップとログの場所</a></li>
+          <li><a href="#faq">トラブルシューティング</a></li>
+          <li><a href="#credits">クレジットとライセンス</a></li>
+        </ol></li>
+    </ol>
+  </details>
+
+<main>
+
+<section id="settings">
+  <h2><span class="no">1</span>設定</h2>
+  <p>左下の<b>設定</b>を押すと、アプリの設定が開きます。</p>
+  <figure class="shot">
+    <div class="frame"><img src="../img/ja/settings.webp" loading="lazy" alt="アプリ設定の画面"></div>
+    <figcaption>アプリ設定の画面の上部</figcaption>
+  </figure>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>項目</th><th>説明</th></tr></thead>
+      <tbody>
+        <tr><td class="k">Language</td><td>アプリの表示言語。한국어、English、简体中文、日本語、Русский。起動時の免責事項のウィンドウでも変更できます。</td></tr>
+        <tr><td class="k">テーマ</td><td>Windows の設定（既定）、ライト、ダーク。</td></tr>
+        <tr><td class="k">プライバシー</td><td><b>アプリのログでシリアル番号を隠す</b>。シリアルのフィールドと ADB の一覧を隠します。復元に必要なバックアップとデバイス確認記録の原本は変わらず、保存済みのログにはさかのぼって適用されません。</td></tr>
+        <tr><td class="k">ログ・バックアップ保存先</td><td>新しいログは選んだ場所の <code>logs</code> に、新しいバックアップは <code>backup</code> の作業別フォルダーに保存されます。<span class="ui">フォルダーを選択</span>で変更でき、既存のファイルは移動されません。</td></tr>
+        <tr><td class="k">USB ドライバー</td><td>Kernel（Qualcomm シリアル、既定）または Userspace（WinUSB / libusb）。状態の確認、インストール、更新（<a href="index.html#install">インストールとドライバー</a>を参照）。</td></tr>
+        <tr><td class="k">オープンソースライセンス</td><td><span class="ui">ライセンスを表示</span>で、同梱の告知とライセンス原文をオフラインで読めます。</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section id="files">
+  <h2><span class="no">2</span>バックアップとログの場所</h2>
+  <p>既定の保存場所は <code>%LOCALAPPDATA%\lapiSwitch</code> です。エクスプローラーのアドレスバーにそのまま貼り付けると開きます。</p>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>内容</th><th>サブパス</th></tr></thead>
+      <tbody>
+        <tr><td class="k">作業ログ</td><td><code>logs</code></td></tr>
+        <tr><td class="k">ファームウェア書き込みのバックアップ</td><td><code>backup\firmware_flashing</code></td></tr>
+        <tr><td class="k">DeviceInfo 編集のバックアップ</td><td><code>backup\DeviceInfo_Write</code></td></tr>
+        <tr><td class="k">DeviceInfo ダンプのバックアップ</td><td><code>backup\DeviceInfo_Dump</code></td></tr>
+        <tr><td class="k">ブートローダーのバックアップ</td><td><code>backup\Bootloader_Unlock</code>, <code>backup\Bootloader_Relock</code></td></tr>
+        <tr><td class="k">アプリの設定</td><td><code>preferences.json</code></td></tr>
+        <tr><td class="k">作業記録（再開・復元）</td><td><code>state.json</code>, <code>history</code></td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p>作業別フォルダーの中に、作業ごとに <code>&lt;モデル&gt;_&lt;日付&gt;_&lt;時刻&gt;</code> フォルダー（例：<code>TB520FU_2026-11-11_145301</code>）が作られます。DeviceInfo 関連のファイルは、その中の <code>Partition</code> フォルダーに保存されます。</p>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>ファイル</th><th>内容</th></tr></thead>
+      <tbody>
+        <tr><td class="k"><code>DeviceInfo\DeviceInfo_original.bin</code></td><td>書き込み前に読み取った元の DeviceInfo</td></tr>
+        <tr><td class="k"><code>DeviceInfo\DeviceInfo_written.bin</code></td><td>書き込み後に読み直して検証した DeviceInfo</td></tr>
+        <tr><td class="k"><code>OriginalRestore\DeviceInfo_before_restore.bin</code></td><td>復元直前の DeviceInfo</td></tr>
+        <tr><td class="k"><code>OriginalRestore\DeviceInfo_after_restore.bin</code></td><td>復元後に読み直した DeviceInfo</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p>ログとバックアップの場所は設定で変更できますが、アプリの設定と作業記録は常に <code>%LOCALAPPDATA%\lapiSwitch</code> に残ります。DeviceInfo ダンプの結果は、ダンプ画面で選んだ保存場所に別途保存されます（<a href="dump.html">DeviceInfo ダンプ</a>）。パーティションのダンプも選んだ保存場所に保存され、バックアップフォルダーは作られません。</p>
+  <ul>
+    <li>バックアップは<b>フォルダーごと</b>保管してください。中のファイルの一部だけを移すとハッシュの確認に失敗し、復元が拒否されることがあります。</li>
+    <li>以前のバージョンのアプリで作成したバックアップと作業記録は、このバージョンでは開けません。中断した作業がある場合は、更新する前に、その作業を作成したバージョンで終わらせるか、復元を完了してください。</li>
+    <li>ログにはデバイスの情報が入っています。共有する前に、設定でシリアル番号を隠すようにしておくと、それ以降のログでシリアルが隠れます。</li>
+  </ul>
+</section>
+
+<section id="faq">
+  <h2><span class="no">3</span>トラブルシューティング</h2>
+
+  <details class="faq">
+    <summary>デバイスが認識されない（名前が「—」と表示される）</summary>
+    <div>
+      <ul>
+        <li>充電専用ではない<b>データケーブル</b>か、PC 本体のポートに直接接続しているかを確認します。</li>
+        <li>タブレットの USB デバッグがオンか、許可のウィンドウを承認したかを確認します。</li>
+        <li>ドライバーの案内が表示されたらインストールし、設定 → USB ドライバーで<span class="ui">ドライバーを再確認</span>を押します。</li>
+        <li>Software Fix や他の ADB ツールが起動していれば終了します。</li>
+        <li>EDL モードでは、名前とモデルは常に「—」と表示されます。接続バッジが <code>EDL</code> なら正常です。</li>
+      </ul>
+    </div>
+  </details>
+
+  <details class="faq">
+    <summary>メニューが薄く表示される、または開始ボタンを押せない</summary>
+    <div>
+      <ul>
+        <li>作業の進行中や、パーティションの一覧が開いている間は、左メニューがロックされます。一覧で<span class="ui">キャンセル</span>を押すと、デバイスが再起動し、メニューが使えるようになります。</li>
+        <li>対応していないモデルが接続されていると、作業を開始できません。</li>
+        <li>ファームウェア検査に失敗すると、<span class="ui">次へ</span>が無効になります。上部のメッセージを確認してください。</li>
+        <li>同意にチェックを入れ、デバイスが接続されていないと、開始ボタンは有効になりません。画面下の灰色の文字が理由を示します。</li>
+      </ul>
+    </div>
+  </details>
+
+  <details class="faq">
+    <summary>「ロールバックインデックスの警告」が表示される</summary>
+    <div><p>ロールバックインデックスを「維持」にしたまま、インデックスの低いファームウェアを選んだ場合です。<span class="ui danger">0 に初期化して続行</span>を選ぶか、作業を取り消して元の構成を復元した後、同じかそれより高いインデックスのファームウェアでやり直してください（<a href="progress.html#progress">進行画面</a>）。</p></div>
+  </details>
+
+  <details class="faq">
+    <summary>TWRP や EDL の接続を待ち続けている</summary>
+    <div>
+      <ul>
+        <li>ケーブルに触れず、もう少し待ちます。EDL への自動再移行には通常 1 分ほどかかります。</li>
+        <li>30 秒が過ぎると<span class="ui danger">作業を中止</span>を使えます。3 分以内に接続できないと、記録を残してエラーで中断します。その後は再開または復元で進めます（<a href="progress.html#progress">進行画面</a>）。</li>
+      </ul>
+    </div>
+  </details>
+
+  <details class="faq">
+    <summary>作業中にアプリが終了した</summary>
+    <div><p>ケーブルをそのままにして、アプリをもう一度起動してください。上部に「未完了の作業があります」と表示されたら、<span class="ui primary">作業を確認</span>を押して再開します（<a href="recovery.html#resume">再開</a>）。</p></div>
+  </details>
+
+  <details class="faq">
+    <summary>元のリージョンに戻したい</summary>
+    <div><p>復元は、途中で止まった作業にだけ使えます。完了したリージョン変更を戻すには、元のリージョンの公式ファームウェアで、もう一度ファームウェア書き込みを行ってください。データは再び消去されます。先に対応条件（<a href="index.html#prepare">準備と対応条件</a>）を確認してください。</p></div>
+  </details>
+
+  <details class="faq">
+    <summary>問い合わせるときは何を送ればよいですか？</summary>
+    <div><p>結果画面の<span class="ui">ログを別の場所に保存</span>で保存したログか、<code>logs</code> フォルダーの該当するログを添付してください。バックアップファイルと DeviceInfo のダンプにはデバイス固有の情報が入っているため、共有しないでください。</p></div>
+  </details>
+</section>
+
+<section id="credits">
+  <h2><span class="no">4</span>クレジットとライセンス</h2>
+  <ul>
+    <li><b><a href="https://github.com/miner7222/LTBox">LTBox</a> · <a href="https://github.com/miner7222/avbtool-rs">avbtool-rs</a> — <a href="https://github.com/miner7222">@miner7222</a></b>：lapiSwitch は LTBox を基に作られた独立したツールです。</li>
+    <li><b><a href="https://twrp.me/">TWRP</a></b> — TeamWin · <a href="https://github.com/lenovo-sm8650/android_device_lenovo_TB520FU-twrp/releases/tag/v3.7.1_16-20261107">TB520FU ビルド</a> <a href="https://github.com/wnduddld0513">@wnduddld0513</a> · <a href="https://github.com/lanweikayu/android_device_lenovo_TB522FU/releases/tag/TWRP-3.7.1_16">TB522FU ビルド</a> lanweikayu</li>
+    <li><b>その他</b> — qdlrs、flag-icons、Noto Sans KR、iced、Rust の依存ライブラリ。</li>
+  </ul>
+  <p>lapiSwitch は <b>GPL-3.0-or-later</b> で配布されています。サードパーティのコンポーネントにはそれぞれのライセンスが適用され、アプリの<b>設定 → オープンソースライセンス → ライセンスを表示</b>で確認できます。製品名と商標の権利は、それぞれの所有者に帰属します。</p>
+  <p>ソースコードと最新リリース：<a href="https://github.com/corrupt3904/lapiSwitch">github.com/corrupt3904/lapiSwitch</a></p>
+</section>
+
+<nav class="pager" aria-label="前後のページ">
+  <a class="prev" href="recovery.html"><small>← 前へ</small>再開と復元</a>
+</nav>
+
+</main>
+</div>
+
+<footer>
+  <div class="inner gutter">lapiSwitch ユーザーガイド · v0.1.0 (7426d1c) の画面を基準 · 2026-12-23. 画面例のデバイス情報とパスはプレビュー用の値です。</div>
+</footer>
+
+<a class="top" href="#" aria-label="一番上へ">↑</a>
+
+<dialog id="zoom" aria-label="拡大した画面" data-zoom="拡大">
+  <img alt="">
+  <p></p>
+</dialog>
+
+<script src="../guide.js"></script>
+</body>
+</html>

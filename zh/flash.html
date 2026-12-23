@@ -1,0 +1,165 @@
+<!doctype html>
+<html lang="zh-Hans">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>固件刷写 · lapiSwitch 使用说明</title>
+<link rel="icon" href="../img/icon.png">
+<link rel="canonical" href="https://corrupt3904.github.io/lapiSwitch/zh/flash.html">
+<link rel="alternate" hreflang="ko" href="https://corrupt3904.github.io/lapiSwitch/flash.html">
+<link rel="alternate" hreflang="en" href="https://corrupt3904.github.io/lapiSwitch/en/flash.html">
+<link rel="alternate" hreflang="zh-Hans" href="https://corrupt3904.github.io/lapiSwitch/zh/flash.html">
+<link rel="alternate" hreflang="ja" href="https://corrupt3904.github.io/lapiSwitch/ja/flash.html">
+<link rel="alternate" hreflang="ru" href="https://corrupt3904.github.io/lapiSwitch/ru/flash.html">
+<link rel="alternate" hreflang="x-default" href="https://corrupt3904.github.io/lapiSwitch/en/flash.html">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../style.css">
+</head>
+<body>
+
+<header class="hero">
+  <div class="hero-inner gutter">
+    <a class="home" href="index.html"><img src="../img/icon.png" alt="lapiSwitch 图标"></a>
+    <div>
+      <p class="crumb"><a class="home" href="index.html">lapiSwitch 使用说明</a></p>
+      <h1>固件刷写</h1>
+      <p>安装官方固件并更改设备区域。</p>
+      <nav class="langs" aria-label="语言">
+        <a href="../flash.html" lang="ko" hreflang="ko">한국어</a>
+        <a href="../en/flash.html" lang="en" hreflang="en">English</a>
+        <a href="../zh/flash.html" lang="zh-Hans" hreflang="zh-Hans" aria-current="true">简体中文</a>
+        <a href="../ja/flash.html" lang="ja" hreflang="ja">日本語</a>
+        <a href="../ru/flash.html" lang="ru" hreflang="ru">Русский</a>
+      </nav>
+      <div class="meta">
+        <span class="chip">基于 v0.1.0 (7426d1c) 的画面</span>
+        <span class="chip">更新于 2026-12-23</span>
+        <span class="chip">Windows x64</span>
+      </div>
+    </div>
+  </div>
+</header>
+
+<div class="layout gutter">
+  <details class="toc" id="toc">
+    <summary>目录</summary>
+    <ol>
+      <li class="page"><a href="index.html">入门</a></li>
+      <li class="page current"><a href="flash.html" aria-current="page">固件刷写</a>
+        <ol>
+          <li><a href="#flash-firmware">固件检查</a></li>
+          <li><a href="#flash-country">选择国家代码</a></li>
+          <li><a href="#flash-confirm">最终确认</a></li>
+        </ol></li>
+      <li class="page"><a href="bootloader.html">引导加载程序解锁/重新锁定</a></li>
+      <li class="page"><a href="dump.html">DeviceInfo 转储</a></li>
+      <li class="page"><a href="parse.html">解析 DeviceInfo</a></li>
+      <li class="page"><a href="advanced.html">高级任务</a></li>
+      <li class="page"><a href="edit.html">DeviceInfo 修改</a></li>
+      <li class="page"><a href="progress.html">进度画面与结果</a></li>
+      <li class="page"><a href="recovery.html">继续与还原</a></li>
+      <li class="page"><a href="reference.html">设置与问题解决</a></li>
+    </ol>
+  </details>
+
+<main>
+
+<section id="flash">
+  <p>左侧菜单的<b>固件刷写</b>会安装官方固件，并把设备区域改为该固件的区域。画面上方显示 <b>1 固件检查 → 2 最终确认 → 3 进度 / 结果</b>的顺序，可以点击已完成的步骤返回。固件检查和最终确认之间会打开国家代码选择窗口。</p>
+  <ol class="flow">
+    <li><span>固件检查</span></li>
+    <li><span>选择国家代码</span></li>
+    <li><span>最终确认</span></li>
+    <li><span>自动执行 10 个步骤</span></li>
+    <li><span>完成</span></li>
+  </ol>
+
+  <h2 id="flash-firmware"><span class="no">1</span>固件检查</h2>
+  <ol class="steps">
+    <li>点击<span class="ui primary">选择文件夹</span>，选择<b>已解压的官方固件文件夹</b>。</li>
+    <li>应用会检查型号和必需文件，并从 <code>vendor_boot</code> 的 DTB 确认固件区域。加密的 <code>.x</code> 文件会在所选文件夹中解密为 XML。</li>
+    <li>固件检查通过后，点击<span class="ui primary">下一步</span>。随后会打开国家代码选择窗口。</li>
+  </ol>
+  <figure class="shot">
+    <div class="frame"><img src="../img/zh/firmware.webp" loading="lazy" alt="固件检查通过的画面"></div>
+    <figcaption>检查通过的画面。刷写后，设备区域会变为该固件的区域。</figcaption>
+  </figure>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>显示项目</th><th>含义</th></tr></thead>
+      <tbody>
+        <tr><td class="k">区域（vendor_boot DTB）</td><td>固件的区域。此值将成为<b>目标区域</b>。</td></tr>
+        <tr><td class="k">型号</td><td>固件适用的型号。必须与所连接的设备一致。</td></tr>
+        <tr><td class="k">Build fingerprint</td><td>用于识别固件版本的字符串</td></tr>
+        <tr><td class="k">签名密钥</td><td>固件镜像的签名密钥类型</td></tr>
+        <tr><td class="k">回滚索引</td><td>boot、vbmeta_system、recovery、vbmeta 镜像的回滚索引。boot 和 vbmeta_system 的值会在进度画面中与设备的值比较。</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h2 id="flash-country"><span class="no">2</span>选择国家代码</h2>
+  <p>在固件检查中点击<span class="ui primary">下一步</span>后，会立即打开<b>选择国家代码</b>窗口。</p>
+  <ol class="steps">
+    <li>可以用国家名称（韩语、英语等）或代码搜索。例如 <code>ko</code>、<code>한국</code>、<code>Korea</code>、<code>KR</code> 都能找到韩国。</li>
+    <li>选择所需的国家。如果要保留设备原有的国家代码，请选择列表最上方的<b>不更改</b>。</li>
+    <li>点击<span class="ui primary">选择</span>进入最终确认。点击<span class="ui">取消</span>则停留在固件检查画面。</li>
+  </ol>
+  <figure class="shot">
+    <div class="frame"><img src="../img/zh/country-search.webp" loading="lazy" alt="国家代码选择窗口"></div>
+    <figcaption>固件检查之后打开的国家代码选择窗口。图中为搜索 <code>ko</code> 的结果，下方可以查看当前选择的代码。</figcaption>
+  </figure>
+  <p>在最终确认中点击<b>国家代码</b>，可以重新更改所选的国家代码。</p>
+
+  <h2 id="flash-confirm"><span class="no">3</span>最终确认</h2>
+  <p>这是开始前最后一次确认所选内容的画面。<b>带箭头（›）的项目可以点击更改。</b>勾选同意后，<span class="ui primary">开始刷写</span>才可用。</p>
+  <figure class="shot">
+    <div class="frame">
+      <img src="../img/zh/confirm.webp" loading="lazy" alt="最终确认画面">
+      <span class="pin" style="--x:27.0%;--y:26.9%">1</span>
+      <span class="pin" style="--x:27.0%;--y:45.8%">2</span>
+      <span class="pin" style="--x:27.0%;--y:59.0%">3</span>
+      <span class="pin" style="--x:27.0%;--y:64.9%">4</span>
+      <span class="pin" style="--x:27.0%;--y:70.9%">5</span>
+      <span class="pin" style="--x:27.0%;--y:77.1%">6</span>
+      <span class="pin" style="--x:27.0%;--y:83.0%">7</span>
+      <span class="pin" style="--x:86.6%;--y:95.2%">8</span>
+    </div>
+    <figcaption>最终确认。因为尚未勾选，<span class="ui">开始刷写</span>不可用。</figcaption>
+  </figure>
+  <ol class="legend">
+    <li><b class="n">1</b><span><b>数据清除提示</b> — 固件刷写一定会清除用户数据。</span></li>
+    <li><b class="n">2</b><span><b>目标区域</b> — 以固件的 vendor_boot 为准。下方的<b>用户数据</b>始终为“清除”。</span></li>
+    <li><b class="n">3</b><span><b>国家代码</b> — 之前选择的值。点击可重新更改。</span></li>
+    <li><b class="n">4</b><span><b>固件文件夹</b> — 点击可返回固件检查。</span></li>
+    <li><b class="n">5</b><span><b>回滚索引</b> — <b>重置（默认）</b>会把 DeviceInfo 中的 32 个回滚索引改为 0，从而也能安装索引较低的固件。<b>保留</b>则不改变现有的值。</span></li>
+    <li><b class="n">6</b><span><b>备份位置</b> — 保存本次任务原始备份的位置（<code>backup\firmware_flashing</code>）。可在设置中更改。</span></li>
+    <li><b class="n">7</b><span><b>勾选同意</b> — “我已了解用户数据必定会被清除，并已阅读上述说明。”</span></li>
+    <li><b class="n">8</b><span><span class="ui primary">开始刷写</span> — 点击后任务立即开始。如果无法开始，左侧会以灰色文字显示原因。</span></li>
+  </ol>
+
+</section>
+
+<nav class="pager" aria-label="上一页和下一页">
+  <a class="prev" href="index.html"><small>← 上一页</small>入门</a>
+  <a class="next" href="bootloader.html"><small>下一页 →</small>引导加载程序解锁/重新锁定</a>
+</nav>
+
+</main>
+</div>
+
+<footer>
+  <div class="inner gutter">lapiSwitch 使用说明 · 基于 v0.1.0 (7426d1c) 的画面 · 2026-12-23. 画面示例中的设备信息和路径为预览值。</div>
+</footer>
+
+<a class="top" href="#" aria-label="返回顶部">↑</a>
+
+<dialog id="zoom" aria-label="放大的画面" data-zoom="放大">
+  <img alt="">
+  <p></p>
+</dialog>
+
+<script src="../guide.js"></script>
+</body>
+</html>

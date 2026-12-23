@@ -1,0 +1,200 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>再開と復元 · lapiSwitch ユーザーガイド</title>
+<link rel="icon" href="../img/icon.png">
+<link rel="canonical" href="https://corrupt3904.github.io/lapiSwitch/ja/recovery.html">
+<link rel="alternate" hreflang="ko" href="https://corrupt3904.github.io/lapiSwitch/recovery.html">
+<link rel="alternate" hreflang="en" href="https://corrupt3904.github.io/lapiSwitch/en/recovery.html">
+<link rel="alternate" hreflang="zh-Hans" href="https://corrupt3904.github.io/lapiSwitch/zh/recovery.html">
+<link rel="alternate" hreflang="ja" href="https://corrupt3904.github.io/lapiSwitch/ja/recovery.html">
+<link rel="alternate" hreflang="ru" href="https://corrupt3904.github.io/lapiSwitch/ru/recovery.html">
+<link rel="alternate" hreflang="x-default" href="https://corrupt3904.github.io/lapiSwitch/en/recovery.html">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../style.css">
+</head>
+<body>
+
+<header class="hero">
+  <div class="hero-inner gutter">
+    <a class="home" href="index.html"><img src="../img/icon.png" alt="lapiSwitch アイコン"></a>
+    <div>
+      <p class="crumb"><a class="home" href="index.html">lapiSwitch ユーザーガイド</a></p>
+      <h1>再開と復元</h1>
+      <p>中断した作業を続けるか、元の構成に戻します。</p>
+      <nav class="langs" aria-label="言語">
+        <a href="../recovery.html" lang="ko" hreflang="ko">한국어</a>
+        <a href="../en/recovery.html" lang="en" hreflang="en">English</a>
+        <a href="../zh/recovery.html" lang="zh-Hans" hreflang="zh-Hans">简体中文</a>
+        <a href="../ja/recovery.html" lang="ja" hreflang="ja" aria-current="true">日本語</a>
+        <a href="../ru/recovery.html" lang="ru" hreflang="ru">Русский</a>
+      </nav>
+      <div class="meta">
+        <span class="chip">v0.1.0 (7426d1c) の画面を基準</span>
+        <span class="chip">2026-12-23 更新</span>
+        <span class="chip">Windows x64</span>
+      </div>
+    </div>
+  </div>
+</header>
+
+<div class="layout gutter">
+  <details class="toc" id="toc">
+    <summary>目次</summary>
+    <ol>
+      <li class="page"><a href="index.html">はじめに</a></li>
+      <li class="page"><a href="flash.html">ファームウェア書き込み</a></li>
+      <li class="page"><a href="bootloader.html">ブートローダーのアンロック/再ロック</a></li>
+      <li class="page"><a href="dump.html">DeviceInfo ダンプ</a></li>
+      <li class="page"><a href="parse.html">DeviceInfo の解析</a></li>
+      <li class="page"><a href="advanced.html">高度な作業</a></li>
+      <li class="page"><a href="edit.html">DeviceInfo 編集</a></li>
+      <li class="page"><a href="progress.html">進行画面と結果</a></li>
+      <li class="page current"><a href="recovery.html" aria-current="page">再開と復元</a>
+        <ol>
+          <li><a href="#resume">再開</a></li>
+          <li><a href="#recovery">復元</a></li>
+        </ol></li>
+      <li class="page"><a href="reference.html">設定とトラブルシューティング</a></li>
+    </ol>
+  </details>
+
+<main>
+
+<section id="resume">
+  <h2><span class="no">1</span>再開</h2>
+  <p>作業中にアプリが終了したり、待機を中止したりした場合、アプリを開き直すと上部に<b>「未完了の作業があります」</b>と表示されます。下の小さな文字は、作業の種類、変更先のリージョン、保存されたステップです（例：<code>ファームウェア書き込み · ROW · S5</code>）。<span class="ui primary">作業を確認</span>を押してください。</p>
+  <figure class="shot">
+    <div class="frame"><img src="../img/ja/resume.webp" loading="lazy" alt="保存された作業の確認画面"></div>
+    <figcaption>保存された作業の確認画面</figcaption>
+  </figure>
+  <ol class="steps">
+    <li>保存された作業、変更先のリージョン、ユーザーデータ、国コード、ファームウェアフォルダー、バックアップ場所、現在のステップを確認します。</li>
+    <li>案内を読み、「保存された設定と再開する作業を確認しました。」にチェックを入れます。チェックすると<span class="ui primary">再開</span>が有効になります。</li>
+    <li><span class="ui primary">再開</span>を押します。続けずに元に戻す場合は、<span class="ui danger">復元</span>を押します。</li>
+  </ol>
+  <p>続けられる作業が残っている状態で新しい作業を始めると、<b>前回の作業を保管して最初から始める</b>という確認が表示されます。<span class="ui primary">OK</span>を押すと前の作業を終えて新しい作業を準備し、既存のバックアップとログは保存されます。</p>
+  <div class="note warn">
+    <span class="title">再開が拒否されるとき</span>
+    再開と復元は、確認できる記録だけを基に進みます。DeviceInfo の書き込み結果を確認できない場合や、バックアップの検証に失敗した場合は、安全のため自動での進行が拒否されることがあります。
+  </div>
+</section>
+
+<section id="recovery">
+  <h2><span class="no">2</span>復元</h2>
+  <p>左メニューの<span class="ui danger">復元を開始</span>は、<b>作業が途中で止まり、デバイスが中途半端な状態で残ったとき</b>に、その作業の開始時に作成したバックアップで、デバイスを作業前の構成に戻す機能です。完了した作業を取り消す機能ではなく、終わらなかった作業を安全に片付ける機能です。</p>
+
+  <h3 id="recovery-scope">復元で戻るもの</h3>
+  <ul>
+    <li><b>元の vendor_boot・Recovery・GPT</b> — 作業では TWRP で起動するために、これらのパーティションを一時的に変更します。STEP 03 でバックアップした元データに戻し、読み直して検証します。</li>
+    <li><b>作業前の DeviceInfo 全体（4096 バイト）</b> — 作業がすでに DeviceInfo を書き込んでいた場合、TWRP で作業前の値に戻して検証します。リージョン、ブートローダーのフラグ、ロールバックインデックス、その他の変更したフィールドがすべて元に戻ります。</li>
+  </ul>
+  <p>削除されたユーザーデータやインストール済みファームウェアのバージョンなど、上の 2 つ以外は戻りません。</p>
+
+  <h3 id="recovery-ok">復元できる場合</h3>
+  <p>共通の条件は、<b>STEP 09 のファームウェアのインストールが始まる前に止まった作業</b>であることです。ファームウェア書き込み、ブートローダーのアンロック/再ロック、DeviceInfo のダンプと編集が対象です。</p>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>作業が止まった時点</th><th>デバイスの状態</th><th>復元で行うこと</th></tr></thead>
+      <tbody>
+        <tr>
+          <td class="k">STEP 03 元データのバックアップの後<br>～ STEP 05 TWRP 接続</td>
+          <td>GPT・Recovery が TWRP 用に変更された状態です。電源を入れると TWRP で起動するか、正常に起動しないことがあります。DeviceInfo は変わっていません。</td>
+          <td>DeviceInfo には触れず、EDL で元の vendor_boot・Recovery・GPT だけを復元します。<b>TWRP への接続は不要です。</b></td>
+        </tr>
+        <tr>
+          <td class="k">STEP 06 DeviceInfo を読み取った後、<br>書き込み前</td>
+          <td>編集ウィンドウやロールバックインデックスの警告が出ている間に、アプリが終了したか接続が切れた場合です。DeviceInfo はまだ変わっていません。</td>
+          <td>上と同じです。DeviceInfo には書き込まず、元のパーティションだけを復元します。</td>
+        </tr>
+        <tr>
+          <td class="k">STEP 06 書き込み・検証の後<br>～ STEP 07 EDL 接続</td>
+          <td>DeviceInfo はすでに変更され、パーティションはまだ TWRP 用です。リージョンを変更した場合、既存のファームウェアとリージョンが合わず、起動しないことがあります。</td>
+          <td>TWRP で作業前の DeviceInfo に戻して検証した後、EDL で元のパーティションを復元します。</td>
+        </tr>
+        <tr>
+          <td class="k">STEP 08 復元の後<br>～ STEP 09 の開始前</td>
+          <td>パーティションは元に戻っていますが、DeviceInfo は変更された状態です。ファームウェア書き込みの場合、リージョンだけが変わりファームウェアは以前のものなので、起動しないことがあります。</td>
+          <td>上と同じです。DeviceInfo を作業前の値に戻し、元のパーティションをもう一度確認・復元します。</td>
+        </tr>
+        <tr>
+          <td class="k">復元が途中で止まった</td>
+          <td>復元の途中で接続が切れたか、待機を中止した場合です。</td>
+          <td>同じバックアップで始め直すと、復元の記録を引き継ぎます。すでに戻して検証した DeviceInfo は、もう一度書き込みません。</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+  <p>編集ウィンドウで<span class="ui">取り消し · 元の構成に復元</span>を押すか、ロールバックインデックスの警告で作業を取り消すと、アプリがこの処理を自動で行います。自動の復元が途中で止まった場合は、ここで同じバックアップを使って始め直してください。</p>
+
+  <h3 id="recovery-no">復元できない場合</h3>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>状況</th><th>理由と代わりにすること</th></tr></thead>
+      <tbody>
+        <tr><td class="k">STEP 09 のファームウェアのインストールが始まった後</td><td>新しいファームウェアが一部でも書き込まれると、以前の GPT・Recovery に戻すほうがかえって危険なため、ブロックします。<b>再開</b>（<a href="#resume">再開</a>）でインストールを最後まで進めてください。</td></tr>
+        <tr><td class="k">正常に終わった作業</td><td>完了した作業は復元の対象外です。ブートローダーは反対の作業（アンロック ↔ 再ロック）で、DeviceInfo の値は <b>DeviceInfo 編集</b>で、リージョンは元のリージョンのファームウェアを書き込み直して戻します。</td></tr>
+        <tr><td class="k">シンプル書き込み、<br>パーティションのダンプ・書き込み</td><td>バックアップを作成しない作業なので、戻す元データがありません。再開にも対応していません。中断した場合は、EDL で接続し、同じ作業を最初からやり直してください。</td></tr>
+        <tr><td class="k">DeviceInfo の書き込み結果が不明</td><td>書き込みの途中で接続が切れて検証データがない場合、元に戻してよいか判断できないため、自動の復元を拒否します。まず<b>再開</b>で、アプリにデバイスの値を読み直させ、結果を確認してください。</td></tr>
+        <tr><td class="k">TWRP で読み取った DeviceInfo が想定と異なる</td><td>元の値でも、この作業が書き込んだ値でもない場合、他のツールや作業が値を変えた可能性があるため、何も書き込まずに中断します。</td></tr>
+        <tr><td class="k">バックアップの破損、または別のデバイス</td><td>バックアップファイルが変更または欠落している場合（ハッシュの不一致）や、接続したデバイスがバックアップしたデバイスと異なる場合は拒否します。バックアップはフォルダーごと保管してください。</td></tr>
+        <tr><td class="k">以前のバージョンのアプリのバックアップ</td><td>このバージョンでは開けません。バックアップを作成したバージョンで復元してください。</td></tr>
+        <tr><td class="k">EDL にも TWRP にも接続できない</td><td>復元には、デバイスとの通信が必要です。ハードウェアの問題で 9008（EDL）デバイスが認識されない場合は使えません。</td></tr>
+        <tr><td class="k">以前のファームウェアに戻す</td><td>インストール済みのファームウェア全体を以前のバージョンに戻す機能はありません。</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h3 id="recovery-steps">復元の手順</h3>
+  <figure class="shot">
+    <div class="frame"><img src="../img/ja/recovery.webp" loading="lazy" alt="復元の画面"></div>
+    <figcaption>復元の画面。バックアップとローダーを選んでチェックを入れると、<span class="ui">復元を開始</span>が有効になります。</figcaption>
+  </figure>
+  <ol class="steps">
+    <li><b>バックアップしたそのデバイス 1 台</b>を、<b>TWRP（ADB Recovery）または EDL</b> で接続します。TWRP で起動する場合はそのまま接続し、起動しない場合は EDL（9008）に入れます。</li>
+    <li><span class="ui primary">フォルダーを選択</span>で、止まった作業のバックアップフォルダー（例：<code>backup\firmware_flashing\TB520FU_…</code>）を選びます。アプリがバックアップファイルとハッシュを確認し、モデル・スロット・リージョン・ファイル数と DeviceInfo の状態（書き込み前 / 変更検証済み / 結果不明）を表示します。</li>
+    <li><span class="ui primary">ファイルを選択</span>で、デバイスに合った <b>EDL ローダー</b>を選びます。</li>
+    <li>赤い案内を読み、「このバックアップを作成したデバイスであることを確認し、元のリージョンと構成を復元します。」にチェックを入れます。</li>
+    <li><span class="ui primary">復元を開始</span>を押します。ファイル検査 → EDL 接続 → 復元・検証 → 仕上げの順に進みます。</li>
+  </ol>
+
+  <h3 id="recovery-twrp">TWRP で始める場合と EDL で始める場合</h3>
+  <ul>
+    <li><b>TWRP で開始</b> — まず DeviceInfo を読み取って比較します。
+      <ul>
+        <li>元の値と同じなら、DeviceInfo には書き込みません。</li>
+        <li>この作業が書き込んだ値と同じなら、作業前の DeviceInfo 全体を書き込んで検証します。</li>
+        <li>どちらでもなければ、何も書き込まずに中断します。</li>
+      </ul>
+      確認が終わると、EDL に切り替えて元の vendor_boot・Recovery・GPT を復元します。</li>
+    <li><b>EDL で開始</b> — DeviceInfo を書き込む前に止まった作業なら、すぐに元のパーティションを復元します。DeviceInfo が変更された作業なら、アプリが現在のリージョンに合わせた vendor_boot と公式 TWRP を準備して TWRP に再起動し、上と同じように DeviceInfo を戻した後、EDL でパーティションを復元します。</li>
+  </ul>
+  <p>復元が終わると、その作業の記録は保管され、再開の対象から外れます。復元に使ったバックアップの作業は続けられないため、もう一度行う場合は最初から始めてください。</p>
+</section>
+
+<nav class="pager" aria-label="前後のページ">
+  <a class="prev" href="progress.html"><small>← 前へ</small>進行画面と結果</a>
+  <a class="next" href="reference.html"><small>次へ →</small>設定とトラブルシューティング</a>
+</nav>
+
+</main>
+</div>
+
+<footer>
+  <div class="inner gutter">lapiSwitch ユーザーガイド · v0.1.0 (7426d1c) の画面を基準 · 2026-12-23. 画面例のデバイス情報とパスはプレビュー用の値です。</div>
+</footer>
+
+<a class="top" href="#" aria-label="一番上へ">↑</a>
+
+<dialog id="zoom" aria-label="拡大した画面" data-zoom="拡大">
+  <img alt="">
+  <p></p>
+</dialog>
+
+<script src="../guide.js"></script>
+</body>
+</html>

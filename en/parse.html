@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Parse DeviceInfo · lapiSwitch User Guide</title>
+<link rel="icon" href="../img/icon.png">
+<link rel="canonical" href="https://corrupt3904.github.io/lapiSwitch/en/parse.html">
+<link rel="alternate" hreflang="ko" href="https://corrupt3904.github.io/lapiSwitch/parse.html">
+<link rel="alternate" hreflang="en" href="https://corrupt3904.github.io/lapiSwitch/en/parse.html">
+<link rel="alternate" hreflang="zh-Hans" href="https://corrupt3904.github.io/lapiSwitch/zh/parse.html">
+<link rel="alternate" hreflang="ja" href="https://corrupt3904.github.io/lapiSwitch/ja/parse.html">
+<link rel="alternate" hreflang="ru" href="https://corrupt3904.github.io/lapiSwitch/ru/parse.html">
+<link rel="alternate" hreflang="x-default" href="https://corrupt3904.github.io/lapiSwitch/en/parse.html">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans:wght@400;500;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../style.css">
+</head>
+<body>
+
+<header class="hero">
+  <div class="hero-inner gutter">
+    <a class="home" href="index.html"><img src="../img/icon.png" alt="lapiSwitch icon"></a>
+    <div>
+      <p class="crumb"><a class="home" href="index.html">lapiSwitch User Guide</a></p>
+      <h1>Parse DeviceInfo</h1>
+      <p>View a saved DeviceInfo file field by field.</p>
+      <nav class="langs" aria-label="Language">
+        <a href="../parse.html" lang="ko" hreflang="ko">한국어</a>
+        <a href="../en/parse.html" lang="en" hreflang="en" aria-current="true">English</a>
+        <a href="../zh/parse.html" lang="zh-Hans" hreflang="zh-Hans">简体中文</a>
+        <a href="../ja/parse.html" lang="ja" hreflang="ja">日本語</a>
+        <a href="../ru/parse.html" lang="ru" hreflang="ru">Русский</a>
+      </nav>
+      <div class="meta">
+        <span class="chip">Based on v0.1.0 (7426d1c)</span>
+        <span class="chip">Updated 2026-12-23</span>
+        <span class="chip">Windows x64</span>
+      </div>
+    </div>
+  </div>
+</header>
+
+<div class="layout gutter">
+  <details class="toc" id="toc">
+    <summary>Contents</summary>
+    <ol>
+      <li class="page"><a href="index.html">Getting started</a></li>
+      <li class="page"><a href="flash.html">Firmware flashing</a></li>
+      <li class="page"><a href="bootloader.html">Bootloader unlock/relock</a></li>
+      <li class="page"><a href="dump.html">Dump DeviceInfo</a></li>
+      <li class="page current"><a href="parse.html" aria-current="page">Parse DeviceInfo</a></li>
+      <li class="page"><a href="advanced.html">Advanced tasks</a></li>
+      <li class="page"><a href="edit.html">DeviceInfo edit</a></li>
+      <li class="page"><a href="progress.html">Progress and results</a></li>
+      <li class="page"><a href="recovery.html">Resume and recovery</a></li>
+      <li class="page"><a href="reference.html">Settings and troubleshooting</a></li>
+    </ol>
+  </details>
+
+<main>
+
+<section id="parse">
+  <p>Shows a saved DeviceInfo file (<code>.bin</code>) field by field, following the device's structure. <b>Neither the file nor the device is changed</b>, and no device has to be connected.</p>
+  <figure class="shot">
+    <div class="frame"><img src="../img/en/parse.webp" loading="lazy" alt="Choosing a file for Parse DeviceInfo"></div>
+    <figcaption>After you choose a file, its model and SHA-256 are shown. Recently opened files are listed below.</figcaption>
+  </figure>
+  <ol class="steps">
+    <li>Select <span class="ui primary">Choose file</span> and pick a DeviceInfo file, or pick one from <b>Recent files</b>. Files that were moved or deleted are marked “File not found”; ✕ removes them from the list.</li>
+    <li>The model is detected from the file's contents. If <code>info.json</code> in the dump folder refers to the same file, its model is used.</li>
+    <li>Select <span class="ui primary">Confirm</span> to open the field list.</li>
+  </ol>
+  <figure class="shot">
+    <div class="frame"><img src="../img/en/parse-view.webp" loading="lazy" alt="DeviceInfo field list"></div>
+    <figcaption>The field list, with each field's name, offset, size, description and value</figcaption>
+  </figure>
+  <ul>
+    <li>Type part of a field key (such as <code>is_unlocked</code>) or field name (such as <code>bootloader</code>) in <b>Search fields</b> at the top to show only those fields. Descriptions are not searched.</li>
+    <li>Select <b>?</b> next to a field to read what the field does.</li>
+  </ul>
+</section>
+
+<nav class="pager" aria-label="Previous and next page">
+  <a class="prev" href="dump.html"><small>← Previous</small>Dump DeviceInfo</a>
+  <a class="next" href="advanced.html"><small>Next →</small>Advanced tasks</a>
+</nav>
+
+</main>
+</div>
+
+<footer>
+  <div class="inner gutter">lapiSwitch User Guide · Based on v0.1.0 (7426d1c) · 2026-12-23. Device details and paths in the pictures are preview values.</div>
+</footer>
+
+<a class="top" href="#" aria-label="Back to top">↑</a>
+
+<dialog id="zoom" aria-label="Enlarged picture" data-zoom="enlarge">
+  <img alt="">
+  <p></p>
+</dialog>
+
+<script src="../guide.js"></script>
+</body>
+</html>

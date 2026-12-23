@@ -1,0 +1,225 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Advanced tasks · lapiSwitch User Guide</title>
+<link rel="icon" href="../img/icon.png">
+<link rel="canonical" href="https://corrupt3904.github.io/lapiSwitch/en/advanced.html">
+<link rel="alternate" hreflang="ko" href="https://corrupt3904.github.io/lapiSwitch/advanced.html">
+<link rel="alternate" hreflang="en" href="https://corrupt3904.github.io/lapiSwitch/en/advanced.html">
+<link rel="alternate" hreflang="zh-Hans" href="https://corrupt3904.github.io/lapiSwitch/zh/advanced.html">
+<link rel="alternate" hreflang="ja" href="https://corrupt3904.github.io/lapiSwitch/ja/advanced.html">
+<link rel="alternate" hreflang="ru" href="https://corrupt3904.github.io/lapiSwitch/ru/advanced.html">
+<link rel="alternate" hreflang="x-default" href="https://corrupt3904.github.io/lapiSwitch/en/advanced.html">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans:wght@400;500;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../style.css">
+</head>
+<body>
+
+<header class="hero">
+  <div class="hero-inner gutter">
+    <a class="home" href="index.html"><img src="../img/icon.png" alt="lapiSwitch icon"></a>
+    <div>
+      <p class="crumb"><a class="home" href="index.html">lapiSwitch User Guide</a></p>
+      <h1>Advanced tasks</h1>
+      <p>Image and partition tools, and simple firmware flashing</p>
+      <nav class="langs" aria-label="Language">
+        <a href="../advanced.html" lang="ko" hreflang="ko">한국어</a>
+        <a href="../en/advanced.html" lang="en" hreflang="en" aria-current="true">English</a>
+        <a href="../zh/advanced.html" lang="zh-Hans" hreflang="zh-Hans">简体中文</a>
+        <a href="../ja/advanced.html" lang="ja" hreflang="ja">日本語</a>
+        <a href="../ru/advanced.html" lang="ru" hreflang="ru">Русский</a>
+      </nav>
+      <div class="meta">
+        <span class="chip">Based on v0.1.0 (7426d1c)</span>
+        <span class="chip">Updated 2026-12-23</span>
+        <span class="chip">Windows x64</span>
+      </div>
+    </div>
+  </div>
+</header>
+
+<div class="layout gutter">
+  <details class="toc" id="toc">
+    <summary>Contents</summary>
+    <ol>
+      <li class="page"><a href="index.html">Getting started</a></li>
+      <li class="page"><a href="flash.html">Firmware flashing</a></li>
+      <li class="page"><a href="bootloader.html">Bootloader unlock/relock</a></li>
+      <li class="page"><a href="dump.html">Dump DeviceInfo</a></li>
+      <li class="page"><a href="parse.html">Parse DeviceInfo</a></li>
+      <li class="page current"><a href="advanced.html" aria-current="page">Advanced tasks</a>
+        <ol>
+          <li><a href="#image-info">Inspect images</a></li>
+          <li><a href="#convert-xml">Convert .x to XML</a></li>
+          <li><a href="#partition-dump">Dump partitions</a></li>
+          <li><a href="#partition-flash">Flash partitions</a></li>
+          <li><a href="#simple-flash">Simple firmware flashing</a></li>
+        </ol></li>
+      <li class="page"><a href="edit.html">DeviceInfo edit</a></li>
+      <li class="page"><a href="progress.html">Progress and results</a></li>
+      <li class="page"><a href="recovery.html">Resume and recovery</a></li>
+      <li class="page"><a href="reference.html">Settings and troubleshooting</a></li>
+    </ol>
+  </details>
+
+<main>
+
+<section id="advanced">
+  <p>Select <b>Advanced tasks</b> in the left menu to see the list. The first three do not write to the device. <b>The three red tasks with a warning icon write directly to the device</b>, so use them only if you understand what they do.</p>
+  <figure class="shot">
+    <div class="frame"><img src="../img/en/advanced.webp" loading="lazy" alt="Advanced tasks list"></div>
+    <figcaption>The Advanced tasks list. Red tasks write to the device.</figcaption>
+  </figure>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Task</th><th>What it does</th><th>Writes to the device</th></tr></thead>
+      <tbody>
+        <tr><td class="k"><a href="#image-info">Inspect images</a></td><td>Shows the AVB information of image files.</td><td>No (no device needed)</td></tr>
+        <tr><td class="k"><a href="#convert-xml">Convert .x to XML</a></td><td>Saves encrypted <code>.x</code> files as XML.</td><td>No (no device needed)</td></tr>
+        <tr><td class="k"><a href="#partition-dump">Dump partitions</a></td><td>Saves chosen partitions to the PC as image files.</td><td>No (but it reboots)</td></tr>
+        <tr><td class="k"><a href="#partition-flash">Flash partitions</a></td><td>Writes files to chosen partitions or erases them.</td><td><b>Yes</b></td></tr>
+        <tr><td class="k"><a href="#simple-flash">Simple firmware flashing</a></td><td>Writes a firmware package as it is, without checks.</td><td><b>Yes</b></td></tr>
+        <tr><td class="k"><a href="edit.html">DeviceInfo edit</a></td><td>Edits DeviceInfo fields directly.</td><td><b>Yes</b></td></tr>
+      </tbody>
+    </table>
+  </div>
+  <div class="note danger">
+    <span class="title">Partition flashing and simple firmware flashing have no safety net</span>
+    They do not check the model, region, rollback index or signature, and they <b>make no backup.</b> A mistake can stop the tablet from booting, and neither Resume nor Recovery can be used. To change the region, use <a href="flash.html">Firmware flashing</a>.
+  </div>
+</section>
+
+<section id="image-info">
+  <h2><span class="no">1</span>Inspect images</h2>
+  <p>Shows the AVB information of image files (signing key, rollback index, hashes and so on). Files are only read, and no device has to be connected.</p>
+  <figure class="shot">
+    <div class="frame"><img src="../img/en/image-info.webp" loading="lazy" alt="Image inspection result"></div>
+    <figcaption>Two images chosen and inspected</figcaption>
+  </figure>
+  <ol class="steps">
+    <li>Select <span class="ui primary">Choose file</span> and pick image files (<code>.img</code>). You can pick several at once, or use <b>Recent files</b>.</li>
+    <li>Select <span class="ui primary">Inspect</span>, and the result appears below.</li>
+    <li>To keep the result, select <span class="ui">Save report</span>.</li>
+  </ol>
+</section>
+
+<section id="convert-xml">
+  <h2><span class="no">2</span>Convert .x to XML</h2>
+  <p>Decrypts the firmware's encrypted <code>.x</code> files and saves them as XML. The original files are left as they are, and no device has to be connected.</p>
+  <figure class="shot">
+    <div class="frame"><img src="../img/en/convert-xml.webp" loading="lazy" alt="XML conversion completed"></div>
+    <figcaption>The conversion is done. The output folder can be opened from here.</figcaption>
+  </figure>
+  <ol class="steps">
+    <li>Select <span class="ui primary">Choose folder</span> and pick the folder with the <code>.x</code> files. The save location is set to an <code>xml</code> folder inside it, and you can change it.</li>
+    <li>Select <span class="ui primary">Convert</span>.</li>
+  </ol>
+  <p>If any file cannot be decrypted, nothing is saved. If a file with the same name but different contents already exists, the conversion stops and does not overwrite it.</p>
+</section>
+
+<section id="partition-dump">
+  <h2><span class="no">3</span>Dump partitions</h2>
+  <p>Reads chosen partitions in EDL and saves them to the PC as image files. Nothing is written to the device. Start with the device connected in ADB or EDL.</p>
+  <ol class="steps">
+    <li>Pick the <b>EDL loader</b> with <span class="ui primary">Choose file</span> and the save location with <span class="ui primary">Choose folder</span>.</li>
+    <li>Select <span class="ui primary">Read partitions</span>. The device reboots to EDL and the app reads its partition list. The log shows the progress.</li>
+    <li>Check the partitions to save.</li>
+    <li>Select <span class="ui primary">Start dump</span>. The device reboots when it is done.</li>
+  </ol>
+  <div class="pair">
+    <figure class="shot">
+      <div class="frame"><img src="../img/en/partition-dump-scan.webp" loading="lazy" alt="Reading the partition list"></div>
+      <figcaption>Reading the partition list</figcaption>
+    </figure>
+    <figure class="shot">
+      <div class="frame"><img src="../img/en/partition-dump.webp" loading="lazy" alt="Partition dump list"></div>
+      <figcaption>Choosing the partitions to dump</figcaption>
+    </figure>
+  </div>
+  <p>Files are saved as <code>&lt;partition name&gt;.img</code> in a <code>Partition_Dump_&lt;unix time&gt;</code> folder in the save location. If one partition cannot be read, the others are still saved, and the failed ones are named at the end.</p>
+  <h3 id="partition-list">Using the partition list</h3>
+  <ul>
+    <li><b>Search</b> — while the list is open, whatever you type goes straight into the search box. You do not need to select it first.</li>
+    <li><span class="ui">Selected only</span> — shows only the partitions you have chosen.</li>
+    <li><span class="ui">Read again</span> — goes back to the first screen. The device is not rebooted and stays in EDL.</li>
+    <li><span class="ui">Cancel</span> — ends the task and <b>reboots the device</b>.</li>
+    <li>The left menu is locked while the device waits in EDL. To do something else, select <span class="ui">Cancel</span> first.</li>
+  </ul>
+  <div class="note warn">
+    <span class="title">Do not share dump files</span>
+    Partitions such as <code>persist</code> and <code>devinfo</code> contain information unique to your device.
+  </div>
+</section>
+
+<section id="partition-flash">
+  <h2><span class="no">4</span>Flash partitions</h2>
+  <p>Writes image files to chosen partitions in EDL, or erases them. <b>You must check yourself</b> that each file belongs to its partition. The app only refuses files that are empty or larger than the partition.</p>
+  <ol class="steps">
+    <li>Pick the <b>EDL loader</b> and select <span class="ui primary">Read partitions</span>.</li>
+    <li>In the row of the partition to change, pick a file to write with <span class="ui">Choose file</span>, or mark it to be erased with <span class="ui danger">Erase</span>. ✕ undoes the choice.</li>
+    <li>Select <span class="ui danger">Review changes</span>, check the partitions and files again, and check the box.</li>
+    <li>Select <span class="ui danger">Start flashing</span>. The device reboots when it is done.</li>
+  </ol>
+  <div class="pair">
+    <figure class="shot">
+      <div class="frame"><img src="../img/en/partition-flash.webp" loading="lazy" alt="Partition flash list"></div>
+      <figcaption><code>misc</code> set to be erased and <code>boot_a</code> to be written from a file</figcaption>
+    </figure>
+    <figure class="shot">
+      <div class="frame"><img src="../img/en/partition-review.webp" loading="lazy" alt="Partition change review"></div>
+      <figcaption>The last check before writing</figcaption>
+    </figure>
+  </div>
+  <p>The list works as in <a href="#partition-list">Dump partitions</a>. The app cannot recover overwritten or erased data, so dump the partitions you are going to change first.</p>
+  <div class="note warn">
+    <span class="title">If writing was interrupted</span>
+    Only part of the data may have been written. Do not reboot; connect in EDL and try again.
+  </div>
+</section>
+
+<section id="simple-flash">
+  <h2><span class="no">5</span>Simple firmware flashing</h2>
+  <p>Writes a firmware package as it is, without checking or changing it. DeviceInfo, the region and the country code are not touched. Use it to reinstall firmware on a device that already runs firmware of the same region.</p>
+  <figure class="shot">
+    <div class="frame"><img src="../img/en/simple-flash.webp" loading="lazy" alt="Simple firmware flashing screen"></div>
+    <figcaption>After you choose a folder, the model number, build number, region and rollback indices are shown for reference.</figcaption>
+  </figure>
+  <ol class="steps">
+    <li>Read the red notice.</li>
+    <li>Select <span class="ui primary">Choose folder</span> and pick the extracted firmware folder. The EDL loader is found in that folder.</li>
+    <li><b>Check yourself that the details match your device</b>, then check the box.</li>
+    <li>Select <span class="ui danger">Start flashing</span>. When all the firmware is written, the active slot is set to A and the device reboots.</li>
+  </ol>
+  <ul>
+    <li>The details shown are <b>for reference only</b>. The app does not stop you if they do not match the device.</li>
+    <li>Whether user data is erased depends on the package. Assume that it will be, and back up first.</li>
+    <li>If writing is interrupted, the tablet may not boot. Connect in EDL and flash again.</li>
+  </ul>
+</section>
+
+<nav class="pager" aria-label="Previous and next page">
+  <a class="prev" href="parse.html"><small>← Previous</small>Parse DeviceInfo</a>
+  <a class="next" href="edit.html"><small>Next →</small>DeviceInfo edit</a>
+</nav>
+
+</main>
+</div>
+
+<footer>
+  <div class="inner gutter">lapiSwitch User Guide · Based on v0.1.0 (7426d1c) · 2026-12-23. Device details and paths in the pictures are preview values.</div>
+</footer>
+
+<a class="top" href="#" aria-label="Back to top">↑</a>
+
+<dialog id="zoom" aria-label="Enlarged picture" data-zoom="enlarge">
+  <img alt="">
+  <p></p>
+</dialog>
+
+<script src="../guide.js"></script>
+</body>
+</html>

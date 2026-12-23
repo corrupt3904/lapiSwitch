@@ -1,0 +1,165 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>ファームウェア書き込み · lapiSwitch ユーザーガイド</title>
+<link rel="icon" href="../img/icon.png">
+<link rel="canonical" href="https://corrupt3904.github.io/lapiSwitch/ja/flash.html">
+<link rel="alternate" hreflang="ko" href="https://corrupt3904.github.io/lapiSwitch/flash.html">
+<link rel="alternate" hreflang="en" href="https://corrupt3904.github.io/lapiSwitch/en/flash.html">
+<link rel="alternate" hreflang="zh-Hans" href="https://corrupt3904.github.io/lapiSwitch/zh/flash.html">
+<link rel="alternate" hreflang="ja" href="https://corrupt3904.github.io/lapiSwitch/ja/flash.html">
+<link rel="alternate" hreflang="ru" href="https://corrupt3904.github.io/lapiSwitch/ru/flash.html">
+<link rel="alternate" hreflang="x-default" href="https://corrupt3904.github.io/lapiSwitch/en/flash.html">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../style.css">
+</head>
+<body>
+
+<header class="hero">
+  <div class="hero-inner gutter">
+    <a class="home" href="index.html"><img src="../img/icon.png" alt="lapiSwitch アイコン"></a>
+    <div>
+      <p class="crumb"><a class="home" href="index.html">lapiSwitch ユーザーガイド</a></p>
+      <h1>ファームウェア書き込み</h1>
+      <p>公式ファームウェアをインストールし、デバイスのリージョンを変更します。</p>
+      <nav class="langs" aria-label="言語">
+        <a href="../flash.html" lang="ko" hreflang="ko">한국어</a>
+        <a href="../en/flash.html" lang="en" hreflang="en">English</a>
+        <a href="../zh/flash.html" lang="zh-Hans" hreflang="zh-Hans">简体中文</a>
+        <a href="../ja/flash.html" lang="ja" hreflang="ja" aria-current="true">日本語</a>
+        <a href="../ru/flash.html" lang="ru" hreflang="ru">Русский</a>
+      </nav>
+      <div class="meta">
+        <span class="chip">v0.1.0 (7426d1c) の画面を基準</span>
+        <span class="chip">2026-12-23 更新</span>
+        <span class="chip">Windows x64</span>
+      </div>
+    </div>
+  </div>
+</header>
+
+<div class="layout gutter">
+  <details class="toc" id="toc">
+    <summary>目次</summary>
+    <ol>
+      <li class="page"><a href="index.html">はじめに</a></li>
+      <li class="page current"><a href="flash.html" aria-current="page">ファームウェア書き込み</a>
+        <ol>
+          <li><a href="#flash-firmware">ファームウェア検査</a></li>
+          <li><a href="#flash-country">国コードを選択</a></li>
+          <li><a href="#flash-confirm">最終確認</a></li>
+        </ol></li>
+      <li class="page"><a href="bootloader.html">ブートローダーのアンロック/再ロック</a></li>
+      <li class="page"><a href="dump.html">DeviceInfo ダンプ</a></li>
+      <li class="page"><a href="parse.html">DeviceInfo の解析</a></li>
+      <li class="page"><a href="advanced.html">高度な作業</a></li>
+      <li class="page"><a href="edit.html">DeviceInfo 編集</a></li>
+      <li class="page"><a href="progress.html">進行画面と結果</a></li>
+      <li class="page"><a href="recovery.html">再開と復元</a></li>
+      <li class="page"><a href="reference.html">設定とトラブルシューティング</a></li>
+    </ol>
+  </details>
+
+<main>
+
+<section id="flash">
+  <p>左メニューの<b>ファームウェア書き込み</b>は、公式ファームウェアをインストールし、デバイスのリージョンをそのファームウェアのリージョンに変更します。上部に <b>1 ファームウェア検査 → 2 最終確認 → 3 進行 / 結果</b>の順序が表示され、終わった段階は押して戻れます。ファームウェア検査と最終確認の間に、国コードの選択ウィンドウが開きます。</p>
+  <ol class="flow">
+    <li><span>ファームウェア検査</span></li>
+    <li><span>国コードを選択</span></li>
+    <li><span>最終確認</span></li>
+    <li><span>自動で進む 10 ステップ</span></li>
+    <li><span>完了</span></li>
+  </ol>
+
+  <h2 id="flash-firmware"><span class="no">1</span>ファームウェア検査</h2>
+  <ol class="steps">
+    <li><span class="ui primary">フォルダーを選択</span>を押し、<b>展開した公式ファームウェアのフォルダー</b>を選びます。</li>
+    <li>アプリがモデルと必須ファイルを検査し、<code>vendor_boot</code> の DTB からファームウェアのリージョンを確認します。暗号化された <code>.x</code> ファイルは、選択したフォルダー内に XML として復号されます。</li>
+    <li>ファームウェア検査に合格したら<span class="ui primary">次へ</span>を押します。国コードの選択ウィンドウが開きます。</li>
+  </ol>
+  <figure class="shot">
+    <div class="frame"><img src="../img/ja/firmware.webp" loading="lazy" alt="ファームウェア検査に合格した画面"></div>
+    <figcaption>検査に合格した画面。書き込むと、デバイスのリージョンがこのファームウェアのリージョンに変わります。</figcaption>
+  </figure>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>表示項目</th><th>意味</th></tr></thead>
+      <tbody>
+        <tr><td class="k">リージョン（vendor_boot DTB）</td><td>ファームウェアのリージョン。この値が<b>変更先のリージョン</b>になります。</td></tr>
+        <tr><td class="k">モデル</td><td>ファームウェアの対象モデル。接続したデバイスと同じである必要があります。</td></tr>
+        <tr><td class="k">Build fingerprint</td><td>ファームウェアのビルドを識別する文字列</td></tr>
+        <tr><td class="k">署名鍵</td><td>ファームウェアイメージの署名鍵の種類</td></tr>
+        <tr><td class="k">ロールバックインデックス</td><td>boot・vbmeta_system・recovery・vbmeta イメージのロールバックインデックス。boot と vbmeta_system の値は、進行画面でデバイスの値と比較します。</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h2 id="flash-country"><span class="no">2</span>国コードを選択</h2>
+  <p>ファームウェア検査で<span class="ui primary">次へ</span>を押すと、すぐに<b>国コードを選択</b>ウィンドウが開きます。</p>
+  <ol class="steps">
+    <li>国名（韓国語・英語など）またはコードで検索します。たとえば <code>ko</code>、<code>한국</code>、<code>Korea</code>、<code>KR</code> のどれでも韓国が見つかります。</li>
+    <li>国を選びます。デバイスの現在の国コードをそのままにする場合は、一覧の一番上の<b>変更しない</b>を選びます。</li>
+    <li><span class="ui primary">選択</span>を押すと最終確認に進みます。<span class="ui">キャンセル</span>を押すと、ファームウェア検査の画面に残ります。</li>
+  </ol>
+  <figure class="shot">
+    <div class="frame"><img src="../img/ja/country-search.webp" loading="lazy" alt="国コードの選択ウィンドウ"></div>
+    <figcaption>ファームウェア検査の次に開く国コードの選択ウィンドウ。<code>ko</code> で検索した結果で、下部で選択中のコードを確認できます。</figcaption>
+  </figure>
+  <p>選んだ国コードは、最終確認の<b>国コード</b>を押して変更し直せます。</p>
+
+  <h2 id="flash-confirm"><span class="no">3</span>最終確認</h2>
+  <p>開始前に、選んだ内容を最後に確認する画面です。<b>矢印（›）のある項目は押して変更できます。</b>同意にチェックを入れると<span class="ui primary">書き込み開始</span>が有効になります。</p>
+  <figure class="shot">
+    <div class="frame">
+      <img src="../img/ja/confirm.webp" loading="lazy" alt="最終確認の画面">
+      <span class="pin" style="--x:27.0%;--y:26.9%">1</span>
+      <span class="pin" style="--x:27%;--y:48.2%">2</span>
+      <span class="pin" style="--x:27%;--y:61.4%">3</span>
+      <span class="pin" style="--x:27%;--y:67.3%">4</span>
+      <span class="pin" style="--x:27%;--y:73.3%">5</span>
+      <span class="pin" style="--x:27%;--y:79.4%">6</span>
+      <span class="pin" style="--x:27%;--y:85.5%">7</span>
+      <span class="pin" style="--x:83.8%;--y:95.2%">8</span>
+    </div>
+    <figcaption>最終確認。まだチェックしていないため、<span class="ui">書き込み開始</span>は無効です。</figcaption>
+  </figure>
+  <ol class="legend">
+    <li><b class="n">1</b><span><b>データ消去の案内</b> — ファームウェア書き込みは、ユーザーデータを必ず消去します。</span></li>
+    <li><b class="n">2</b><span><b>変更先のリージョン</b> — ファームウェアの vendor_boot が基準です。下の<b>ユーザーデータ</b>は常に「消去」です。</span></li>
+    <li><b class="n">3</b><span><b>国コード</b> — 先ほど選んだ値。押すと変更できます。</span></li>
+    <li><b class="n">4</b><span><b>ファームウェアフォルダー</b> — 押すとファームウェア検査に戻ります。</span></li>
+    <li><b class="n">5</b><span><b>ロールバックインデックス</b> — <b>初期化（既定）</b>は、DeviceInfo の 32 個のロールバックインデックスを 0 にし、インデックスの低いファームウェアもインストールできるようにします。<b>維持</b>は現在の値をそのまま残します。</span></li>
+    <li><b class="n">6</b><span><b>バックアップ場所</b> — この作業の元データのバックアップが保存される場所（<code>backup\firmware_flashing</code>）。設定で変更できます。</span></li>
+    <li><b class="n">7</b><span><b>同意のチェック</b> — 「ユーザーデータが必ず消去されることと上記の説明を確認しました。」</span></li>
+    <li><b class="n">8</b><span><span class="ui primary">書き込み開始</span> — 押すとすぐに作業が始まります。開始できない理由がある場合は、左側に灰色の文字で表示されます。</span></li>
+  </ol>
+
+</section>
+
+<nav class="pager" aria-label="前後のページ">
+  <a class="prev" href="index.html"><small>← 前へ</small>はじめに</a>
+  <a class="next" href="bootloader.html"><small>次へ →</small>ブートローダーのアンロック/再ロック</a>
+</nav>
+
+</main>
+</div>
+
+<footer>
+  <div class="inner gutter">lapiSwitch ユーザーガイド · v0.1.0 (7426d1c) の画面を基準 · 2026-12-23. 画面例のデバイス情報とパスはプレビュー用の値です。</div>
+</footer>
+
+<a class="top" href="#" aria-label="一番上へ">↑</a>
+
+<dialog id="zoom" aria-label="拡大した画面" data-zoom="拡大">
+  <img alt="">
+  <p></p>
+</dialog>
+
+<script src="../guide.js"></script>
+</body>
+</html>

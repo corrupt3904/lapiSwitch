@@ -1,0 +1,219 @@
+<!doctype html>
+<html lang="zh-Hans">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>设置与问题解决 · lapiSwitch 使用说明</title>
+<link rel="icon" href="../img/icon.png">
+<link rel="canonical" href="https://corrupt3904.github.io/lapiSwitch/zh/reference.html">
+<link rel="alternate" hreflang="ko" href="https://corrupt3904.github.io/lapiSwitch/reference.html">
+<link rel="alternate" hreflang="en" href="https://corrupt3904.github.io/lapiSwitch/en/reference.html">
+<link rel="alternate" hreflang="zh-Hans" href="https://corrupt3904.github.io/lapiSwitch/zh/reference.html">
+<link rel="alternate" hreflang="ja" href="https://corrupt3904.github.io/lapiSwitch/ja/reference.html">
+<link rel="alternate" hreflang="ru" href="https://corrupt3904.github.io/lapiSwitch/ru/reference.html">
+<link rel="alternate" hreflang="x-default" href="https://corrupt3904.github.io/lapiSwitch/en/reference.html">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../style.css">
+</head>
+<body>
+
+<header class="hero">
+  <div class="hero-inner gutter">
+    <a class="home" href="index.html"><img src="../img/icon.png" alt="lapiSwitch 图标"></a>
+    <div>
+      <p class="crumb"><a class="home" href="index.html">lapiSwitch 使用说明</a></p>
+      <h1>设置与问题解决</h1>
+      <p>应用设置、备份和日志位置、常见问题</p>
+      <nav class="langs" aria-label="语言">
+        <a href="../reference.html" lang="ko" hreflang="ko">한국어</a>
+        <a href="../en/reference.html" lang="en" hreflang="en">English</a>
+        <a href="../zh/reference.html" lang="zh-Hans" hreflang="zh-Hans" aria-current="true">简体中文</a>
+        <a href="../ja/reference.html" lang="ja" hreflang="ja">日本語</a>
+        <a href="../ru/reference.html" lang="ru" hreflang="ru">Русский</a>
+      </nav>
+      <div class="meta">
+        <span class="chip">基于 v0.1.0 (7426d1c) 的画面</span>
+        <span class="chip">更新于 2026-12-23</span>
+        <span class="chip">Windows x64</span>
+      </div>
+    </div>
+  </div>
+</header>
+
+<div class="layout gutter">
+  <details class="toc" id="toc">
+    <summary>目录</summary>
+    <ol>
+      <li class="page"><a href="index.html">入门</a></li>
+      <li class="page"><a href="flash.html">固件刷写</a></li>
+      <li class="page"><a href="bootloader.html">引导加载程序解锁/重新锁定</a></li>
+      <li class="page"><a href="dump.html">DeviceInfo 转储</a></li>
+      <li class="page"><a href="parse.html">解析 DeviceInfo</a></li>
+      <li class="page"><a href="advanced.html">高级任务</a></li>
+      <li class="page"><a href="edit.html">DeviceInfo 修改</a></li>
+      <li class="page"><a href="progress.html">进度画面与结果</a></li>
+      <li class="page"><a href="recovery.html">继续与还原</a></li>
+      <li class="page current"><a href="reference.html" aria-current="page">设置与问题解决</a>
+        <ol>
+          <li><a href="#settings">设置</a></li>
+          <li><a href="#files">备份与日志位置</a></li>
+          <li><a href="#faq">问题解决</a></li>
+          <li><a href="#credits">致谢与许可证</a></li>
+        </ol></li>
+    </ol>
+  </details>
+
+<main>
+
+<section id="settings">
+  <h2><span class="no">1</span>设置</h2>
+  <p>点击左下角的<b>设置</b>，即可打开应用设置。</p>
+  <figure class="shot">
+    <div class="frame"><img src="../img/zh/settings.webp" loading="lazy" alt="应用设置画面"></div>
+    <figcaption>应用设置画面的上半部分</figcaption>
+  </figure>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>项目</th><th>说明</th></tr></thead>
+      <tbody>
+        <tr><td class="k">Language</td><td>应用的显示语言：한국어、English、简体中文、日本語、Русский。也可以在启动时的免责声明窗口中更改。</td></tr>
+        <tr><td class="k">主题</td><td>Windows 设置（默认）、浅色、深色。</td></tr>
+        <tr><td class="k">隐私</td><td><b>在应用日志中隐藏序列号</b>。隐藏序列号字段和 ADB 列表。还原所需的备份和设备确认记录的原件不会改变，已保存的日志也不受影响。</td></tr>
+        <tr><td class="k">日志与备份位置</td><td>新日志保存到所选位置下的 <code>logs</code>，新备份保存到 <code>backup</code> 下各任务的文件夹。可以用<span class="ui">选择文件夹</span>更改，现有文件不会移动。</td></tr>
+        <tr><td class="k">USB 驱动</td><td>Kernel（Qualcomm 串口，默认）或 Userspace（WinUSB / libusb）。可检查状态、安装和更新（参见<a href="index.html#install">安装与驱动</a>）。</td></tr>
+        <tr><td class="k">开源许可证</td><td>点击<span class="ui">查看许可证</span>，可以离线阅读附带的声明和许可证原文。</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section id="files">
+  <h2><span class="no">2</span>备份与日志位置</h2>
+  <p>默认保存位置是 <code>%LOCALAPPDATA%\lapiSwitch</code>。直接粘贴到资源管理器的地址栏即可打开。</p>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>内容</th><th>子路径</th></tr></thead>
+      <tbody>
+        <tr><td class="k">任务日志</td><td><code>logs</code></td></tr>
+        <tr><td class="k">固件刷写备份</td><td><code>backup\firmware_flashing</code></td></tr>
+        <tr><td class="k">DeviceInfo 修改备份</td><td><code>backup\DeviceInfo_Write</code></td></tr>
+        <tr><td class="k">DeviceInfo 转储备份</td><td><code>backup\DeviceInfo_Dump</code></td></tr>
+        <tr><td class="k">引导加载程序备份</td><td><code>backup\Bootloader_Unlock</code>, <code>backup\Bootloader_Relock</code></td></tr>
+        <tr><td class="k">应用设置</td><td><code>preferences.json</code></td></tr>
+        <tr><td class="k">任务记录（继续、还原）</td><td><code>state.json</code>, <code>history</code></td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p>每次任务都会在对应的任务文件夹下创建 <code>&lt;型号&gt;_&lt;日期&gt;_&lt;时间&gt;</code> 文件夹（例如 <code>TB520FU_2026-11-11_145301</code>）。DeviceInfo 相关文件保存在其中的 <code>Partition</code> 文件夹。</p>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>文件</th><th>内容</th></tr></thead>
+      <tbody>
+        <tr><td class="k"><code>DeviceInfo\DeviceInfo_original.bin</code></td><td>写入前读取的原始 DeviceInfo</td></tr>
+        <tr><td class="k"><code>DeviceInfo\DeviceInfo_written.bin</code></td><td>写入后重新读取并验证的 DeviceInfo</td></tr>
+        <tr><td class="k"><code>OriginalRestore\DeviceInfo_before_restore.bin</code></td><td>还原前的 DeviceInfo</td></tr>
+        <tr><td class="k"><code>OriginalRestore\DeviceInfo_after_restore.bin</code></td><td>还原后重新读取的 DeviceInfo</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p>日志和备份位置可以在设置中更改，但应用设置和任务记录始终保存在 <code>%LOCALAPPDATA%\lapiSwitch</code>。DeviceInfo 转储结果另行保存在转储画面中选择的位置（<a href="dump.html">DeviceInfo 转储</a>）。分区转储也保存在所选的位置，不会创建备份文件夹。</p>
+  <ul>
+    <li>请<b>完整保留</b>备份文件夹。如果只移动其中一部分文件，哈希核对会失败，还原可能被拒绝。</li>
+    <li>旧版本应用创建的备份和任务记录无法在此版本中打开。如果有中断的任务，请在更新前用创建该任务的版本完成任务或还原。</li>
+    <li>日志中包含设备信息。分享前请在设置中开启隐藏序列号，此后的日志会隐藏序列号。</li>
+  </ul>
+</section>
+
+<section id="faq">
+  <h2><span class="no">3</span>问题解决</h2>
+
+  <details class="faq">
+    <summary>无法识别设备（名称显示为“—”）</summary>
+    <div>
+      <ul>
+        <li>确认使用的是<b>数据线</b>而非仅充电线，并且直接连接到电脑本体的接口。</li>
+        <li>确认平板已开启 USB 调试，并已允许授权窗口。</li>
+        <li>如果出现驱动提示，请安装驱动，然后在设置 → USB 驱动中点击<span class="ui">重新检查驱动</span>。</li>
+        <li>如果 Software Fix 或其他 ADB 工具正在运行，请关闭。</li>
+        <li>在 EDL 模式下，名称和型号本来就显示为“—”。如果连接标记为 <code>EDL</code>，则属正常。</li>
+      </ul>
+    </div>
+  </details>
+
+  <details class="faq">
+    <summary>菜单显示为灰色，或无法点击开始按钮</summary>
+    <div>
+      <ul>
+        <li>任务进行中或分区列表打开时，左侧菜单会被锁定。在分区列表中点击<span class="ui">取消</span>，设备会重启，菜单也会重新可用。</li>
+        <li>连接不支持的型号时，无法开始任务。</li>
+        <li>如果固件检查失败，<span class="ui">下一步</span>不可用。请查看上方的消息。</li>
+        <li>勾选同意并连接设备后，开始按钮才可用。画面下方的灰色文字会说明原因。</li>
+      </ul>
+    </div>
+  </details>
+
+  <details class="faq">
+    <summary>出现“回滚索引警告”</summary>
+    <div><p>这是因为回滚索引设为“保留”，却选择了索引更低的固件。请选择<span class="ui danger">重置为 0 并继续</span>，或取消任务并恢复原始配置后，用索引相同或更高的固件重试（<a href="progress.html#progress">进度画面</a>）。</p></div>
+  </details>
+
+  <details class="faq">
+    <summary>一直在等待 TWRP 或 EDL 连接</summary>
+    <div>
+      <ul>
+        <li>请不要动线缆，再稍等片刻。自动重新进入 EDL 通常需要约 1 分钟。</li>
+        <li>超过 30 秒后可以使用<span class="ui danger">停止操作</span>。如果 3 分钟内未连接，会保留记录并报错中断。之后可通过继续或还原处理（<a href="progress.html#progress">进度画面</a>）。</li>
+      </ul>
+    </div>
+  </details>
+
+  <details class="faq">
+    <summary>任务途中应用关闭了</summary>
+    <div><p>请保持线缆连接，重新运行应用。上方出现“发现未完成的任务”时，点击<span class="ui primary">查看任务</span>继续进行（<a href="recovery.html#resume">继续</a>）。</p></div>
+  </details>
+
+  <details class="faq">
+    <summary>想恢复到原来的区域</summary>
+    <div><p>还原只能用于中途停止的任务。要撤销已完成的区域更改，请用原区域的官方固件重新进行固件刷写。数据会再次被清除。请先确认支持条件（<a href="index.html#prepare">准备与支持条件</a>）。</p></div>
+  </details>
+
+  <details class="faq">
+    <summary>咨询问题时需要发送什么？</summary>
+    <div><p>请附上在结果画面用<span class="ui">另存日志</span>保存的日志，或 <code>logs</code> 文件夹中的对应日志。备份文件和 DeviceInfo 转储包含设备的唯一信息，请勿分享。</p></div>
+  </details>
+</section>
+
+<section id="credits">
+  <h2><span class="no">4</span>致谢与许可证</h2>
+  <ul>
+    <li><b><a href="https://github.com/miner7222/LTBox">LTBox</a> · <a href="https://github.com/miner7222/avbtool-rs">avbtool-rs</a> — <a href="https://github.com/miner7222">@miner7222</a></b>：lapiSwitch 是基于 LTBox 制作的独立工具。</li>
+    <li><b><a href="https://twrp.me/">TWRP</a></b> — TeamWin · <a href="https://github.com/lenovo-sm8650/android_device_lenovo_TB520FU-twrp/releases/tag/v3.7.1_16-20261107">TB520FU 版本</a> <a href="https://github.com/wnduddld0513">@wnduddld0513</a> · <a href="https://github.com/lanweikayu/android_device_lenovo_TB522FU/releases/tag/TWRP-3.7.1_16">TB522FU 版本</a> lanweikayu</li>
+    <li><b>其他</b> — qdlrs、flag-icons、Noto Sans KR、iced 及 Rust 依赖项。</li>
+  </ul>
+  <p>lapiSwitch 以 <b>GPL-3.0-or-later</b> 许可发布。第三方组件适用各自的许可证，可在应用的<b>设置 → 开源许可证 → 查看许可证</b>中查看。产品名称和商标归各自所有者所有。</p>
+  <p>源代码与最新版本：<a href="https://github.com/corrupt3904/lapiSwitch">github.com/corrupt3904/lapiSwitch</a></p>
+</section>
+
+<nav class="pager" aria-label="上一页和下一页">
+  <a class="prev" href="recovery.html"><small>← 上一页</small>继续与还原</a>
+</nav>
+
+</main>
+</div>
+
+<footer>
+  <div class="inner gutter">lapiSwitch 使用说明 · 基于 v0.1.0 (7426d1c) 的画面 · 2026-12-23. 画面示例中的设备信息和路径为预览值。</div>
+</footer>
+
+<a class="top" href="#" aria-label="返回顶部">↑</a>
+
+<dialog id="zoom" aria-label="放大的画面" data-zoom="放大">
+  <img alt="">
+  <p></p>
+</dialog>
+
+<script src="../guide.js"></script>
+</body>
+</html>

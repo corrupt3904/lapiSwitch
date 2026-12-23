@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>ブートローダーのアンロック/再ロック · lapiSwitch ユーザーガイド</title>
+<link rel="icon" href="../img/icon.png">
+<link rel="canonical" href="https://corrupt3904.github.io/lapiSwitch/ja/bootloader.html">
+<link rel="alternate" hreflang="ko" href="https://corrupt3904.github.io/lapiSwitch/bootloader.html">
+<link rel="alternate" hreflang="en" href="https://corrupt3904.github.io/lapiSwitch/en/bootloader.html">
+<link rel="alternate" hreflang="zh-Hans" href="https://corrupt3904.github.io/lapiSwitch/zh/bootloader.html">
+<link rel="alternate" hreflang="ja" href="https://corrupt3904.github.io/lapiSwitch/ja/bootloader.html">
+<link rel="alternate" hreflang="ru" href="https://corrupt3904.github.io/lapiSwitch/ru/bootloader.html">
+<link rel="alternate" hreflang="x-default" href="https://corrupt3904.github.io/lapiSwitch/en/bootloader.html">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../style.css">
+</head>
+<body>
+
+<header class="hero">
+  <div class="hero-inner gutter">
+    <a class="home" href="index.html"><img src="../img/icon.png" alt="lapiSwitch アイコン"></a>
+    <div>
+      <p class="crumb"><a class="home" href="index.html">lapiSwitch ユーザーガイド</a></p>
+      <h1>ブートローダーのアンロック/再ロック</h1>
+      <p>DeviceInfo のブートローダーのロックフラグを変更します。</p>
+      <nav class="langs" aria-label="言語">
+        <a href="../bootloader.html" lang="ko" hreflang="ko">한국어</a>
+        <a href="../en/bootloader.html" lang="en" hreflang="en">English</a>
+        <a href="../zh/bootloader.html" lang="zh-Hans" hreflang="zh-Hans">简体中文</a>
+        <a href="../ja/bootloader.html" lang="ja" hreflang="ja" aria-current="true">日本語</a>
+        <a href="../ru/bootloader.html" lang="ru" hreflang="ru">Русский</a>
+      </nav>
+      <div class="meta">
+        <span class="chip">v0.1.0 (7426d1c) の画面を基準</span>
+        <span class="chip">2026-12-23 更新</span>
+        <span class="chip">Windows x64</span>
+      </div>
+    </div>
+  </div>
+</header>
+
+<div class="layout gutter">
+  <details class="toc" id="toc">
+    <summary>目次</summary>
+    <ol>
+      <li class="page"><a href="index.html">はじめに</a></li>
+      <li class="page"><a href="flash.html">ファームウェア書き込み</a></li>
+      <li class="page current"><a href="bootloader.html" aria-current="page">ブートローダーのアンロック/再ロック</a></li>
+      <li class="page"><a href="dump.html">DeviceInfo ダンプ</a></li>
+      <li class="page"><a href="parse.html">DeviceInfo の解析</a></li>
+      <li class="page"><a href="advanced.html">高度な作業</a></li>
+      <li class="page"><a href="edit.html">DeviceInfo 編集</a></li>
+      <li class="page"><a href="progress.html">進行画面と結果</a></li>
+      <li class="page"><a href="recovery.html">再開と復元</a></li>
+      <li class="page"><a href="reference.html">設定とトラブルシューティング</a></li>
+    </ol>
+  </details>
+
+<main>
+
+<section id="bootloader">
+  <p>TWRP で DeviceInfo の 2 つのロックフラグ（<code>is_unlocked</code>、<code>is_unlock_critical</code>）だけを変更し、ブートローダーをアンロックまたは再ロックします。その他の DeviceInfo の値はそのままで、作業が終わると元の構成に自動で戻します。</p>
+  <figure class="shot">
+    <div class="frame"><img src="../img/ja/bootloader.webp" loading="lazy" alt="ブートローダーのアンロック/再ロック画面"></div>
+    <figcaption>ブートローダーのアンロック/再ロック画面。アンロックを選んだ状態です。</figcaption>
+  </figure>
+  <ol class="steps">
+    <li>メニューを押すと、最初に<b>注意事項のウィンドウ</b>が表示されます。内容を読んで同意にチェックを入れ、<span class="ui primary">OK</span>を押します。</li>
+    <li><span class="ui primary">ファイルを選択</span>で <b>EDL ローダー</b>を選びます。</li>
+    <li><b>アンロック</b>（両方のフラグを 1 に）または<b>再ロック</b>（両方のフラグを 0 に）を選びます。</li>
+    <li>モデル、ユーザーデータ（消去）、変更後のフラグ値、バックアップ場所（<code>backup\Bootloader_Unlock</code> または <code>Bootloader_Relock</code>）を確認し、<span class="ui primary">ブートローダーのアンロックを開始</span>（または再ロックの開始）を押します。</li>
+  </ol>
+  <figure class="shot">
+    <div class="frame"><img src="../img/ja/bootloader-notice.webp" loading="lazy" alt="ブートローダーのアンロック/再ロック前の注意事項"></div>
+    <figcaption>ブートローダーのアンロック/再ロック前の注意事項</figcaption>
+  </figure>
+  <div class="note warn">
+    <span class="title">アンロック・再ロックの前に知っておくこと</span>
+    <ul>
+      <li>アンロックや再ロックを行うと、ブートローダーがユーザーデータの消去を求めるため、<b>データはすべて削除</b>されます。</li>
+      <li>アンロックすると <code>verifiedbootstate</code> が Orange になり、Play Integrity や Widevine DRM などのセキュリティ信頼レベルが下がることがあります。</li>
+      <li>TWRP や root 化した Boot イメージなど、改変されたイメージがある状態で<b>再ロックすると、AVB 検証に失敗して起動しなくなることがあります。</b>再ロックの前に純正イメージに戻してください。</li>
+      <li>両方のフラグがすでに選んだ状態と同じ場合、DeviceInfo には書き込みません。</li>
+    </ul>
+  </div>
+  <p>ファームウェアのインストールを除く 9 ステップで進みます（<a href="progress.html#progress">進行画面</a>）。</p>
+  <figure class="shot">
+    <div class="frame"><img src="../img/ja/bootloader-progress.webp" loading="lazy" alt="ブートローダーのアンロックの進行画面"></div>
+    <figcaption>ブートローダーのアンロックの進行画面（9 ステップ）</figcaption>
+  </figure>
+</section>
+
+<nav class="pager" aria-label="前後のページ">
+  <a class="prev" href="flash.html"><small>← 前へ</small>ファームウェア書き込み</a>
+  <a class="next" href="dump.html"><small>次へ →</small>DeviceInfo ダンプ</a>
+</nav>
+
+</main>
+</div>
+
+<footer>
+  <div class="inner gutter">lapiSwitch ユーザーガイド · v0.1.0 (7426d1c) の画面を基準 · 2026-12-23. 画面例のデバイス情報とパスはプレビュー用の値です。</div>
+</footer>
+
+<a class="top" href="#" aria-label="一番上へ">↑</a>
+
+<dialog id="zoom" aria-label="拡大した画面" data-zoom="拡大">
+  <img alt="">
+  <p></p>
+</dialog>
+
+<script src="../guide.js"></script>
+</body>
+</html>

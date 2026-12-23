@@ -5,6 +5,13 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>DeviceInfo 덤프 · lapiSwitch 사용 설명서</title>
 <link rel="icon" href="img/icon.png">
+<link rel="canonical" href="https://corrupt3904.github.io/lapiSwitch/dump.html">
+<link rel="alternate" hreflang="ko" href="https://corrupt3904.github.io/lapiSwitch/dump.html">
+<link rel="alternate" hreflang="en" href="https://corrupt3904.github.io/lapiSwitch/en/dump.html">
+<link rel="alternate" hreflang="zh-Hans" href="https://corrupt3904.github.io/lapiSwitch/zh/dump.html">
+<link rel="alternate" hreflang="ja" href="https://corrupt3904.github.io/lapiSwitch/ja/dump.html">
+<link rel="alternate" hreflang="ru" href="https://corrupt3904.github.io/lapiSwitch/ru/dump.html">
+<link rel="alternate" hreflang="x-default" href="https://corrupt3904.github.io/lapiSwitch/en/dump.html">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
@@ -19,11 +26,17 @@
       <p class="crumb"><a class="home" href="index.html">lapiSwitch 사용 설명서</a></p>
       <h1>DeviceInfo 덤프</h1>
       <p>DeviceInfo를 읽어 파일로 저장합니다.</p>
+      <nav class="langs" aria-label="언어">
+        <a href="dump.html" lang="ko" hreflang="ko" aria-current="true">한국어</a>
+        <a href="en/dump.html" lang="en" hreflang="en">English</a>
+        <a href="zh/dump.html" lang="zh-Hans" hreflang="zh-Hans">简体中文</a>
+        <a href="ja/dump.html" lang="ja" hreflang="ja">日本語</a>
+        <a href="ru/dump.html" lang="ru" hreflang="ru">Русский</a>
+      </nav>
       <div class="meta">
-        <span class="chip">v0.1.0 화면 기준</span>
-        <span class="chip">2026-11-11 업데이트</span>
+        <span class="chip">v0.1.0 (7426d1c) 화면 기준</span>
+        <span class="chip">2026-12-23 업데이트</span>
         <span class="chip">Windows x64</span>
-        <span class="chip">한국어</span>
       </div>
     </div>
   </div>
@@ -38,6 +51,7 @@
       <li class="page"><a href="bootloader.html">부트로더 언락/리락</a></li>
       <li class="page current"><a href="dump.html" aria-current="page">DeviceInfo 덤프</a></li>
       <li class="page"><a href="parse.html">DeviceInfo 파싱</a></li>
+      <li class="page"><a href="advanced.html">고급 작업</a></li>
       <li class="page"><a href="edit.html">DeviceInfo 수정</a></li>
       <li class="page"><a href="progress.html">진행 화면과 결과</a></li>
       <li class="page"><a href="recovery.html">이어하기와 원본 복구</a></li>
@@ -50,7 +64,7 @@
 <section id="dump">
   <p>TWRP에서 DeviceInfo를 읽어 파일로 저장합니다. <b>기기의 DeviceInfo 값은 바꾸지 않고 사용자 데이터도 유지</b>하며, TWRP 실행을 위해 임시로 바꾼 구성은 작업 후 원래대로 복구합니다. 동의 체크 없이 바로 시작할 수 있습니다.</p>
   <figure class="shot">
-    <div class="frame"><img src="img/dump.png" loading="lazy" alt="DeviceInfo 덤프 화면"></div>
+    <div class="frame"><img src="img/ko/dump.webp" loading="lazy" alt="DeviceInfo 덤프 화면"></div>
     <figcaption>DeviceInfo 덤프 화면</figcaption>
   </figure>
   <ol class="steps">
@@ -60,13 +74,9 @@
   </ol>
   <p>DeviceInfo를 두 번 읽어 내용이 같을 때만 저장합니다. 저장 위치 아래에 <code>DeviceInfo_Dump_&lt;모델&gt;_&lt;유닉스 시간&gt;</code> 폴더가 생기고, 그 안에 4096바이트 원본 <code>DeviceInfo.bin</code>과 모델·시간·SHA-256을 적은 <code>info.json</code>이 저장됩니다.</p>
   <figure class="shot">
-    <div class="frame"><img src="img/dump-result.png" loading="lazy" alt="DeviceInfo 덤프 완료 화면"></div>
+    <div class="frame"><img src="img/ko/dump-result.webp" loading="lazy" alt="DeviceInfo 덤프 완료 화면"></div>
     <figcaption>덤프 완료 화면. 덤프 폴더, 백업, 로그를 바로 열 수 있습니다.</figcaption>
   </figure>
-  <div class="note">
-    <span class="title">TB522FU</span>
-    TB522FU는 덤프만 지원합니다. 덤프 화면은 TB520FU와 같고, 모델이 TB522FU로 표시됩니다. 실기기 검증 전이므로 결과를 꼭 확인하세요.
-  </div>
 </section>
 
 <nav class="pager" aria-label="이전·다음 페이지">
@@ -78,12 +88,12 @@
 </div>
 
 <footer>
-  <div class="inner gutter">lapiSwitch 사용 설명서 · v0.1.0 화면 기준 (2026-11-11). 화면 예시의 기기 정보와 경로는 미리보기 값입니다.</div>
+  <div class="inner gutter">lapiSwitch 사용 설명서 · v0.1.0 (7426d1c) 화면 기준 · 2026-12-23. 화면 예시의 기기 정보와 경로는 미리보기 값입니다.</div>
 </footer>
 
 <a class="top" href="#" aria-label="맨 위로">↑</a>
 
-<dialog id="zoom" aria-label="확대한 화면">
+<dialog id="zoom" aria-label="확대한 화면" data-zoom="크게 보기">
   <img alt="">
   <p></p>
 </dialog>

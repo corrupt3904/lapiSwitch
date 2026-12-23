@@ -5,6 +5,13 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>이어하기와 원본 복구 · lapiSwitch 사용 설명서</title>
 <link rel="icon" href="img/icon.png">
+<link rel="canonical" href="https://corrupt3904.github.io/lapiSwitch/recovery.html">
+<link rel="alternate" hreflang="ko" href="https://corrupt3904.github.io/lapiSwitch/recovery.html">
+<link rel="alternate" hreflang="en" href="https://corrupt3904.github.io/lapiSwitch/en/recovery.html">
+<link rel="alternate" hreflang="zh-Hans" href="https://corrupt3904.github.io/lapiSwitch/zh/recovery.html">
+<link rel="alternate" hreflang="ja" href="https://corrupt3904.github.io/lapiSwitch/ja/recovery.html">
+<link rel="alternate" hreflang="ru" href="https://corrupt3904.github.io/lapiSwitch/ru/recovery.html">
+<link rel="alternate" hreflang="x-default" href="https://corrupt3904.github.io/lapiSwitch/en/recovery.html">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
@@ -19,11 +26,17 @@
       <p class="crumb"><a class="home" href="index.html">lapiSwitch 사용 설명서</a></p>
       <h1>이어하기와 원본 복구</h1>
       <p>중단된 작업을 잇거나 원래 구성으로 되돌립니다.</p>
+      <nav class="langs" aria-label="언어">
+        <a href="recovery.html" lang="ko" hreflang="ko" aria-current="true">한국어</a>
+        <a href="en/recovery.html" lang="en" hreflang="en">English</a>
+        <a href="zh/recovery.html" lang="zh-Hans" hreflang="zh-Hans">简体中文</a>
+        <a href="ja/recovery.html" lang="ja" hreflang="ja">日本語</a>
+        <a href="ru/recovery.html" lang="ru" hreflang="ru">Русский</a>
+      </nav>
       <div class="meta">
-        <span class="chip">v0.1.0 화면 기준</span>
-        <span class="chip">2026-11-11 업데이트</span>
+        <span class="chip">v0.1.0 (7426d1c) 화면 기준</span>
+        <span class="chip">2026-12-23 업데이트</span>
         <span class="chip">Windows x64</span>
-        <span class="chip">한국어</span>
       </div>
     </div>
   </div>
@@ -38,17 +51,13 @@
       <li class="page"><a href="bootloader.html">부트로더 언락/리락</a></li>
       <li class="page"><a href="dump.html">DeviceInfo 덤프</a></li>
       <li class="page"><a href="parse.html">DeviceInfo 파싱</a></li>
+      <li class="page"><a href="advanced.html">고급 작업</a></li>
       <li class="page"><a href="edit.html">DeviceInfo 수정</a></li>
       <li class="page"><a href="progress.html">진행 화면과 결과</a></li>
       <li class="page current"><a href="recovery.html" aria-current="page">이어하기와 원본 복구</a>
         <ol>
           <li><a href="#resume">이어하기</a></li>
           <li><a href="#recovery">원본 복구</a></li>
-          <li><a href="#recovery-scope">원본 복구가 되돌리는 것</a></li>
-          <li><a href="#recovery-ok">복구할 수 있는 상황</a></li>
-          <li><a href="#recovery-no">복구할 수 없는 상황</a></li>
-          <li><a href="#recovery-steps">복구 순서</a></li>
-          <li><a href="#recovery-twrp">TWRP에서 시작할 때와 EDL에서 시작할 때</a></li>
         </ol></li>
       <li class="page"><a href="reference.html">설정과 문제 해결</a></li>
     </ol>
@@ -60,7 +69,7 @@
   <h2><span class="no">1</span>이어하기</h2>
   <p>작업 도중 앱이 꺼졌거나 대기를 중지했다면, 앱을 다시 열었을 때 위쪽에 <b>“완료되지 않은 작업이 있습니다”</b> 안내가 나옵니다. 아래 작은 글씨는 작업 종류, 목표 리전, 저장된 단계입니다(예: <code>펌웨어 플래싱 · ROW · S5</code>). <span class="ui primary">작업 확인</span>을 누르세요.</p>
   <figure class="shot">
-    <div class="frame"><img src="img/resume.png" loading="lazy" alt="저장된 작업 확인 화면"></div>
+    <div class="frame"><img src="img/ko/resume.webp" loading="lazy" alt="저장된 작업 확인 화면"></div>
     <figcaption>저장된 작업 확인 화면</figcaption>
   </figure>
   <ol class="steps">
@@ -87,7 +96,7 @@
   <p>삭제된 사용자 데이터나 설치된 펌웨어 버전처럼 위 두 가지가 아닌 것은 되돌리지 않습니다.</p>
 
   <h3 id="recovery-ok">복구할 수 있는 상황</h3>
-  <p>공통 조건은 <b>STEP 09 펌웨어 설치가 시작되기 전에 멈춘 작업</b>이라는 것입니다. 펌웨어 플래싱, 부트로더 언락/리락, DeviceInfo 덤프·수정 모두 해당합니다.</p>
+  <p>공통 조건은 <b>STEP 09 펌웨어 설치가 시작되기 전에 멈춘 작업</b>이라는 것입니다. 펌웨어 플래싱, 부트로더 언락/리락, DeviceInfo 덤프·수정이 해당합니다.</p>
   <div class="table-wrap">
     <table>
       <thead><tr><th>작업이 멈춘 시점</th><th>기기 상태</th><th>원본 복구가 하는 일</th></tr></thead>
@@ -129,6 +138,7 @@
       <tbody>
         <tr><td class="k">STEP 09 펌웨어 설치가 시작된 뒤</td><td>새 펌웨어가 일부라도 기록되면 예전 GPT·Recovery로 되돌리는 것이 오히려 위험해서 차단합니다. <b>이어하기</b>(<a href="#resume">이어하기</a>)로 펌웨어 설치를 끝까지 진행하세요.</td></tr>
         <tr><td class="k">정상적으로 끝난 작업</td><td>완료된 작업은 복구 대상이 아닙니다. 부트로더는 반대 작업(언락 ↔ 리락)으로, DeviceInfo 값은 <b>DeviceInfo 수정</b>으로, 리전은 원래 리전 펌웨어로 다시 플래싱해 되돌립니다.</td></tr>
+        <tr><td class="k">단순 펌웨어 플래싱,<br>파티션 덤프·플래싱</td><td>백업을 만들지 않는 작업이라 되돌릴 원본이 없습니다. 이어하기도 지원하지 않습니다. 중단되었다면 EDL로 연결해 같은 작업을 처음부터 다시 하세요.</td></tr>
         <tr><td class="k">DeviceInfo 쓰기 결과를 알 수 없음</td><td>쓰는 도중 연결이 끊겨 검증 자료가 없으면, 원본으로 되돌려도 되는지 판단할 수 없어 자동 복구를 거부합니다. 먼저 <b>이어하기</b>로 앱이 기기 값을 다시 읽어 결과를 확인하게 하세요.</td></tr>
         <tr><td class="k">TWRP에서 읽은 DeviceInfo가 예상과 다름</td><td>원본도, 이번 작업이 쓴 값도 아니면 다른 도구나 작업이 값을 바꾼 것일 수 있어 아무것도 쓰지 않고 중단합니다.</td></tr>
         <tr><td class="k">백업이 손상되었거나 다른 기기</td><td>백업 파일이 바뀌었거나 빠졌거나(해시 불일치), 연결한 기기가 백업한 기기와 다르면 거부합니다. 백업 폴더는 폴더째로 보관하세요.</td></tr>
@@ -141,7 +151,7 @@
 
   <h3 id="recovery-steps">복구 순서</h3>
   <figure class="shot">
-    <div class="frame"><img src="img/recovery.png" loading="lazy" alt="원본 복구 화면"></div>
+    <div class="frame"><img src="img/ko/recovery.webp" loading="lazy" alt="원본 복구 화면"></div>
     <figcaption>원본 복구 화면. 백업과 로더를 고르고 체크하면 <span class="ui">원본 복구 시작</span>이 활성화됩니다.</figcaption>
   </figure>
   <ol class="steps">
@@ -175,12 +185,12 @@
 </div>
 
 <footer>
-  <div class="inner gutter">lapiSwitch 사용 설명서 · v0.1.0 화면 기준 (2026-11-11). 화면 예시의 기기 정보와 경로는 미리보기 값입니다.</div>
+  <div class="inner gutter">lapiSwitch 사용 설명서 · v0.1.0 (7426d1c) 화면 기준 · 2026-12-23. 화면 예시의 기기 정보와 경로는 미리보기 값입니다.</div>
 </footer>
 
 <a class="top" href="#" aria-label="맨 위로">↑</a>
 
-<dialog id="zoom" aria-label="확대한 화면">
+<dialog id="zoom" aria-label="확대한 화면" data-zoom="크게 보기">
   <img alt="">
   <p></p>
 </dialog>

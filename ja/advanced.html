@@ -1,0 +1,225 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>高度な作業 · lapiSwitch ユーザーガイド</title>
+<link rel="icon" href="../img/icon.png">
+<link rel="canonical" href="https://corrupt3904.github.io/lapiSwitch/ja/advanced.html">
+<link rel="alternate" hreflang="ko" href="https://corrupt3904.github.io/lapiSwitch/advanced.html">
+<link rel="alternate" hreflang="en" href="https://corrupt3904.github.io/lapiSwitch/en/advanced.html">
+<link rel="alternate" hreflang="zh-Hans" href="https://corrupt3904.github.io/lapiSwitch/zh/advanced.html">
+<link rel="alternate" hreflang="ja" href="https://corrupt3904.github.io/lapiSwitch/ja/advanced.html">
+<link rel="alternate" hreflang="ru" href="https://corrupt3904.github.io/lapiSwitch/ru/advanced.html">
+<link rel="alternate" hreflang="x-default" href="https://corrupt3904.github.io/lapiSwitch/en/advanced.html">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../style.css">
+</head>
+<body>
+
+<header class="hero">
+  <div class="hero-inner gutter">
+    <a class="home" href="index.html"><img src="../img/icon.png" alt="lapiSwitch アイコン"></a>
+    <div>
+      <p class="crumb"><a class="home" href="index.html">lapiSwitch ユーザーガイド</a></p>
+      <h1>高度な作業</h1>
+      <p>イメージとパーティションのツール、シンプル書き込み</p>
+      <nav class="langs" aria-label="言語">
+        <a href="../advanced.html" lang="ko" hreflang="ko">한국어</a>
+        <a href="../en/advanced.html" lang="en" hreflang="en">English</a>
+        <a href="../zh/advanced.html" lang="zh-Hans" hreflang="zh-Hans">简体中文</a>
+        <a href="../ja/advanced.html" lang="ja" hreflang="ja" aria-current="true">日本語</a>
+        <a href="../ru/advanced.html" lang="ru" hreflang="ru">Русский</a>
+      </nav>
+      <div class="meta">
+        <span class="chip">v0.1.0 (7426d1c) の画面を基準</span>
+        <span class="chip">2026-12-23 更新</span>
+        <span class="chip">Windows x64</span>
+      </div>
+    </div>
+  </div>
+</header>
+
+<div class="layout gutter">
+  <details class="toc" id="toc">
+    <summary>目次</summary>
+    <ol>
+      <li class="page"><a href="index.html">はじめに</a></li>
+      <li class="page"><a href="flash.html">ファームウェア書き込み</a></li>
+      <li class="page"><a href="bootloader.html">ブートローダーのアンロック/再ロック</a></li>
+      <li class="page"><a href="dump.html">DeviceInfo ダンプ</a></li>
+      <li class="page"><a href="parse.html">DeviceInfo の解析</a></li>
+      <li class="page current"><a href="advanced.html" aria-current="page">高度な作業</a>
+        <ol>
+          <li><a href="#image-info">イメージの検査</a></li>
+          <li><a href="#convert-xml">.x → XML 変換</a></li>
+          <li><a href="#partition-dump">パーティションのダンプ</a></li>
+          <li><a href="#partition-flash">パーティションの書き込み</a></li>
+          <li><a href="#simple-flash">シンプル書き込み</a></li>
+        </ol></li>
+      <li class="page"><a href="edit.html">DeviceInfo 編集</a></li>
+      <li class="page"><a href="progress.html">進行画面と結果</a></li>
+      <li class="page"><a href="recovery.html">再開と復元</a></li>
+      <li class="page"><a href="reference.html">設定とトラブルシューティング</a></li>
+    </ol>
+  </details>
+
+<main>
+
+<section id="advanced">
+  <p>左メニューの<b>高度な作業</b>を押すと、作業の一覧が表示されます。上の 3 つはデバイスに書き込みません。<b>警告アイコンの付いた赤い 3 つの作業はデバイスに直接書き込む</b>ため、内容を理解してから使ってください。</p>
+  <figure class="shot">
+    <div class="frame"><img src="../img/ja/advanced.webp" loading="lazy" alt="高度な作業の一覧"></div>
+    <figcaption>高度な作業の一覧。赤はデバイスに書き込む作業です。</figcaption>
+  </figure>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>作業</th><th>内容</th><th>デバイスへの書き込み</th></tr></thead>
+      <tbody>
+        <tr><td class="k"><a href="#image-info">イメージの検査</a></td><td>イメージファイルの AVB 情報を表示します。</td><td>なし（デバイス不要）</td></tr>
+        <tr><td class="k"><a href="#convert-xml">.x → XML 変換</a></td><td>暗号化された <code>.x</code> ファイルを XML として保存します。</td><td>なし（デバイス不要）</td></tr>
+        <tr><td class="k"><a href="#partition-dump">パーティションのダンプ</a></td><td>選んだパーティションを PC にイメージファイルとして保存します。</td><td>なし（再起動します）</td></tr>
+        <tr><td class="k"><a href="#partition-flash">パーティションの書き込み</a></td><td>選んだパーティションにファイルを書き込むか、内容を消去します。</td><td><b>あり</b></td></tr>
+        <tr><td class="k"><a href="#simple-flash">シンプル書き込み</a></td><td>検査なしでファームウェアをそのまま書き込みます。</td><td><b>あり</b></td></tr>
+        <tr><td class="k"><a href="edit.html">DeviceInfo 編集</a></td><td>DeviceInfo のフィールドを直接編集します。</td><td><b>あり</b></td></tr>
+      </tbody>
+    </table>
+  </div>
+  <div class="note danger">
+    <span class="title">パーティションの書き込みとシンプル書き込みには安全装置がありません</span>
+    モデル、リージョン、ロールバックインデックス、署名を確認せず、<b>バックアップも作成しません。</b>誤って使うと起動しなくなることがあり、再開も復元も使えません。リージョンを変更する場合は<a href="flash.html">ファームウェア書き込み</a>を使ってください。
+  </div>
+</section>
+
+<section id="image-info">
+  <h2><span class="no">1</span>イメージの検査</h2>
+  <p>イメージファイルの AVB 情報（署名鍵、ロールバックインデックス、ハッシュなど）を表示します。ファイルは読み取るだけで、デバイスを接続する必要もありません。</p>
+  <figure class="shot">
+    <div class="frame"><img src="../img/ja/image-info.webp" loading="lazy" alt="イメージの検査結果の画面"></div>
+    <figcaption>2 つのイメージを選んで検査した画面</figcaption>
+  </figure>
+  <ol class="steps">
+    <li><span class="ui primary">ファイルを選択</span>でイメージファイル（<code>.img</code>）を選びます。複数を一度に選べ、<b>最近のファイル</b>からも選べます。</li>
+    <li><span class="ui primary">検査</span>を押すと、結果が下に表示されます。</li>
+    <li>結果を残す場合は<span class="ui">結果を保存</span>を押します。</li>
+  </ol>
+</section>
+
+<section id="convert-xml">
+  <h2><span class="no">2</span>.x → XML 変換</h2>
+  <p>ファームウェアの暗号化された <code>.x</code> ファイルを復号し、XML として保存します。元のファイルはそのまま残り、デバイスを接続する必要もありません。</p>
+  <figure class="shot">
+    <div class="frame"><img src="../img/ja/convert-xml.webp" loading="lazy" alt="XML 変換の完了画面"></div>
+    <figcaption>変換が終わった画面。保存先のフォルダーをすぐに開けます。</figcaption>
+  </figure>
+  <ol class="steps">
+    <li><span class="ui primary">フォルダーを選択</span>で <code>.x</code> ファイルのあるフォルダーを選びます。保存場所はその中の <code>xml</code> フォルダーになり、変更もできます。</li>
+    <li><span class="ui primary">変換開始</span>を押します。</li>
+  </ol>
+  <p>1 つでも復号できないファイルがあると、何も保存しません。同じ名前で内容の異なるファイルがすでにある場合は、上書きせずに中断します。</p>
+</section>
+
+<section id="partition-dump">
+  <h2><span class="no">3</span>パーティションのダンプ</h2>
+  <p>EDL で選んだパーティションを読み取り、PC にイメージファイルとして保存します。デバイスには書き込みません。ADB または EDL で接続して開始します。</p>
+  <ol class="steps">
+    <li><span class="ui primary">ファイルを選択</span>で <b>EDL ローダー</b>を、<span class="ui primary">フォルダーを選択</span>で保存場所を選びます。</li>
+    <li><span class="ui primary">パーティションを読み取る</span>を押します。デバイスが EDL に再起動し、アプリがパーティションの一覧を読み取ります。進行状況はログに表示されます。</li>
+    <li>一覧で、保存するパーティションにチェックを入れます。</li>
+    <li><span class="ui primary">ダンプ開始</span>を押します。終わるとデバイスが再起動します。</li>
+  </ol>
+  <div class="pair">
+    <figure class="shot">
+      <div class="frame"><img src="../img/ja/partition-dump-scan.webp" loading="lazy" alt="パーティションの一覧を読み取る画面"></div>
+      <figcaption>パーティションの一覧を読み取り中</figcaption>
+    </figure>
+    <figure class="shot">
+      <div class="frame"><img src="../img/ja/partition-dump.webp" loading="lazy" alt="パーティションのダンプの一覧画面"></div>
+      <figcaption>ダンプするパーティションを選ぶ一覧</figcaption>
+    </figure>
+  </div>
+  <p>ファイルは保存場所の <code>Partition_Dump_&lt;UNIX 時間&gt;</code> フォルダーに <code>&lt;パーティション名&gt;.img</code> として保存されます。読み取れないパーティションがあっても残りの保存は続け、最後に失敗したパーティションを知らせます。</p>
+  <h3 id="partition-list">パーティション一覧の使い方</h3>
+  <ul>
+    <li><b>検索</b> — 一覧が開いている間は、キーボードで入力するとそのまま検索欄に入ります。先に検索欄を押す必要はありません。</li>
+    <li><span class="ui">選択項目のみ</span> — 選んだパーティションだけを表示します。</li>
+    <li><span class="ui">再読み取り</span> — 最初の画面に戻ります。デバイスは再起動せず、EDL のままです。</li>
+    <li><span class="ui">キャンセル</span> — 作業をやめて<b>デバイスを再起動</b>します。</li>
+    <li>デバイスが EDL で待機している間は、左メニューがロックされます。他の作業をするには、先に<span class="ui">キャンセル</span>を押してください。</li>
+  </ul>
+  <div class="note warn">
+    <span class="title">ダンプファイルを共有しないでください</span>
+    <code>persist</code> や <code>devinfo</code> などのパーティションには、デバイス固有の情報が入っています。
+  </div>
+</section>
+
+<section id="partition-flash">
+  <h2><span class="no">4</span>パーティションの書き込み</h2>
+  <p>EDL で選んだパーティションにイメージファイルを書き込むか、内容を消去します。パーティションとファイルが合っているかは<b>自分で確認する必要があります。</b>アプリが防ぐのは、ファイルが空の場合とパーティションより大きい場合だけです。</p>
+  <ol class="steps">
+    <li><b>EDL ローダー</b>を選び、<span class="ui primary">パーティションを読み取る</span>を押します。</li>
+    <li>変更するパーティションの行で、<span class="ui">ファイルを選択</span>で書き込むファイルを選ぶか、<span class="ui danger">消去</span>で内容を消すように指定します。✕ を押すと指定を取り消します。</li>
+    <li><span class="ui danger">変更内容を確認</span>を押してパーティションとファイルをもう一度確認し、同意にチェックを入れます。</li>
+    <li><span class="ui danger">書き込み開始</span>を押します。終わるとデバイスが再起動します。</li>
+  </ol>
+  <div class="pair">
+    <figure class="shot">
+      <div class="frame"><img src="../img/ja/partition-flash.webp" loading="lazy" alt="パーティションの書き込みの一覧画面"></div>
+      <figcaption><code>misc</code> は消去、<code>boot_a</code> はファイルの書き込みに指定した一覧</figcaption>
+    </figure>
+    <figure class="shot">
+      <div class="frame"><img src="../img/ja/partition-review.webp" loading="lazy" alt="パーティションの変更内容の確認ウィンドウ"></div>
+      <figcaption>書き込み前の最後の確認</figcaption>
+    </figure>
+  </div>
+  <p>一覧の使い方は<a href="#partition-list">パーティションのダンプ</a>と同じです。上書きまたは消去したデータはアプリでは復旧できないため、変更するパーティションを先にダンプしておいてください。</p>
+  <div class="note warn">
+    <span class="title">書き込みの途中で中断した場合</span>
+    一部だけが書き込まれている可能性があります。再起動せず、EDL で接続してやり直してください。
+  </div>
+</section>
+
+<section id="simple-flash">
+  <h2><span class="no">5</span>シンプル書き込み</h2>
+  <p>ファームウェアを検査や修正なしでそのまま書き込みます。DeviceInfo、リージョン、国コードには触れません。すでに同じリージョンのファームウェアを使っているデバイスに、ファームウェアだけを入れ直すための作業です。</p>
+  <figure class="shot">
+    <div class="frame"><img src="../img/ja/simple-flash.webp" loading="lazy" alt="シンプル書き込みの画面"></div>
+    <figcaption>フォルダーを選ぶと、モデル番号、ビルド番号、リージョン、ロールバックインデックスが参考として表示されます。</figcaption>
+  </figure>
+  <ol class="steps">
+    <li>赤い案内を読みます。</li>
+    <li><span class="ui primary">フォルダーを選択</span>で、展開したファームウェアのフォルダーを選びます。EDL ローダーはそのフォルダーから探します。</li>
+    <li>表示された情報が<b>自分のデバイスに合っているかを自分で確認</b>し、同意にチェックを入れます。</li>
+    <li><span class="ui danger">書き込み開始</span>を押します。ファームウェアをすべて書き込むと、アクティブスロットを A に設定して再起動します。</li>
+  </ol>
+  <ul>
+    <li>表示される情報は<b>参考用</b>で、デバイスと合っていなくてもアプリは止めません。</li>
+    <li>ユーザーデータが消えるかどうかは、パッケージの構成によって異なります。消えるものと考え、先にバックアップしてください。</li>
+    <li>書き込みの途中で中断すると、起動しなくなることがあります。EDL で接続して、もう一度書き込んでください。</li>
+  </ul>
+</section>
+
+<nav class="pager" aria-label="前後のページ">
+  <a class="prev" href="parse.html"><small>← 前へ</small>DeviceInfo の解析</a>
+  <a class="next" href="edit.html"><small>次へ →</small>DeviceInfo 編集</a>
+</nav>
+
+</main>
+</div>
+
+<footer>
+  <div class="inner gutter">lapiSwitch ユーザーガイド · v0.1.0 (7426d1c) の画面を基準 · 2026-12-23. 画面例のデバイス情報とパスはプレビュー用の値です。</div>
+</footer>
+
+<a class="top" href="#" aria-label="一番上へ">↑</a>
+
+<dialog id="zoom" aria-label="拡大した画面" data-zoom="拡大">
+  <img alt="">
+  <p></p>
+</dialog>
+
+<script src="../guide.js"></script>
+</body>
+</html>

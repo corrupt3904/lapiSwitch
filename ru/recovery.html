@@ -1,0 +1,200 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Продолжение и восстановление · Руководство lapiSwitch</title>
+<link rel="icon" href="../img/icon.png">
+<link rel="canonical" href="https://corrupt3904.github.io/lapiSwitch/ru/recovery.html">
+<link rel="alternate" hreflang="ko" href="https://corrupt3904.github.io/lapiSwitch/recovery.html">
+<link rel="alternate" hreflang="en" href="https://corrupt3904.github.io/lapiSwitch/en/recovery.html">
+<link rel="alternate" hreflang="zh-Hans" href="https://corrupt3904.github.io/lapiSwitch/zh/recovery.html">
+<link rel="alternate" hreflang="ja" href="https://corrupt3904.github.io/lapiSwitch/ja/recovery.html">
+<link rel="alternate" hreflang="ru" href="https://corrupt3904.github.io/lapiSwitch/ru/recovery.html">
+<link rel="alternate" hreflang="x-default" href="https://corrupt3904.github.io/lapiSwitch/en/recovery.html">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans:wght@400;500;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../style.css">
+</head>
+<body>
+
+<header class="hero">
+  <div class="hero-inner gutter">
+    <a class="home" href="index.html"><img src="../img/icon.png" alt="Значок lapiSwitch"></a>
+    <div>
+      <p class="crumb"><a class="home" href="index.html">Руководство lapiSwitch</a></p>
+      <h1>Продолжение и восстановление</h1>
+      <p>Продолжить прерванную операцию или вернуть исходную конфигурацию.</p>
+      <nav class="langs" aria-label="Язык">
+        <a href="../recovery.html" lang="ko" hreflang="ko">한국어</a>
+        <a href="../en/recovery.html" lang="en" hreflang="en">English</a>
+        <a href="../zh/recovery.html" lang="zh-Hans" hreflang="zh-Hans">简体中文</a>
+        <a href="../ja/recovery.html" lang="ja" hreflang="ja">日本語</a>
+        <a href="../ru/recovery.html" lang="ru" hreflang="ru" aria-current="true">Русский</a>
+      </nav>
+      <div class="meta">
+        <span class="chip">По версии v0.1.0 (7426d1c)</span>
+        <span class="chip">Обновлено 2026-12-23</span>
+        <span class="chip">Windows x64</span>
+      </div>
+    </div>
+  </div>
+</header>
+
+<div class="layout gutter">
+  <details class="toc" id="toc">
+    <summary>Содержание</summary>
+    <ol>
+      <li class="page"><a href="index.html">Начало работы</a></li>
+      <li class="page"><a href="flash.html">Прошивка</a></li>
+      <li class="page"><a href="bootloader.html">Разблокировка/блокировка загрузчика</a></li>
+      <li class="page"><a href="dump.html">Дамп DeviceInfo</a></li>
+      <li class="page"><a href="parse.html">Разбор DeviceInfo</a></li>
+      <li class="page"><a href="advanced.html">Расширенные задачи</a></li>
+      <li class="page"><a href="edit.html">Изменение DeviceInfo</a></li>
+      <li class="page"><a href="progress.html">Ход операции и результат</a></li>
+      <li class="page current"><a href="recovery.html" aria-current="page">Продолжение и восстановление</a>
+        <ol>
+          <li><a href="#resume">Продолжение</a></li>
+          <li><a href="#recovery">Восстановление</a></li>
+        </ol></li>
+      <li class="page"><a href="reference.html">Настройки и решение проблем</a></li>
+    </ol>
+  </details>
+
+<main>
+
+<section id="resume">
+  <h2><span class="no">1</span>Продолжение</h2>
+  <p>Если приложение закрылось во время операции или вы остановили ожидание, при следующем запуске вверху появится <b>«Найдена незавершённая операция»</b>. Мелким шрифтом указаны вид операции, целевой регион и сохранённый шаг (например, <code>Прошивка · ROW · S5</code>). Нажмите <span class="ui primary">Просмотреть</span>.</p>
+  <figure class="shot">
+    <div class="frame"><img src="../img/ru/resume.webp" loading="lazy" alt="Окно сохранённой операции"></div>
+    <figcaption>Окно сохранённой операции</figcaption>
+  </figure>
+  <ol class="steps">
+    <li>Проверьте сохранённую операцию, целевой регион, пользовательские данные, код страны, папку прошивки, место резервной копии и текущий шаг.</li>
+    <li>Прочитайте пояснение и отметьте «Сохранённые настройки и дальнейшие действия проверены.» После этого станет доступна кнопка <span class="ui primary">Продолжить</span>.</li>
+    <li>Нажмите <span class="ui primary">Продолжить</span>. Чтобы вместо этого вернуть всё как было, нажмите <span class="ui danger">Восстановление</span>.</li>
+  </ol>
+  <p>Если начать новую операцию, когда есть незавершённая, появится запрос <b>Архивировать прошлую операцию и начать заново</b>. <span class="ui primary">Подтвердить</span> завершает прошлую операцию и готовит новую; резервные копии и журналы сохраняются.</p>
+  <div class="note warn">
+    <span class="title">Когда продолжить нельзя</span>
+    Продолжение и восстановление опираются только на записи, которые можно проверить. Если результат записи DeviceInfo неизвестен или резервная копия не прошла проверку, приложение может отказаться продолжать ради безопасности.
+  </div>
+</section>
+
+<section id="recovery">
+  <h2><span class="no">2</span>Восстановление</h2>
+  <p>Пункт <span class="ui danger">Начать восстановление</span> в левом меню нужен, <b>когда операция остановилась на полпути и устройство осталось в промежуточном состоянии</b>. Он возвращает прежнюю конфигурацию из резервной копии, сделанной в начале этой операции. Это не отмена завершённых операций, а безопасное завершение незаконченных.</p>
+
+  <h3 id="recovery-scope">Что возвращает восстановление</h3>
+  <ul>
+    <li><b>Исходные vendor_boot, Recovery и GPT</b> — операция временно меняет их, чтобы загрузить TWRP. Они возвращаются из копии, сделанной на STEP 03, перечитываются и проверяются.</li>
+    <li><b>Весь прежний DeviceInfo (4096 байт)</b> — если операция уже записала DeviceInfo, в TWRP возвращаются и проверяются прежние значения. Регион, флаги загрузчика, индексы отката и другие изменённые поля становятся как раньше.</li>
+  </ul>
+  <p>Больше ничего не возвращается, в том числе удалённые пользовательские данные и версия установленной прошивки.</p>
+
+  <h3 id="recovery-ok">Когда восстановление возможно</h3>
+  <p>Общее условие: <b>операция остановилась до начала STEP 09, установки прошивки</b>. Это относится к прошивке, разблокировке/блокировке загрузчика, дампу и изменению DeviceInfo.</p>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Где остановилась операция</th><th>Состояние устройства</th><th>Что делает восстановление</th></tr></thead>
+      <tbody>
+        <tr>
+          <td class="k">После STEP 03 (резервное копирование)<br>до STEP 05 (подключение TWRP)</td>
+          <td>GPT и Recovery настроены для TWRP. Устройство может загрузиться в TWRP или не загрузиться нормально. DeviceInfo не изменён.</td>
+          <td>Не трогает DeviceInfo, только возвращает в EDL исходные vendor_boot, Recovery и GPT. <b>Подключение TWRP не нужно.</b></td>
+        </tr>
+        <tr>
+          <td class="k">STEP 06, после чтения DeviceInfo,<br>до записи</td>
+          <td>Приложение закрылось или связь прервалась, пока был открыт редактор или предупреждение об индексах отката. DeviceInfo ещё не изменён.</td>
+          <td>То же, что выше. DeviceInfo не записывается, возвращаются только исходные разделы.</td>
+        </tr>
+        <tr>
+          <td class="k">После записи и проверки на STEP 06<br>до STEP 07 (подключение EDL)</td>
+          <td>DeviceInfo уже изменён, а разделы ещё настроены для TWRP. Если менялся регион, он не совпадает с прошивкой, и устройство может не загрузиться.</td>
+          <td>Возвращает и проверяет прежний DeviceInfo в TWRP, затем восстанавливает исходные разделы в EDL.</td>
+        </tr>
+        <tr>
+          <td class="k">После STEP 08 (восстановление)<br>до начала STEP 09</td>
+          <td>Разделы возвращены, но DeviceInfo изменён. При прошивке регион уже новый, а прошивка старая, поэтому устройство может не загрузиться.</td>
+          <td>То же, что выше. Возвращает прежний DeviceInfo, затем снова проверяет и восстанавливает исходные разделы.</td>
+        </tr>
+        <tr>
+          <td class="k">Восстановление остановилось на полпути</td>
+          <td>Во время восстановления прервалась связь или вы остановили ожидание.</td>
+          <td>Начните снова с той же копией: восстановление продолжится по своей записи. Уже возвращённый и проверенный DeviceInfo второй раз не записывается.</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+  <p>Если нажать <span class="ui">Отменить и восстановить исходную конфигурацию</span> в редакторе или отменить операцию в предупреждении об индексах отката, приложение сделает это автоматически. Если автоматическое восстановление остановилось на полпути, запустите его здесь снова с той же копией.</p>
+
+  <h3 id="recovery-no">Когда восстановление невозможно</h3>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Ситуация</th><th>Причина и что делать</th></tr></thead>
+      <tbody>
+        <tr><td class="k">После начала STEP 09, установки прошивки</td><td>Если записана хотя бы часть новой прошивки, возвращать старые GPT и Recovery ещё опаснее, поэтому это заблокировано. Доведите установку до конца через <b>продолжение</b> (<a href="#resume">Продолжение</a>).</td></tr>
+        <tr><td class="k">Операция завершилась нормально</td><td>Завершённые операции не восстанавливаются. Загрузчик возвращают обратной операцией (разблокировка ↔ блокировка), значения DeviceInfo — через <b>Изменение DeviceInfo</b>, регион — повторной прошивкой с прошивкой прежнего региона.</td></tr>
+        <tr><td class="k">Простая прошивка,<br>сохранение и прошивка разделов</td><td>Эти задачи не создают резервную копию, возвращать нечего. Продолжение тоже не поддерживается. Если операция прервалась, подключите устройство в EDL и выполните её заново с самого начала.</td></tr>
+        <tr><td class="k">Результат записи DeviceInfo неизвестен</td><td>Если связь прервалась во время записи и проверить результат не по чему, приложение не может решить, безопасно ли возвращать исходное, и отказывается. Сначала используйте <b>продолжение</b>, чтобы приложение перечитало данные устройства и выяснило результат.</td></tr>
+        <tr><td class="k">DeviceInfo в TWRP не такой, как ожидалось</td><td>Если это не исходные данные и не записанные этой операцией, их могла изменить другая программа или операция. Приложение останавливается, ничего не записывая.</td></tr>
+        <tr><td class="k">Копия повреждена или устройство другое</td><td>Восстановление отклоняется, если файлы копии изменены или отсутствуют (хеши не совпадают) либо подключено не то устройство. Храните папку резервной копии целиком.</td></tr>
+        <tr><td class="k">Копии из старых версий приложения</td><td>В этой версии их открыть нельзя. Восстанавливайте той версией, которая создала копию.</td></tr>
+        <tr><td class="k">Нет подключения ни в EDL, ни в TWRP</td><td>Для восстановления нужна связь с устройством. Если из-за аппаратной неисправности устройство 9008 (EDL) не определяется, воспользоваться им нельзя.</td></tr>
+        <tr><td class="k">Возврат к старой прошивке</td><td>Функции, которая возвращает всю установленную прошивку к прежней версии, нет.</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h3 id="recovery-steps">Порядок восстановления</h3>
+  <figure class="shot">
+    <div class="frame"><img src="../img/ru/recovery.webp" loading="lazy" alt="Окно восстановления"></div>
+    <figcaption>Окно восстановления. Выберите копию и загрузчик и поставьте отметку, чтобы стала доступна кнопка <span class="ui">Начать восстановление</span>.</figcaption>
+  </figure>
+  <ol class="steps">
+    <li>Подключите <b>только то устройство, с которого сделана копия</b>, в режиме <b>TWRP (ADB Recovery) или EDL</b>. Если оно загружается в TWRP, подключайте как есть; если не загружается, переведите его в EDL (9008).</li>
+    <li>Нажмите <span class="ui primary">Выбрать папку</span> и укажите папку копии прерванной операции (например, <code>backup\firmware_flashing\TB520FU_…</code>). Приложение проверит файлы и хеши и покажет модель, слот, регион, число файлов и состояние DeviceInfo (до записи / изменения проверены / результат неизвестен).</li>
+    <li>Нажмите <span class="ui primary">Выбрать файл</span> и укажите <b>загрузчик EDL</b> для устройства.</li>
+    <li>Прочитайте красное предупреждение и отметьте «Подтверждаю, что резервная копия создана с этого устройства, и хочу восстановить его исходный регион и конфигурацию.»</li>
+    <li>Нажмите <span class="ui primary">Начать восстановление</span>. Порядок: проверка файлов → подключение EDL → восстановление / проверка → завершение.</li>
+  </ol>
+
+  <h3 id="recovery-twrp">Запуск из TWRP и из EDL</h3>
+  <ul>
+    <li><b>Из TWRP</b> — сначала DeviceInfo читается и сравнивается.
+      <ul>
+        <li>Если он совпадает с исходным, DeviceInfo не записывается.</li>
+        <li>Если он совпадает с записанным этой операцией, записывается и проверяется весь прежний DeviceInfo.</li>
+        <li>Если ни то ни другое, операция прекращается без записи.</li>
+      </ul>
+      После проверки устройство переводится в EDL, где возвращаются исходные vendor_boot, Recovery и GPT.</li>
+    <li><b>Из EDL</b> — если операция остановилась до записи DeviceInfo, сразу восстанавливаются исходные разделы. Если DeviceInfo был изменён, приложение готовит vendor_boot для текущего региона и официальный TWRP, перезагружает устройство в TWRP, возвращает DeviceInfo, как описано выше, и затем восстанавливает разделы в EDL.</li>
+  </ul>
+  <p>После восстановления запись об операции уходит в архив и больше не предлагается для продолжения. Операцию, копия которой использована для восстановления, продолжить нельзя; начните её заново.</p>
+</section>
+
+<nav class="pager" aria-label="Предыдущая и следующая страницы">
+  <a class="prev" href="progress.html"><small>← Назад</small>Ход операции и результат</a>
+  <a class="next" href="reference.html"><small>Далее →</small>Настройки и решение проблем</a>
+</nav>
+
+</main>
+</div>
+
+<footer>
+  <div class="inner gutter">Руководство lapiSwitch · По версии v0.1.0 (7426d1c) · 2026-12-23. Данные устройства и пути на изображениях приведены для примера.</div>
+</footer>
+
+<a class="top" href="#" aria-label="Наверх">↑</a>
+
+<dialog id="zoom" aria-label="Увеличенное изображение" data-zoom="увеличить">
+  <img alt="">
+  <p></p>
+</dialog>
+
+<script src="../guide.js"></script>
+</body>
+</html>

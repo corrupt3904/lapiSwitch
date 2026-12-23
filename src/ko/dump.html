@@ -1,0 +1,17 @@
+<section id="dump">
+  <p>TWRP에서 DeviceInfo를 읽어 파일로 저장합니다. <b>기기의 DeviceInfo 값은 바꾸지 않고 사용자 데이터도 유지</b>하며, TWRP 실행을 위해 임시로 바꾼 구성은 작업 후 원래대로 복구합니다. 동의 체크 없이 바로 시작할 수 있습니다.</p>
+  <figure class="shot">
+    <div class="frame"><img src="{img}/dump.webp" loading="lazy" alt="DeviceInfo 덤프 화면"></div>
+    <figcaption>DeviceInfo 덤프 화면</figcaption>
+  </figure>
+  <ol class="steps">
+    <li><span class="ui primary">파일 선택</span>으로 <b>EDL 로더</b>를 고릅니다.</li>
+    <li><span class="ui primary">폴더 선택</span>으로 덤프를 저장할 위치를 고릅니다. 백업 위치와 따로 정합니다.</li>
+    <li><span class="ui primary">덤프 시작</span>을 누릅니다. 진행은 9단계입니다.</li>
+  </ol>
+  <p>DeviceInfo를 두 번 읽어 내용이 같을 때만 저장합니다. 저장 위치 아래에 <code>DeviceInfo_Dump_&lt;모델&gt;_&lt;유닉스 시간&gt;</code> 폴더가 생기고, 그 안에 4096바이트 원본 <code>DeviceInfo.bin</code>과 모델·시간·SHA-256을 적은 <code>info.json</code>이 저장됩니다.</p>
+  <figure class="shot">
+    <div class="frame"><img src="{img}/dump-result.webp" loading="lazy" alt="DeviceInfo 덤프 완료 화면"></div>
+    <figcaption>덤프 완료 화면. 덤프 폴더, 백업, 로그를 바로 열 수 있습니다.</figcaption>
+  </figure>
+</section>

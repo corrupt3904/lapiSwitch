@@ -1,0 +1,165 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Firmware flashing · lapiSwitch User Guide</title>
+<link rel="icon" href="../img/icon.png">
+<link rel="canonical" href="https://corrupt3904.github.io/lapiSwitch/en/flash.html">
+<link rel="alternate" hreflang="ko" href="https://corrupt3904.github.io/lapiSwitch/flash.html">
+<link rel="alternate" hreflang="en" href="https://corrupt3904.github.io/lapiSwitch/en/flash.html">
+<link rel="alternate" hreflang="zh-Hans" href="https://corrupt3904.github.io/lapiSwitch/zh/flash.html">
+<link rel="alternate" hreflang="ja" href="https://corrupt3904.github.io/lapiSwitch/ja/flash.html">
+<link rel="alternate" hreflang="ru" href="https://corrupt3904.github.io/lapiSwitch/ru/flash.html">
+<link rel="alternate" hreflang="x-default" href="https://corrupt3904.github.io/lapiSwitch/en/flash.html">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans:wght@400;500;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../style.css">
+</head>
+<body>
+
+<header class="hero">
+  <div class="hero-inner gutter">
+    <a class="home" href="index.html"><img src="../img/icon.png" alt="lapiSwitch icon"></a>
+    <div>
+      <p class="crumb"><a class="home" href="index.html">lapiSwitch User Guide</a></p>
+      <h1>Firmware flashing</h1>
+      <p>Install official firmware and change the device region.</p>
+      <nav class="langs" aria-label="Language">
+        <a href="../flash.html" lang="ko" hreflang="ko">한국어</a>
+        <a href="../en/flash.html" lang="en" hreflang="en" aria-current="true">English</a>
+        <a href="../zh/flash.html" lang="zh-Hans" hreflang="zh-Hans">简体中文</a>
+        <a href="../ja/flash.html" lang="ja" hreflang="ja">日本語</a>
+        <a href="../ru/flash.html" lang="ru" hreflang="ru">Русский</a>
+      </nav>
+      <div class="meta">
+        <span class="chip">Based on v0.1.0 (7426d1c)</span>
+        <span class="chip">Updated 2026-12-23</span>
+        <span class="chip">Windows x64</span>
+      </div>
+    </div>
+  </div>
+</header>
+
+<div class="layout gutter">
+  <details class="toc" id="toc">
+    <summary>Contents</summary>
+    <ol>
+      <li class="page"><a href="index.html">Getting started</a></li>
+      <li class="page current"><a href="flash.html" aria-current="page">Firmware flashing</a>
+        <ol>
+          <li><a href="#flash-firmware">Firmware check</a></li>
+          <li><a href="#flash-country">Choose country code</a></li>
+          <li><a href="#flash-confirm">Final check</a></li>
+        </ol></li>
+      <li class="page"><a href="bootloader.html">Bootloader unlock/relock</a></li>
+      <li class="page"><a href="dump.html">Dump DeviceInfo</a></li>
+      <li class="page"><a href="parse.html">Parse DeviceInfo</a></li>
+      <li class="page"><a href="advanced.html">Advanced tasks</a></li>
+      <li class="page"><a href="edit.html">DeviceInfo edit</a></li>
+      <li class="page"><a href="progress.html">Progress and results</a></li>
+      <li class="page"><a href="recovery.html">Resume and recovery</a></li>
+      <li class="page"><a href="reference.html">Settings and troubleshooting</a></li>
+    </ol>
+  </details>
+
+<main>
+
+<section id="flash">
+  <p><b>Firmware flashing</b> in the left menu installs official firmware and changes the device region to that of the firmware. The steps <b>1 Firmware check → 2 Final check → 3 Progress / result</b> are shown at the top, and you can select a finished step to go back. The country code window opens between the firmware check and the final check.</p>
+  <ol class="flow">
+    <li><span>Firmware check</span></li>
+    <li><span>Choose country code</span></li>
+    <li><span>Final check</span></li>
+    <li><span>10 automatic steps</span></li>
+    <li><span>Done</span></li>
+  </ol>
+
+  <h2 id="flash-firmware"><span class="no">1</span>Firmware check</h2>
+  <ol class="steps">
+    <li>Select <span class="ui primary">Choose folder</span> and pick the <b>extracted official firmware folder</b>.</li>
+    <li>The app checks the model and the required files, and reads the firmware region from the DTB in <code>vendor_boot</code>. Encrypted <code>.x</code> files are decrypted to XML inside the chosen folder.</li>
+    <li>When the firmware check has passed, select <span class="ui primary">Continue</span>. The country code window opens.</li>
+  </ol>
+  <figure class="shot">
+    <div class="frame"><img src="../img/en/firmware.webp" loading="lazy" alt="Firmware check passed"></div>
+    <figcaption>The check has passed. Flashing changes the device region to this firmware's region.</figcaption>
+  </figure>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Shown item</th><th>Meaning</th></tr></thead>
+      <tbody>
+        <tr><td class="k">Region (vendor_boot DTB)</td><td>The region of the firmware. It becomes the <b>target region</b>.</td></tr>
+        <tr><td class="k">Model</td><td>The model the firmware is for. It must match the connected device.</td></tr>
+        <tr><td class="k">Build fingerprint</td><td>String that identifies the firmware build</td></tr>
+        <tr><td class="k">Signing key</td><td>The kind of key the firmware images are signed with</td></tr>
+        <tr><td class="k">Rollback indices</td><td>Rollback indices of the boot, vbmeta_system, recovery and vbmeta images. The boot and vbmeta_system values are compared with the device on the progress screen.</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h2 id="flash-country"><span class="no">2</span>Choose country code</h2>
+  <p>Select <span class="ui primary">Continue</span> after the firmware check, and the <b>Choose country code</b> window opens.</p>
+  <ol class="steps">
+    <li>Search by country name (in Korean, English and other languages) or by code. For example, <code>ko</code>, <code>한국</code>, <code>Korea</code> and <code>KR</code> all find South Korea.</li>
+    <li>Choose a country. To keep the device's present country code, choose <b>Do not change</b> at the top of the list.</li>
+    <li><span class="ui primary">Select</span> takes you to the final check. <span class="ui">Cancel</span> leaves you on the firmware check.</li>
+  </ol>
+  <figure class="shot">
+    <div class="frame"><img src="../img/en/country-search.webp" loading="lazy" alt="Country code window"></div>
+    <figcaption>The country code window that follows the firmware check, after searching for <code>ko</code>. The selected code is shown at the bottom.</figcaption>
+  </figure>
+  <p>You can change the country code again by selecting <b>Country code</b> in the final check.</p>
+
+  <h2 id="flash-confirm"><span class="no">3</span>Final check</h2>
+  <p>This screen shows your choices one last time before the start. <b>Items with an arrow (›) can be selected and changed.</b> <span class="ui primary">Start flashing</span> becomes available once you check the box.</p>
+  <figure class="shot">
+    <div class="frame">
+      <img src="../img/en/confirm.webp" loading="lazy" alt="Final check screen">
+      <span class="pin" style="--x:27.0%;--y:26.9%">1</span>
+      <span class="pin" style="--x:27.0%;--y:45.8%">2</span>
+      <span class="pin" style="--x:27.0%;--y:59.0%">3</span>
+      <span class="pin" style="--x:27.0%;--y:64.9%">4</span>
+      <span class="pin" style="--x:27.0%;--y:70.9%">5</span>
+      <span class="pin" style="--x:27.0%;--y:77.1%">6</span>
+      <span class="pin" style="--x:27.0%;--y:83.0%">7</span>
+      <span class="pin" style="--x:83.6%;--y:95.2%">8</span>
+    </div>
+    <figcaption>Final check. <span class="ui">Start flashing</span> is disabled because the box is not checked yet.</figcaption>
+  </figure>
+  <ol class="legend">
+    <li><b class="n">1</b><span><b>Data reset notice</b> — firmware flashing always erases user data.</span></li>
+    <li><b class="n">2</b><span><b>Target region</b> — taken from the firmware's vendor_boot. <b>User data</b> below it is always “Erased”.</span></li>
+    <li><b class="n">3</b><span><b>Country code</b> — your earlier choice. Select it to change it.</span></li>
+    <li><b class="n">4</b><span><b>Firmware folder</b> — select it to go back to the firmware check.</span></li>
+    <li><b class="n">5</b><span><b>Rollback indices</b> — <b>Reset (default)</b> sets the 32 rollback indices in DeviceInfo to 0, so firmware with a lower index can be installed too. <b>Keep</b> leaves the present values.</span></li>
+    <li><b class="n">6</b><span><b>Backup location</b> — where this run's original backup is saved (<code>backup\firmware_flashing</code>). It can be changed in Settings.</span></li>
+    <li><b class="n">7</b><span><b>Agreement</b> — “I understand that user data will be erased and have read the instructions.”</span></li>
+    <li><b class="n">8</b><span><span class="ui primary">Start flashing</span> — the run starts at once. If it cannot start, the reason is shown in grey on the left.</span></li>
+  </ol>
+
+</section>
+
+<nav class="pager" aria-label="Previous and next page">
+  <a class="prev" href="index.html"><small>← Previous</small>Getting started</a>
+  <a class="next" href="bootloader.html"><small>Next →</small>Bootloader unlock/relock</a>
+</nav>
+
+</main>
+</div>
+
+<footer>
+  <div class="inner gutter">lapiSwitch User Guide · Based on v0.1.0 (7426d1c) · 2026-12-23. Device details and paths in the pictures are preview values.</div>
+</footer>
+
+<a class="top" href="#" aria-label="Back to top">↑</a>
+
+<dialog id="zoom" aria-label="Enlarged picture" data-zoom="enlarge">
+  <img alt="">
+  <p></p>
+</dialog>
+
+<script src="../guide.js"></script>
+</body>
+</html>

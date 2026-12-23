@@ -5,6 +5,13 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>DeviceInfo 파싱 · lapiSwitch 사용 설명서</title>
 <link rel="icon" href="img/icon.png">
+<link rel="canonical" href="https://corrupt3904.github.io/lapiSwitch/parse.html">
+<link rel="alternate" hreflang="ko" href="https://corrupt3904.github.io/lapiSwitch/parse.html">
+<link rel="alternate" hreflang="en" href="https://corrupt3904.github.io/lapiSwitch/en/parse.html">
+<link rel="alternate" hreflang="zh-Hans" href="https://corrupt3904.github.io/lapiSwitch/zh/parse.html">
+<link rel="alternate" hreflang="ja" href="https://corrupt3904.github.io/lapiSwitch/ja/parse.html">
+<link rel="alternate" hreflang="ru" href="https://corrupt3904.github.io/lapiSwitch/ru/parse.html">
+<link rel="alternate" hreflang="x-default" href="https://corrupt3904.github.io/lapiSwitch/en/parse.html">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
@@ -19,11 +26,17 @@
       <p class="crumb"><a class="home" href="index.html">lapiSwitch 사용 설명서</a></p>
       <h1>DeviceInfo 파싱</h1>
       <p>저장된 DeviceInfo 파일을 필드별로 봅니다.</p>
+      <nav class="langs" aria-label="언어">
+        <a href="parse.html" lang="ko" hreflang="ko" aria-current="true">한국어</a>
+        <a href="en/parse.html" lang="en" hreflang="en">English</a>
+        <a href="zh/parse.html" lang="zh-Hans" hreflang="zh-Hans">简体中文</a>
+        <a href="ja/parse.html" lang="ja" hreflang="ja">日本語</a>
+        <a href="ru/parse.html" lang="ru" hreflang="ru">Русский</a>
+      </nav>
       <div class="meta">
-        <span class="chip">v0.1.0 화면 기준</span>
-        <span class="chip">2026-11-11 업데이트</span>
+        <span class="chip">v0.1.0 (7426d1c) 화면 기준</span>
+        <span class="chip">2026-12-23 업데이트</span>
         <span class="chip">Windows x64</span>
-        <span class="chip">한국어</span>
       </div>
     </div>
   </div>
@@ -38,6 +51,7 @@
       <li class="page"><a href="bootloader.html">부트로더 언락/리락</a></li>
       <li class="page"><a href="dump.html">DeviceInfo 덤프</a></li>
       <li class="page current"><a href="parse.html" aria-current="page">DeviceInfo 파싱</a></li>
+      <li class="page"><a href="advanced.html">고급 작업</a></li>
       <li class="page"><a href="edit.html">DeviceInfo 수정</a></li>
       <li class="page"><a href="progress.html">진행 화면과 결과</a></li>
       <li class="page"><a href="recovery.html">이어하기와 원본 복구</a></li>
@@ -50,7 +64,7 @@
 <section id="parse">
   <p>저장된 DeviceInfo 파일(<code>.bin</code>)을 기기 구조에 맞춰 필드별로 보여 줍니다. <b>파일과 기기는 바꾸지 않으며</b>, 기기를 연결하지 않아도 됩니다.</p>
   <figure class="shot">
-    <div class="frame"><img src="img/parse.png" loading="lazy" alt="DeviceInfo 파싱 파일 선택 화면"></div>
+    <div class="frame"><img src="img/ko/parse.webp" loading="lazy" alt="DeviceInfo 파싱 파일 선택 화면"></div>
     <figcaption>파일을 고르면 모델과 SHA-256이 표시됩니다. 최근에 연 파일은 아래 목록에서 다시 열 수 있습니다.</figcaption>
   </figure>
   <ol class="steps">
@@ -59,7 +73,7 @@
     <li><span class="ui primary">확인</span>을 누르면 필드 목록이 열립니다.</li>
   </ol>
   <figure class="shot">
-    <div class="frame"><img src="img/parse-view.png" loading="lazy" alt="DeviceInfo 필드 목록"></div>
+    <div class="frame"><img src="img/ko/parse-view.webp" loading="lazy" alt="DeviceInfo 필드 목록"></div>
     <figcaption>필드 목록. 각 필드의 이름, 오프셋, 크기, 설명과 값이 표시됩니다.</figcaption>
   </figure>
   <ul>
@@ -70,19 +84,19 @@
 
 <nav class="pager" aria-label="이전·다음 페이지">
   <a class="prev" href="dump.html"><small>← 이전</small>DeviceInfo 덤프</a>
-  <a class="next" href="edit.html"><small>다음 →</small>DeviceInfo 수정</a>
+  <a class="next" href="advanced.html"><small>다음 →</small>고급 작업</a>
 </nav>
 
 </main>
 </div>
 
 <footer>
-  <div class="inner gutter">lapiSwitch 사용 설명서 · v0.1.0 화면 기준 (2026-11-11). 화면 예시의 기기 정보와 경로는 미리보기 값입니다.</div>
+  <div class="inner gutter">lapiSwitch 사용 설명서 · v0.1.0 (7426d1c) 화면 기준 · 2026-12-23. 화면 예시의 기기 정보와 경로는 미리보기 값입니다.</div>
 </footer>
 
 <a class="top" href="#" aria-label="맨 위로">↑</a>
 
-<dialog id="zoom" aria-label="확대한 화면">
+<dialog id="zoom" aria-label="확대한 화면" data-zoom="크게 보기">
   <img alt="">
   <p></p>
 </dialog>

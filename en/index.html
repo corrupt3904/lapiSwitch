@@ -1,0 +1,276 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>lapiSwitch User Guide</title>
+<link rel="icon" href="../img/icon.png">
+<link rel="canonical" href="https://corrupt3904.github.io/lapiSwitch/en/">
+<link rel="alternate" hreflang="ko" href="https://corrupt3904.github.io/lapiSwitch/">
+<link rel="alternate" hreflang="en" href="https://corrupt3904.github.io/lapiSwitch/en/">
+<link rel="alternate" hreflang="zh-Hans" href="https://corrupt3904.github.io/lapiSwitch/zh/">
+<link rel="alternate" hreflang="ja" href="https://corrupt3904.github.io/lapiSwitch/ja/">
+<link rel="alternate" hreflang="ru" href="https://corrupt3904.github.io/lapiSwitch/ru/">
+<link rel="alternate" hreflang="x-default" href="https://corrupt3904.github.io/lapiSwitch/en/">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans:wght@400;500;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../style.css">
+</head>
+<body>
+
+<header class="hero">
+  <div class="hero-inner gutter">
+    <a class="home" href="index.html"><img src="../img/icon.png" alt="lapiSwitch icon"></a>
+    <div>
+      <h1>lapiSwitch User Guide</h1>
+      <p>A screen-by-screen guide to firmware flashing (region change), bootloader unlock/relock, DeviceInfo dump, parse and edit, and the advanced tasks for the Lenovo TB520FU (<code>lapis</code>) and TB522FU (<code>mojito</code>).</p>
+      <nav class="langs" aria-label="Language">
+        <a href="../index.html" lang="ko" hreflang="ko">한국어</a>
+        <a href="../en/index.html" lang="en" hreflang="en" aria-current="true">English</a>
+        <a href="../zh/index.html" lang="zh-Hans" hreflang="zh-Hans">简体中文</a>
+        <a href="../ja/index.html" lang="ja" hreflang="ja">日本語</a>
+        <a href="../ru/index.html" lang="ru" hreflang="ru">Русский</a>
+      </nav>
+      <div class="meta">
+        <span class="chip">Based on v0.1.0 (7426d1c)</span>
+        <span class="chip">Updated 2026-12-23</span>
+        <span class="chip">Windows x64</span>
+      </div>
+    </div>
+  </div>
+</header>
+
+<div class="layout gutter">
+  <details class="toc" id="toc">
+    <summary>Contents</summary>
+    <ol>
+      <li class="page current"><a href="index.html" aria-current="page">Getting started</a>
+        <ol>
+          <li><a href="#before">Before you start</a></li>
+          <li><a href="#prepare">Requirements and supported devices</a></li>
+          <li><a href="#install">Installation and drivers</a></li>
+          <li><a href="#connect">Connecting the device</a></li>
+        </ol></li>
+      <li class="page"><a href="flash.html">Firmware flashing</a></li>
+      <li class="page"><a href="bootloader.html">Bootloader unlock/relock</a></li>
+      <li class="page"><a href="dump.html">Dump DeviceInfo</a></li>
+      <li class="page"><a href="parse.html">Parse DeviceInfo</a></li>
+      <li class="page"><a href="advanced.html">Advanced tasks</a></li>
+      <li class="page"><a href="edit.html">DeviceInfo edit</a></li>
+      <li class="page"><a href="progress.html">Progress and results</a></li>
+      <li class="page"><a href="recovery.html">Resume and recovery</a></li>
+      <li class="page"><a href="reference.html">Settings and troubleshooting</a></li>
+    </ol>
+  </details>
+
+<main>
+
+<section id="before">
+  <h2><span class="no">1</span>Before you start</h2>
+  <p class="lead">lapiSwitch works directly on the tablet's DeviceInfo and partitions. Start only after you understand everything below.</p>
+
+  <div class="note danger">
+    <span class="title">Read this first</span>
+    <ul>
+      <li>Firmware and region changes can cause <b>boot failure (bricking), device damage or data loss</b>. Recovery is not guaranteed.</li>
+      <li><b>Firmware flashing (region change) and bootloader unlock/relock always erase user data.</b> All apps, photos and accounts on the tablet are deleted.</li>
+      <li>Wrong values in DeviceInfo security or structure fields can stop the tablet from booting or change its security state.</li>
+      <li>The manufacturer's warranty may be voided, and repair or support may be limited.</li>
+      <li>lapiSwitch is an <b>unofficial tool</b> for research and experiments. It is not Lenovo software. It is provided “as is”, without any warranty, to the extent permitted by law.</li>
+    </ul>
+  </div>
+
+  <p>Copy personal files such as photos and documents to a PC or the cloud before you start. <b>Keep the original backup folder and the logs even after the run ends.</b> Recovery needs them.</p>
+
+  <h3>Tasks at a glance</h3>
+  <p>Choose a task in the app's left menu. Firmware flashing, bootloader unlock/relock, and DeviceInfo dump and edit first back up the original partitions, work on DeviceInfo in TWRP, and then put the original configuration (GPT, Recovery, vendor_boot) back. The partition tasks and simple firmware flashing in Advanced tasks <b>make no backup.</b></p>
+  <div class="tasks">
+    <a href="flash.html"><span class="t">Firmware flashing</span><p>Installs official firmware and changes the region. Erases data.</p></a>
+    <a href="bootloader.html"><span class="t">Bootloader unlock/relock</span><p>Changes only the Unlock and Critical Unlock flags. Erases data.</p></a>
+    <a href="dump.html"><span class="t">Dump DeviceInfo</span><p>Saves DeviceInfo to a file. Keeps data.</p></a>
+    <a href="parse.html"><span class="t">Parse DeviceInfo</span><p>Shows a saved file field by field. No device needed.</p></a>
+    <a href="advanced.html"><span class="t">Advanced tasks</span><p>Image inspection, XML conversion, partition dump and flash, simple firmware flashing.</p></a>
+    <a href="edit.html"><span class="t">DeviceInfo edit</span><p>Found in Advanced tasks. Edits fields directly; whether data is erased depends on the fields you change.</p></a>
+    <a href="recovery.html"><span class="t">Resume and recovery</span><p>Continue an interrupted run or go back to the original configuration.</p></a>
+  </div>
+  <p>Your part is to choose the settings, answer the reboot prompts that appear along the way, and keep USB connected until the end.</p>
+
+  <div class="note">
+    <span class="title">About the pictures in this guide</span>
+    This guide describes the latest source as of 2026-12-23. The public prerelease <code>v0.1.0-pre.2</code> may not yet have some features, such as Advanced tasks, the disclaimer at startup and TB522FU write support. The pictures were taken in preview (demo) mode. Serial numbers, firmware paths, version numbers and DeviceInfo values are examples; the real app shows the values of your device and files. Select a picture to enlarge it.
+  </div>
+</section>
+
+<section id="prepare">
+  <h2><span class="no">2</span>Requirements and supported devices</h2>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Item</th><th>Condition</th></tr></thead>
+      <tbody>
+        <tr><td class="k">PC operating system</td><td><b>Windows x64 only</b></td></tr>
+        <tr><td class="k">Tablet</td><td><b>Lenovo TB520FU (<code>lapis</code>)</b>, <b>TB522FU (<code>mojito</code>)</b>: all tasks supported<br>Tasks are blocked on other models.</td></tr>
+        <tr><td class="k">Installed China ROM (PRC)</td><td>TB520FU: <code>ZUXOS_1.5.10.186</code> or older; the earlier PRC ZUI line is also allowed<br>TB522FU: build date 2026-11-25 (<code>…261125C</code>) or older</td></tr>
+        <tr><td class="k">Installed global ROM (ROW)</td><td>TB520FU: <code>ZUI_18.5.10.037</code> or older<br>TB522FU: build date 2026-10-20 (<code>…261020W</code>) or older</td></tr>
+        <tr><td class="k">Firmware flashing</td><td>The extracted folder of the official firmware to install</td></tr>
+        <tr><td class="k">Other device tasks</td><td>An EDL loader file for your device (<code>.melf</code>, <code>.xml</code>, <code>.x</code>), usually found in the official firmware folder. Simple firmware flashing finds the loader in the firmware folder by itself.</td></tr>
+        <tr><td class="k">Connection</td><td>A reliable USB data cable, enough battery, and an internet connection to download TWRP and drivers</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p>The version limits apply to <b>the firmware now installed on the tablet</b>, and the listed version or date itself is allowed. The app checks the firmware package to install separately. If the installed firmware is confirmed as stock and is newer than the limit, the task is blocked. If the version and region cannot be confirmed as stock, the <b>Stock firmware could not be verified</b> window warns that it may be a custom ROM, GSI or test build, and the run goes on only if you choose <span class="ui primary">Continue</span> (<a href="progress.html#progress">Progress screen</a>).</p>
+
+  <h3>Set up the tablet</h3>
+  <ol class="steps">
+    <li>In <b>Settings → About tablet</b>, tap <b>Build number</b> several times to turn on developer options. Menu names and places can differ slightly by firmware version.</li>
+    <li>Turn on <b>Developer options → USB debugging</b>.</li>
+    <li>Charge the battery well. Losing power during a run is dangerous.</li>
+    <li>Connect directly to a USB port on the PC rather than through a hub or extension cable.</li>
+  </ol>
+
+  <h3>Prepare the PC</h3>
+  <ul>
+    <li>For firmware flashing, download the official firmware of the target region and <b>extract it.</b> In the app you choose the extracted folder, not the archive.</li>
+    <li>Close Lenovo <b>Software Fix</b> and other ADB tools (Android Studio, screen mirroring apps and so on). They can break the connection or conflict with the app. If the app detects one, it shows a button to close it (<a href="#connect">Connecting the device</a>).</li>
+  </ul>
+</section>
+
+<section id="install">
+  <h2><span class="no">3</span>Installation and drivers</h2>
+  <ol class="steps">
+    <li>Download the Windows ZIP and the <code>.zip.sha256</code> checksum file from <a href="https://github.com/corrupt3904/lapiSwitch/releases">GitHub Releases</a>.</li>
+    <li>Check the checksum. The result of this PowerShell command must match the value in the <code>.zip.sha256</code> file.
+      <div class="card mono" style="line-height:1.6;padding:10px 14px;">Get-FileHash &lt;path of the downloaded ZIP&gt; -Algorithm SHA256</div>
+    </li>
+    <li>Extract the ZIP and run <code>lapiSwitch.exe</code>. Nothing needs to be installed.</li>
+    <li>Read the <b>Disclaimer</b> window, check the box to agree, and select <span class="ui primary">Continue</span>.</li>
+    <li>If the USB driver is missing, a notice appears at the top. Select <span class="ui primary">Download & install</span>. Windows asks for administrator permission.</li>
+  </ol>
+
+  <h3>The disclaimer at startup</h3>
+  <p>The <b>Disclaimer</b> window appears first every time you run the app. <span class="ui primary">Continue</span> becomes available once you check the box, and nothing else can be used until you agree. You can change the app language at the top right of the window. If you do not agree, select <span class="ui">Close app</span>.</p>
+  <figure class="shot">
+    <div class="frame"><img src="../img/en/disclaimer.webp" loading="lazy" alt="Disclaimer window"></div>
+    <figcaption>The disclaimer, shown first whenever the app starts</figcaption>
+  </figure>
+
+  <h3>Installing the USB driver</h3>
+  <figure class="shot">
+    <div class="frame"><img src="../img/en/drivers.webp" loading="lazy" alt="Notice that a required driver is missing"></div>
+    <figcaption>The notice shown at the top when a required driver is missing. The button on the right installs it.</figcaption>
+  </figure>
+
+  <h3>Driver update notice</h3>
+  <p>When a driver is installed, the app compares it with the latest Qualcomm driver release on GitHub. If a newer one exists, a yellow <b>Driver update available</b> notice appears.</p>
+  <figure class="shot">
+    <div class="frame"><img src="../img/en/driver-update.webp" loading="lazy" alt="Driver update notice"></div>
+    <figcaption>The update notice shows the installed and the available version</figcaption>
+  </figure>
+  <ul>
+    <li><span class="ui primary">Update</span> — downloads and installs the new driver. Updating is optional, and you can run tasks while the notice is shown.</li>
+    <li><span class="ui">Don't show again</span> — hides the notice for this version. You are told again when a newer one is released. You can still update in Settings → USB driver.</li>
+    <li>Without an internet connection, no notice is shown.</li>
+  </ul>
+
+  <h3>New app version notice</h3>
+  <p>At startup the app checks GitHub for a new release. If there is one, a <b>New version available</b> notice appears, and <span class="ui primary">Open release page</span> opens the download page. The app never updates itself.</p>
+  <figure class="shot">
+    <div class="frame"><img src="../img/en/app-update.webp" loading="lazy" alt="New app version notice"></div>
+    <figcaption>The notice shows the current and the new version</figcaption>
+  </figure>
+
+  <h3>Driver type</h3>
+  <p>You can also check and change the driver type in <b>Settings → USB driver</b> (<a href="reference.html#settings">Settings</a>).</p>
+  <ul>
+    <li><b>Kernel</b> (default, same as LTBox): uses the Qualcomm serial driver. Use this unless you have a special reason not to.</li>
+    <li><b>Userspace</b>: uses WinUSB / libusb. The EDL (9008) device must have the WinUSB driver installed.</li>
+  </ul>
+</section>
+
+<section id="connect">
+  <h2><span class="no">4</span>Connecting the device</h2>
+  <p>Connect the switched-on tablet by USB, and its details appear on the <b>Device</b> screen. Select the device card at the top left to come back here at any time. The connection is checked again about every 3 seconds, except while a run is in progress.</p>
+
+  <figure class="shot">
+    <div class="frame">
+      <img src="../img/en/dashboard.webp" loading="lazy" alt="Device screen with a device connected normally">
+      <span class="pin" style="--x:25.6%;--y:8.0%">1</span>
+      <span class="pin" style="--x:1.8%;--y:23.2%">2</span>
+      <span class="pin" style="--x:1.8%;--y:86.1%">3</span>
+      <span class="pin" style="--x:27.0%;--y:20.2%">4</span>
+      <span class="pin" style="--x:27.0%;--y:41.5%">5</span>
+      <span class="pin" style="--x:96.0%;--y:57.0%">6</span>
+      <span class="pin" style="--x:27.0%;--y:96.4%">7</span>
+    </div>
+    <figcaption>Device screen with a device connected normally</figcaption>
+  </figure>
+  <ol class="legend">
+    <li><b class="n">1</b><span><b>Device card</b> — device name, model number and connection badge (<code>ADB</code>, <code>Fastboot</code>, <code>EDL</code>, <code>ADB · Recovery</code> for TWRP). If no device is connected or it cannot be read, “—” is shown instead of the name.</span></li>
+    <li><b class="n">2</b><span><b>Task menu</b> — Firmware flashing, Bootloader unlock/relock, Dump DeviceInfo, Parse DeviceInfo, Advanced tasks. Tasks you cannot use now are dimmed.</span></li>
+    <li><b class="n">3</b><span><span class="ui danger">Restore original</span> (<a href="recovery.html#recovery">Recovery</a>) and <b>Settings</b> (<a href="reference.html#settings">Settings</a>). The app version and commit are shown at the very bottom.</span></li>
+    <li><b class="n">4</b><span><b>Device summary</b> — device name, model number, Android version and connection.</span></li>
+    <li><b class="n">5</b><span><b>Device details</b> — RAM and storage, active slot (a/b), installed firmware, rollback protection and serial number.</span></li>
+    <li><b class="n">6</b><span><b>Support</b> — tells you whether the connected device is supported.</span></li>
+    <li><b class="n">7</b><span>Note that the connection is checked automatically.</span></li>
+  </ol>
+
+  <h3>When USB debugging needs approval</h3>
+  <p>On the first connection, the tablet asks <b>“Allow USB debugging?”</b>. Check <b>Always allow from this computer</b> and tap <b>Allow</b>. Until then the status is <code>ADB · Unauthorized</code> and the device details show “—”.</p>
+  <figure class="shot">
+    <div class="frame"><img src="../img/en/unauthorized.webp" loading="lazy" alt="Device screen while ADB is unauthorized"></div>
+    <figcaption>USB debugging is not approved yet. Approve it on the tablet, and the details fill in automatically.</figcaption>
+  </figure>
+
+  <h3>When connected in EDL</h3>
+  <p>In EDL (9008) mode the device does not report its model, so the name and model show “—”. You can start tasks in EDL; the app reads the partitions early in the run to confirm the model and slot. Tasks cannot be started in Fastboot.</p>
+  <figure class="shot">
+    <div class="frame"><img src="../img/en/dashboard-edl.webp" loading="lazy" alt="Device screen connected in EDL"></div>
+    <figcaption>Connected in EDL</figcaption>
+  </figure>
+
+  <h3>When another program is in the way</h3>
+  <p>If another program's ADB server holds the device, <code>ADB · Server conflict</code> is shown. Select <span class="ui primary">Stop ADB server</span> in the notice at the top to stop that server and connect again.</p>
+  <figure class="shot">
+    <div class="frame"><img src="../img/en/adb-conflict.webp" loading="lazy" alt="ADB server conflict notice"></div>
+    <figcaption>Another ADB server holds the connection</figcaption>
+  </figure>
+
+  <p>If Lenovo <b>Software Fix</b> is running, it can break the connection, so the app offers to close it. <span class="ui primary">Force close</span> opens a prompt; select <span class="ui primary">Close</span> there, and Windows asks for administrator permission.</p>
+  <div class="pair">
+    <figure class="shot">
+      <div class="frame"><img src="../img/en/software-fix.webp" loading="lazy" alt="Notice to close Software Fix"></div>
+      <figcaption>The notice while Software Fix is running</figcaption>
+    </figure>
+    <figure class="shot">
+      <div class="frame"><img src="../img/en/software-fix-confirm.webp" loading="lazy" alt="Prompt to close Software Fix"></div>
+      <figcaption>The force-close prompt. You must allow the administrator request to close it.</figcaption>
+    </figure>
+  </div>
+
+  <div class="note">
+    <span class="title">Unsupported devices</span>
+    If another model is connected, Support says so and tasks are blocked. Connect <b>only one device</b>.
+  </div>
+</section>
+
+<nav class="pager" aria-label="Previous and next page">
+  <a class="next" href="flash.html"><small>Next →</small>Firmware flashing</a>
+</nav>
+
+</main>
+</div>
+
+<footer>
+  <div class="inner gutter">lapiSwitch User Guide · Based on v0.1.0 (7426d1c) · 2026-12-23. Device details and paths in the pictures are preview values.</div>
+</footer>
+
+<a class="top" href="#" aria-label="Back to top">↑</a>
+
+<dialog id="zoom" aria-label="Enlarged picture" data-zoom="enlarge">
+  <img alt="">
+  <p></p>
+</dialog>
+
+<script src="../guide.js"></script>
+</body>
+</html>

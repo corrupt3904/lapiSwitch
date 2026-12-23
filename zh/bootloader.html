@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="zh-Hans">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>引导加载程序解锁/重新锁定 · lapiSwitch 使用说明</title>
+<link rel="icon" href="../img/icon.png">
+<link rel="canonical" href="https://corrupt3904.github.io/lapiSwitch/zh/bootloader.html">
+<link rel="alternate" hreflang="ko" href="https://corrupt3904.github.io/lapiSwitch/bootloader.html">
+<link rel="alternate" hreflang="en" href="https://corrupt3904.github.io/lapiSwitch/en/bootloader.html">
+<link rel="alternate" hreflang="zh-Hans" href="https://corrupt3904.github.io/lapiSwitch/zh/bootloader.html">
+<link rel="alternate" hreflang="ja" href="https://corrupt3904.github.io/lapiSwitch/ja/bootloader.html">
+<link rel="alternate" hreflang="ru" href="https://corrupt3904.github.io/lapiSwitch/ru/bootloader.html">
+<link rel="alternate" hreflang="x-default" href="https://corrupt3904.github.io/lapiSwitch/en/bootloader.html">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../style.css">
+</head>
+<body>
+
+<header class="hero">
+  <div class="hero-inner gutter">
+    <a class="home" href="index.html"><img src="../img/icon.png" alt="lapiSwitch 图标"></a>
+    <div>
+      <p class="crumb"><a class="home" href="index.html">lapiSwitch 使用说明</a></p>
+      <h1>引导加载程序解锁/重新锁定</h1>
+      <p>更改 DeviceInfo 中的引导加载程序锁定标志。</p>
+      <nav class="langs" aria-label="语言">
+        <a href="../bootloader.html" lang="ko" hreflang="ko">한국어</a>
+        <a href="../en/bootloader.html" lang="en" hreflang="en">English</a>
+        <a href="../zh/bootloader.html" lang="zh-Hans" hreflang="zh-Hans" aria-current="true">简体中文</a>
+        <a href="../ja/bootloader.html" lang="ja" hreflang="ja">日本語</a>
+        <a href="../ru/bootloader.html" lang="ru" hreflang="ru">Русский</a>
+      </nav>
+      <div class="meta">
+        <span class="chip">基于 v0.1.0 (7426d1c) 的画面</span>
+        <span class="chip">更新于 2026-12-23</span>
+        <span class="chip">Windows x64</span>
+      </div>
+    </div>
+  </div>
+</header>
+
+<div class="layout gutter">
+  <details class="toc" id="toc">
+    <summary>目录</summary>
+    <ol>
+      <li class="page"><a href="index.html">入门</a></li>
+      <li class="page"><a href="flash.html">固件刷写</a></li>
+      <li class="page current"><a href="bootloader.html" aria-current="page">引导加载程序解锁/重新锁定</a></li>
+      <li class="page"><a href="dump.html">DeviceInfo 转储</a></li>
+      <li class="page"><a href="parse.html">解析 DeviceInfo</a></li>
+      <li class="page"><a href="advanced.html">高级任务</a></li>
+      <li class="page"><a href="edit.html">DeviceInfo 修改</a></li>
+      <li class="page"><a href="progress.html">进度画面与结果</a></li>
+      <li class="page"><a href="recovery.html">继续与还原</a></li>
+      <li class="page"><a href="reference.html">设置与问题解决</a></li>
+    </ol>
+  </details>
+
+<main>
+
+<section id="bootloader">
+  <p>在 TWRP 中仅更改 DeviceInfo 的两个锁定标志（<code>is_unlocked</code>、<code>is_unlock_critical</code>），以解锁或重新锁定引导加载程序。其他 DeviceInfo 值保持不变，任务结束后会自动恢复原始配置。</p>
+  <figure class="shot">
+    <div class="frame"><img src="../img/zh/bootloader.webp" loading="lazy" alt="引导加载程序解锁/重新锁定画面"></div>
+    <figcaption>引导加载程序解锁/重新锁定画面，已选择解锁。</figcaption>
+  </figure>
+  <ol class="steps">
+    <li>点击菜单后，会先出现<b>注意事项窗口</b>。请阅读内容并勾选同意，然后点击<span class="ui primary">确认</span>。</li>
+    <li>点击<span class="ui primary">选择文件</span>，选择 <b>EDL 加载程序</b>。</li>
+    <li>选择<b>解锁</b>（两个标志设为 1）或<b>重新锁定</b>（两个标志设为 0）。</li>
+    <li>确认型号、用户数据（清除）、将要写入的标志值和备份位置（<code>backup\Bootloader_Unlock</code> 或 <code>Bootloader_Relock</code>），然后点击<span class="ui primary">开始解锁引导加载程序</span>（或开始重新锁定）。</li>
+  </ol>
+  <figure class="shot">
+    <div class="frame"><img src="../img/zh/bootloader-notice.webp" loading="lazy" alt="引导加载程序解锁/重新锁定前的注意事项"></div>
+    <figcaption>引导加载程序解锁/重新锁定前的注意事项</figcaption>
+  </figure>
+  <div class="note warn">
+    <span class="title">解锁或重新锁定前须知</span>
+    <ul>
+      <li>解锁或重新锁定后，引导加载程序会要求清除用户数据，因此<b>所有数据都会被删除</b>。</li>
+      <li>解锁后，<code>verifiedbootstate</code> 会变为 Orange，Play Integrity、Widevine DRM 等的安全信任级别可能降低。</li>
+      <li>如果设备上有 TWRP 或已 root 的 Boot 镜像等修改过的镜像，<b>重新锁定后可能因 AVB 验证失败而无法开机。</b>请先恢复原厂镜像，再重新锁定。</li>
+      <li>如果两个标志已经是所选状态，则不会写入 DeviceInfo。</li>
+    </ul>
+  </div>
+  <p>流程共 9 个步骤，不包含固件安装（<a href="progress.html#progress">进度画面</a>）。</p>
+  <figure class="shot">
+    <div class="frame"><img src="../img/zh/bootloader-progress.webp" loading="lazy" alt="引导加载程序解锁的进度画面"></div>
+    <figcaption>引导加载程序解锁的进度画面（9 个步骤）</figcaption>
+  </figure>
+</section>
+
+<nav class="pager" aria-label="上一页和下一页">
+  <a class="prev" href="flash.html"><small>← 上一页</small>固件刷写</a>
+  <a class="next" href="dump.html"><small>下一页 →</small>DeviceInfo 转储</a>
+</nav>
+
+</main>
+</div>
+
+<footer>
+  <div class="inner gutter">lapiSwitch 使用说明 · 基于 v0.1.0 (7426d1c) 的画面 · 2026-12-23. 画面示例中的设备信息和路径为预览值。</div>
+</footer>
+
+<a class="top" href="#" aria-label="返回顶部">↑</a>
+
+<dialog id="zoom" aria-label="放大的画面" data-zoom="放大">
+  <img alt="">
+  <p></p>
+</dialog>
+
+<script src="../guide.js"></script>
+</body>
+</html>

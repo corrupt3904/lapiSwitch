@@ -1,0 +1,276 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Руководство lapiSwitch</title>
+<link rel="icon" href="../img/icon.png">
+<link rel="canonical" href="https://corrupt3904.github.io/lapiSwitch/ru/">
+<link rel="alternate" hreflang="ko" href="https://corrupt3904.github.io/lapiSwitch/">
+<link rel="alternate" hreflang="en" href="https://corrupt3904.github.io/lapiSwitch/en/">
+<link rel="alternate" hreflang="zh-Hans" href="https://corrupt3904.github.io/lapiSwitch/zh/">
+<link rel="alternate" hreflang="ja" href="https://corrupt3904.github.io/lapiSwitch/ja/">
+<link rel="alternate" hreflang="ru" href="https://corrupt3904.github.io/lapiSwitch/ru/">
+<link rel="alternate" hreflang="x-default" href="https://corrupt3904.github.io/lapiSwitch/en/">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans:wght@400;500;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../style.css">
+</head>
+<body>
+
+<header class="hero">
+  <div class="hero-inner gutter">
+    <a class="home" href="index.html"><img src="../img/icon.png" alt="Значок lapiSwitch"></a>
+    <div>
+      <h1>Руководство lapiSwitch</h1>
+      <p>Пошаговое описание прошивки (смены региона), разблокировки/блокировки загрузчика, дампа, разбора и изменения DeviceInfo и расширенных задач для Lenovo TB520FU (<code>lapis</code>) и TB522FU (<code>mojito</code>).</p>
+      <nav class="langs" aria-label="Язык">
+        <a href="../index.html" lang="ko" hreflang="ko">한국어</a>
+        <a href="../en/index.html" lang="en" hreflang="en">English</a>
+        <a href="../zh/index.html" lang="zh-Hans" hreflang="zh-Hans">简体中文</a>
+        <a href="../ja/index.html" lang="ja" hreflang="ja">日本語</a>
+        <a href="../ru/index.html" lang="ru" hreflang="ru" aria-current="true">Русский</a>
+      </nav>
+      <div class="meta">
+        <span class="chip">По версии v0.1.0 (7426d1c)</span>
+        <span class="chip">Обновлено 2026-12-23</span>
+        <span class="chip">Windows x64</span>
+      </div>
+    </div>
+  </div>
+</header>
+
+<div class="layout gutter">
+  <details class="toc" id="toc">
+    <summary>Содержание</summary>
+    <ol>
+      <li class="page current"><a href="index.html" aria-current="page">Начало работы</a>
+        <ol>
+          <li><a href="#before">Перед началом</a></li>
+          <li><a href="#prepare">Требования и поддерживаемые устройства</a></li>
+          <li><a href="#install">Установка и драйверы</a></li>
+          <li><a href="#connect">Подключение устройства</a></li>
+        </ol></li>
+      <li class="page"><a href="flash.html">Прошивка</a></li>
+      <li class="page"><a href="bootloader.html">Разблокировка/блокировка загрузчика</a></li>
+      <li class="page"><a href="dump.html">Дамп DeviceInfo</a></li>
+      <li class="page"><a href="parse.html">Разбор DeviceInfo</a></li>
+      <li class="page"><a href="advanced.html">Расширенные задачи</a></li>
+      <li class="page"><a href="edit.html">Изменение DeviceInfo</a></li>
+      <li class="page"><a href="progress.html">Ход операции и результат</a></li>
+      <li class="page"><a href="recovery.html">Продолжение и восстановление</a></li>
+      <li class="page"><a href="reference.html">Настройки и решение проблем</a></li>
+    </ol>
+  </details>
+
+<main>
+
+<section id="before">
+  <h2><span class="no">1</span>Перед началом</h2>
+  <p class="lead">lapiSwitch напрямую работает с DeviceInfo и разделами планшета. Начинайте, только когда поймёте всё, что написано ниже.</p>
+
+  <div class="note danger">
+    <span class="title">Обязательно прочитайте</span>
+    <ul>
+      <li>Смена прошивки или региона может привести к тому, что устройство <b>перестанет загружаться («кирпич»), будет повреждено или потеряет данные</b>. Восстановление не гарантируется.</li>
+      <li><b>Прошивка (смена региона) и разблокировка/блокировка загрузчика всегда удаляют пользовательские данные.</b> Все приложения, фото и аккаунты на планшете будут стёрты.</li>
+      <li>Неверные значения в полях безопасности и структуры DeviceInfo могут помешать загрузке или изменить состояние защиты.</li>
+      <li>Гарантия производителя может быть аннулирована, а ремонт и поддержка — ограничены.</li>
+      <li>lapiSwitch — <b>неофициальный инструмент</b> для исследований и экспериментов, а не программа Lenovo. Он предоставляется «как есть», без каких-либо гарантий, в пределах, допустимых законом.</li>
+    </ul>
+  </div>
+
+  <p>Перед началом скопируйте личные файлы (фото, документы) на ПК или в облако. <b>Папку с исходной резервной копией и журналы храните и после завершения операции.</b> Без них восстановление невозможно.</p>
+
+  <h3>Обзор задач</h3>
+  <p>Задача выбирается в левом меню. Прошивка, разблокировка/блокировка загрузчика, дамп и изменение DeviceInfo сначала сохраняют исходные разделы, работают с DeviceInfo в TWRP, а затем возвращают исходную конфигурацию (GPT, Recovery, vendor_boot). Работа с разделами и простая прошивка из расширенных задач <b>резервных копий не создают.</b></p>
+  <div class="tasks">
+    <a href="flash.html"><span class="t">Прошивка</span><p>Устанавливает официальную прошивку и меняет регион. Данные удаляются.</p></a>
+    <a href="bootloader.html"><span class="t">Разблокировка/блокировка загрузчика</span><p>Меняет только флаги Unlock и Critical Unlock. Данные удаляются.</p></a>
+    <a href="dump.html"><span class="t">Дамп DeviceInfo</span><p>Сохраняет DeviceInfo в файл. Данные остаются.</p></a>
+    <a href="parse.html"><span class="t">Разбор DeviceInfo</span><p>Показывает сохранённый файл по полям. Устройство не нужно.</p></a>
+    <a href="advanced.html"><span class="t">Расширенные задачи</span><p>Проверка образов, преобразование в XML, сохранение и прошивка разделов, простая прошивка.</p></a>
+    <a href="edit.html"><span class="t">Изменение DeviceInfo</span><p>Находится в расширенных задачах. Поля меняются напрямую; удаление данных зависит от изменённых полей.</p></a>
+    <a href="recovery.html"><span class="t">Продолжение и восстановление</span><p>Продолжить прерванную операцию или вернуть исходную конфигурацию.</p></a>
+  </div>
+  <p>От вас требуется выбрать настройки, отвечать на запросы о перезагрузке и не отключать USB до самого конца.</p>
+
+  <div class="note">
+    <span class="title">Об изображениях в руководстве</span>
+    Руководство описывает последнюю версию исходного кода на 2026-12-23. В публичной предварительной версии <code>v0.1.0-pre.2</code> некоторых функций может ещё не быть: расширенных задач, отказа от ответственности при запуске, записи на TB522FU и других. Снимки сделаны в режиме предпросмотра (демо). Серийные номера, пути к прошивке, номера версий и значения DeviceInfo приведены для примера; в реальном окне будут данные вашего устройства и файлов. Нажмите на изображение, чтобы увеличить его.
+  </div>
+</section>
+
+<section id="prepare">
+  <h2><span class="no">2</span>Требования и поддерживаемые устройства</h2>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Параметр</th><th>Условие</th></tr></thead>
+      <tbody>
+        <tr><td class="k">ОС компьютера</td><td><b>Только Windows x64</b></td></tr>
+        <tr><td class="k">Планшет</td><td><b>Lenovo TB520FU (<code>lapis</code>)</b>, <b>TB522FU (<code>mojito</code>)</b>: поддерживаются все задачи<br>На других моделях операции блокируются.</td></tr>
+        <tr><td class="k">Установленная китайская прошивка (PRC)</td><td>TB520FU: <code>ZUXOS_1.5.10.186</code> и старее, а также более ранние PRC ZUI<br>TB522FU: дата сборки 2026-11-25 (<code>…261125C</code>) и раньше</td></tr>
+        <tr><td class="k">Установленная глобальная прошивка (ROW)</td><td>TB520FU: <code>ZUI_18.5.10.037</code> и старее<br>TB522FU: дата сборки 2026-10-20 (<code>…261020W</code>) и раньше</td></tr>
+        <tr><td class="k">Прошивка</td><td>Распакованная папка с официальной прошивкой, которую нужно установить</td></tr>
+        <tr><td class="k">Остальные операции с устройством</td><td>Файл загрузчика EDL для вашего устройства (<code>.melf</code>, <code>.xml</code>, <code>.x</code>). Обычно он лежит в папке официальной прошивки. Простая прошивка сама находит загрузчик в папке прошивки.</td></tr>
+        <tr><td class="k">Подключение</td><td>Надёжный USB-кабель с передачей данных, достаточный заряд батареи и интернет для загрузки TWRP и драйверов</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p>Ограничение версии относится к <b>прошивке, установленной на планшете сейчас</b>; указанные версия и дата ещё допустимы. Устанавливаемую прошивку приложение проверяет отдельно. Если установленная прошивка признана заводской и она новее ограничения, операция блокируется. Если подтвердить заводскую прошивку нельзя, появляется окно <b>Не удалось подтвердить заводскую прошивку</b> с предупреждением, что это может быть кастомная прошивка, GSI или тестовая сборка. Операция продолжится, только если выбрать <span class="ui primary">Продолжить</span> (<a href="progress.html#progress">Окно выполнения</a>).</p>
+
+  <h3>Подготовка планшета</h3>
+  <ol class="steps">
+    <li>В <b>Настройки → О планшете</b> несколько раз нажмите <b>Номер сборки</b>, чтобы включить параметры разработчика. Названия и расположение пунктов могут немного отличаться в разных версиях прошивки.</li>
+    <li>Включите <b>Для разработчиков → Отладка по USB</b>.</li>
+    <li>Хорошо зарядите батарею. Отключение питания во время операции опасно.</li>
+    <li>Подключайте планшет прямо к USB-порту компьютера, а не через хаб или удлинитель.</li>
+  </ol>
+
+  <h3>Подготовка компьютера</h3>
+  <ul>
+    <li>Для прошивки скачайте официальную прошивку нужного региона и <b>распакуйте её.</b> В приложении выбирается распакованная папка, а не архив.</li>
+    <li>Закройте Lenovo <b>Software Fix</b> и другие программы с ADB (Android Studio, приложения для трансляции экрана и т. п.). Из-за них связь может прерваться или возникнет конфликт. Если приложение их обнаружит, появится кнопка для закрытия (<a href="#connect">Подключение устройства</a>).</li>
+  </ul>
+</section>
+
+<section id="install">
+  <h2><span class="no">3</span>Установка и драйверы</h2>
+  <ol class="steps">
+    <li>Скачайте ZIP для Windows и файл контрольной суммы <code>.zip.sha256</code> со страницы <a href="https://github.com/corrupt3904/lapiSwitch/releases">GitHub Releases</a>.</li>
+    <li>Проверьте контрольную сумму. Результат этой команды PowerShell должен совпасть со значением в файле <code>.zip.sha256</code>.
+      <div class="card mono" style="line-height:1.6;padding:10px 14px;">Get-FileHash &lt;путь к скачанному ZIP&gt; -Algorithm SHA256</div>
+    </li>
+    <li>Распакуйте ZIP и запустите <code>lapiSwitch.exe</code>. Установка не требуется.</li>
+    <li>Прочитайте окно <b>Отказ от ответственности</b>, поставьте отметку о согласии и нажмите <span class="ui primary">Продолжить</span>.</li>
+    <li>Если драйвера USB нет, вверху появится уведомление. Нажмите <span class="ui primary">Скачать и установить</span>. Windows запросит права администратора.</li>
+  </ol>
+
+  <h3>Отказ от ответственности при запуске</h3>
+  <p>При каждом запуске приложения сначала появляется окно <b>Отказ от ответственности</b>. Кнопка <span class="ui primary">Продолжить</span> станет доступна после отметки о согласии; до этого пользоваться приложением нельзя. Язык приложения можно сменить в правом верхнем углу окна. Если вы не согласны, нажмите <span class="ui">Закрыть приложение</span>.</p>
+  <figure class="shot">
+    <div class="frame"><img src="../img/ru/disclaimer.webp" loading="lazy" alt="Окно отказа от ответственности"></div>
+    <figcaption>Отказ от ответственности — первое окно после запуска приложения</figcaption>
+  </figure>
+
+  <h3>Установка драйвера USB</h3>
+  <figure class="shot">
+    <div class="frame"><img src="../img/ru/drivers.webp" loading="lazy" alt="Уведомление об отсутствии драйвера"></div>
+    <figcaption>Уведомление вверху окна, когда нет нужного драйвера. Кнопка справа сразу устанавливает его.</figcaption>
+  </figure>
+
+  <h3>Уведомление об обновлении драйвера</h3>
+  <p>Если драйвер установлен, приложение сравнивает его с последним выпуском драйвера Qualcomm на GitHub. Если есть более новый, появляется жёлтое уведомление <b>Доступно обновление драйвера</b>.</p>
+  <figure class="shot">
+    <div class="frame"><img src="../img/ru/driver-update.webp" loading="lazy" alt="Уведомление об обновлении драйвера"></div>
+    <figcaption>Уведомление показывает установленную и доступную версии</figcaption>
+  </figure>
+  <ul>
+    <li><span class="ui primary">Обновить</span> — скачивает и устанавливает новый драйвер. Обновление необязательно: работать можно и при показанном уведомлении.</li>
+    <li><span class="ui">Больше не показывать</span> — скрывает уведомление об этой версии. О более новой приложение сообщит снова. Обновить драйвер можно и позже: Настройки → Драйвер USB.</li>
+    <li>Без подключения к интернету уведомление не показывается.</li>
+  </ul>
+
+  <h3>Уведомление о новой версии приложения</h3>
+  <p>При запуске приложение проверяет, есть ли на GitHub новый выпуск. Если есть, появляется уведомление <b>Доступна новая версия</b>, а кнопка <span class="ui primary">Открыть релиз</span> открывает страницу загрузки. Само приложение не обновляется.</p>
+  <figure class="shot">
+    <div class="frame"><img src="../img/ru/app-update.webp" loading="lazy" alt="Уведомление о новой версии приложения"></div>
+    <figcaption>Уведомление показывает текущую и новую версии</figcaption>
+  </figure>
+
+  <h3>Тип драйвера</h3>
+  <p>Проверить и сменить тип драйвера можно и в <b>Настройки → Драйвер USB</b> (<a href="reference.html#settings">Настройки</a>).</p>
+  <ul>
+    <li><b>Kernel</b> (по умолчанию, как в LTBox): использует последовательный драйвер Qualcomm. Если нет особых причин, выбирайте его.</li>
+    <li><b>Userspace</b>: использует WinUSB / libusb. Для устройства EDL (9008) должен быть установлен драйвер WinUSB.</li>
+  </ul>
+</section>
+
+<section id="connect">
+  <h2><span class="no">4</span>Подключение устройства</h2>
+  <p>Подключите включённый планшет по USB, и в окне <b>Устройство</b> появятся сведения о нём. Вернуться сюда можно в любой момент, нажав карточку устройства слева вверху. Подключение проверяется примерно каждые 3 секунды, а во время операции проверка приостанавливается.</p>
+
+  <figure class="shot">
+    <div class="frame">
+      <img src="../img/ru/dashboard.webp" loading="lazy" alt="Окно устройства при нормальном подключении">
+      <span class="pin" style="--x:25.6%;--y:8.0%">1</span>
+      <span class="pin" style="--x:1.8%;--y:23.2%">2</span>
+      <span class="pin" style="--x:1.8%;--y:86.1%">3</span>
+      <span class="pin" style="--x:27.0%;--y:20.2%">4</span>
+      <span class="pin" style="--x:27.0%;--y:41.5%">5</span>
+      <span class="pin" style="--x:96.0%;--y:57.0%">6</span>
+      <span class="pin" style="--x:27.0%;--y:96.4%">7</span>
+    </div>
+    <figcaption>Окно устройства при нормальном подключении</figcaption>
+  </figure>
+  <ol class="legend">
+    <li><b class="n">1</b><span><b>Карточка устройства</b> — название, модель и состояние подключения (<code>ADB</code>, <code>Fastboot</code>, <code>EDL</code>, <code>ADB · Recovery</code> для TWRP). Если устройство не подключено или данные прочитать нельзя, вместо названия стоит «—».</span></li>
+    <li><b class="n">2</b><span><b>Меню задач</b> — Прошивка, Разблокировка/блокировка загрузчика, Дамп DeviceInfo, Разбор DeviceInfo, Расширенные задачи. Недоступные сейчас задачи показаны бледно.</span></li>
+    <li><b class="n">3</b><span><span class="ui danger">Начать восстановление</span> (<a href="recovery.html#recovery">Восстановление</a>) и <b>Настройки</b> (<a href="reference.html#settings">Настройки</a>). В самом низу указаны версия приложения и номер коммита.</span></li>
+    <li><b class="n">4</b><span><b>Сводка</b> — название, модель, версия Android и подключение.</span></li>
+    <li><b class="n">5</b><span><b>Сведения об устройстве</b> — ОЗУ и память, активный слот (a/b), установленная прошивка, защита от отката, серийный номер.</span></li>
+    <li><b class="n">6</b><span><b>Поддержка</b> — показывает, поддерживается ли подключённое устройство.</span></li>
+    <li><b class="n">7</b><span>Напоминание, что подключение проверяется автоматически.</span></li>
+  </ol>
+
+  <h3>Когда нужно разрешить отладку по USB</h3>
+  <p>При первом подключении планшет спросит <b>«Разрешить отладку по USB?»</b>. Отметьте <b>Всегда разрешать с этого компьютера</b> и нажмите <b>Разрешить</b>. До этого показано состояние <code>ADB · Нужно разрешение</code>, а вместо сведений стоит «—».</p>
+  <figure class="shot">
+    <div class="frame"><img src="../img/ru/unauthorized.webp" loading="lazy" alt="Окно устройства без разрешения ADB"></div>
+    <figcaption>Отладка по USB ещё не разрешена. Разрешите её на планшете, и сведения появятся сами.</figcaption>
+  </figure>
+
+  <h3>Подключение в режиме EDL</h3>
+  <p>В режиме EDL (9008) устройство не сообщает модель, поэтому название и модель показаны как «—». Начинать операции в EDL можно: приложение определит модель и слот по разделам в начале работы. В режиме Fastboot начать операцию нельзя.</p>
+  <figure class="shot">
+    <div class="frame"><img src="../img/ru/dashboard-edl.webp" loading="lazy" alt="Окно устройства при подключении в EDL"></div>
+    <figcaption>Подключение в режиме EDL</figcaption>
+  </figure>
+
+  <h3>Когда мешает другая программа</h3>
+  <p>Если устройство занято сервером ADB другой программы, показано <code>ADB · Конфликт сервера</code>. Нажмите <span class="ui primary">Остановить сервер ADB</span> в уведомлении вверху: сервер будет остановлен, а подключение выполнено заново.</p>
+  <figure class="shot">
+    <div class="frame"><img src="../img/ru/adb-conflict.webp" loading="lazy" alt="Уведомление о конфликте сервера ADB"></div>
+    <figcaption>Подключение занято другим сервером ADB</figcaption>
+  </figure>
+
+  <p>Если запущена Lenovo <b>Software Fix</b>, связь может прерываться, поэтому приложение предлагает её закрыть. Нажмите <span class="ui primary">Закрыть принудительно</span>, затем <span class="ui primary">Закрыть</span> в окне подтверждения; Windows запросит права администратора.</p>
+  <div class="pair">
+    <figure class="shot">
+      <div class="frame"><img src="../img/ru/software-fix.webp" loading="lazy" alt="Предложение закрыть Software Fix"></div>
+      <figcaption>Уведомление при запущенной Software Fix</figcaption>
+    </figure>
+    <figure class="shot">
+      <div class="frame"><img src="../img/ru/software-fix-confirm.webp" loading="lazy" alt="Подтверждение закрытия Software Fix"></div>
+      <figcaption>Подтверждение принудительного закрытия. Нужно разрешить запрос прав администратора.</figcaption>
+    </figure>
+  </div>
+
+  <div class="note">
+    <span class="title">Неподдерживаемые устройства</span>
+    При подключении другой модели об этом сообщает поле «Поддержка», и операции блокируются. Подключайте <b>только одно</b> устройство.
+  </div>
+</section>
+
+<nav class="pager" aria-label="Предыдущая и следующая страницы">
+  <a class="next" href="flash.html"><small>Далее →</small>Прошивка</a>
+</nav>
+
+</main>
+</div>
+
+<footer>
+  <div class="inner gutter">Руководство lapiSwitch · По версии v0.1.0 (7426d1c) · 2026-12-23. Данные устройства и пути на изображениях приведены для примера.</div>
+</footer>
+
+<a class="top" href="#" aria-label="Наверх">↑</a>
+
+<dialog id="zoom" aria-label="Увеличенное изображение" data-zoom="увеличить">
+  <img alt="">
+  <p></p>
+</dialog>
+
+<script src="../guide.js"></script>
+</body>
+</html>

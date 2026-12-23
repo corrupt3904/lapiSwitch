@@ -1,0 +1,207 @@
+<!doctype html>
+<html lang="zh-Hans">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>进度画面与结果 · lapiSwitch 使用说明</title>
+<link rel="icon" href="../img/icon.png">
+<link rel="canonical" href="https://corrupt3904.github.io/lapiSwitch/zh/progress.html">
+<link rel="alternate" hreflang="ko" href="https://corrupt3904.github.io/lapiSwitch/progress.html">
+<link rel="alternate" hreflang="en" href="https://corrupt3904.github.io/lapiSwitch/en/progress.html">
+<link rel="alternate" hreflang="zh-Hans" href="https://corrupt3904.github.io/lapiSwitch/zh/progress.html">
+<link rel="alternate" hreflang="ja" href="https://corrupt3904.github.io/lapiSwitch/ja/progress.html">
+<link rel="alternate" hreflang="ru" href="https://corrupt3904.github.io/lapiSwitch/ru/progress.html">
+<link rel="alternate" hreflang="x-default" href="https://corrupt3904.github.io/lapiSwitch/en/progress.html">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../style.css">
+</head>
+<body>
+
+<header class="hero">
+  <div class="hero-inner gutter">
+    <a class="home" href="index.html"><img src="../img/icon.png" alt="lapiSwitch 图标"></a>
+    <div>
+      <p class="crumb"><a class="home" href="index.html">lapiSwitch 使用说明</a></p>
+      <h1>进度画面与结果</h1>
+      <p>所有任务共用的步骤、确认窗口、完成与中断</p>
+      <nav class="langs" aria-label="语言">
+        <a href="../progress.html" lang="ko" hreflang="ko">한국어</a>
+        <a href="../en/progress.html" lang="en" hreflang="en">English</a>
+        <a href="../zh/progress.html" lang="zh-Hans" hreflang="zh-Hans" aria-current="true">简体中文</a>
+        <a href="../ja/progress.html" lang="ja" hreflang="ja">日本語</a>
+        <a href="../ru/progress.html" lang="ru" hreflang="ru">Русский</a>
+      </nav>
+      <div class="meta">
+        <span class="chip">基于 v0.1.0 (7426d1c) 的画面</span>
+        <span class="chip">更新于 2026-12-23</span>
+        <span class="chip">Windows x64</span>
+      </div>
+    </div>
+  </div>
+</header>
+
+<div class="layout gutter">
+  <details class="toc" id="toc">
+    <summary>目录</summary>
+    <ol>
+      <li class="page"><a href="index.html">入门</a></li>
+      <li class="page"><a href="flash.html">固件刷写</a></li>
+      <li class="page"><a href="bootloader.html">引导加载程序解锁/重新锁定</a></li>
+      <li class="page"><a href="dump.html">DeviceInfo 转储</a></li>
+      <li class="page"><a href="parse.html">解析 DeviceInfo</a></li>
+      <li class="page"><a href="advanced.html">高级任务</a></li>
+      <li class="page"><a href="edit.html">DeviceInfo 修改</a></li>
+      <li class="page current"><a href="progress.html" aria-current="page">进度画面与结果</a>
+        <ol>
+          <li><a href="#progress">进度画面</a></li>
+          <li><a href="#result">完成与中断</a></li>
+        </ol></li>
+      <li class="page"><a href="recovery.html">继续与还原</a></li>
+      <li class="page"><a href="reference.html">设置与问题解决</a></li>
+    </ol>
+  </details>
+
+<main>
+
+<section id="progress">
+  <h2><span class="no">1</span>进度画面</h2>
+  <p>任务开始后，各步骤会自动进行。固件刷写和 DeviceInfo 修改为 10 个步骤，引导加载程序解锁/重新锁定和 DeviceInfo 转储不含固件安装，为 9 个步骤。简单固件刷写和分区任务为 4 个步骤：检查文件、连接 EDL、写入（或转储）、收尾（<a href="advanced.html">高级任务</a>）。进行期间左侧菜单会被锁定。</p>
+
+  <div class="note danger">
+    <span class="title">进行期间切勿</span>
+    拔掉 USB 线、关闭应用或让电脑进入睡眠状态。实时日志会自动保存。
+  </div>
+
+  <figure class="shot">
+    <div class="frame">
+      <img src="../img/zh/progress.webp" loading="lazy" alt="正在安装固件的进度画面">
+      <span class="pin" style="--x:26.5%;--y:29.1%">1</span>
+      <span class="pin" style="--x:26.5%;--y:35.4%">2</span>
+      <span class="pin" style="--x:26.5%;--y:42.7%">3</span>
+      <span class="pin" style="--x:69.1%;--y:50.5%">4</span>
+      <span class="pin" style="--x:26.5%;--y:62.7%">5</span>
+      <span class="pin" style="--x:26.5%;--y:73.5%">6</span>
+      <span class="pin" style="--x:26.5%;--y:80.0%">7</span>
+      <span class="pin" style="--x:26.5%;--y:96.4%">8</span>
+    </div>
+    <figcaption>STEP 09 正在安装固件的进度画面</figcaption>
+  </figure>
+  <ol class="legend">
+    <li><b class="n">1</b><span><b>总体进度</b> — 按各步骤的预计时间计算，固件安装步骤则反映实际传输量。</span></li>
+    <li><b class="n">2</b><span>当前步骤的编号和名称。</span></li>
+    <li><b class="n">3</b><span><b>步骤卡片</b> — 已完成的步骤带有 ✓ 标记。</span></li>
+    <li><b class="n">4</b><span>正在进行的步骤（蓝色边框）。</span></li>
+    <li><b class="n">5</b><span>设备与固件的回滚索引对比。</span></li>
+    <li><b class="n">6</b><span>固件安装步骤的详细进度（分区名称和传输比例）。</span></li>
+    <li><b class="n">7</b><span><b>实时日志</b> — 详细的任务记录。相同内容也会保存到日志文件。</span></li>
+    <li><b class="n">8</b><span>注意文字。连接等待超过 30 秒时，此处右侧会出现<span class="ui danger">停止操作</span>按钮。</span></li>
+  </ol>
+
+  <h3>各步骤说明</h3>
+  <div class="stepgrid">
+    <div class="stepcard"><div class="s">STEP 01</div><div class="t">检查文件</div><p>检查固件（刷写时）和对应设备的官方 TWRP 文件。TWRP 从指定的发布版本下载，每次使用都会核对大小和 SHA-256。</p></div>
+    <div class="stepcard"><div class="s">STEP 02</div><div class="t">确认设备 · 槽位</div><p>确认连接模式、型号和活动槽位，并切换到 EDL 进行备份。平板会重启。</p></div>
+    <div class="stepcard"><div class="s">STEP 03</div><div class="t">备份原始数据</div><p>先从设备分区读取已安装的固件版本，确认是否在上限以内。然后备份原始 GPT、Recovery、vendor_boot、misc 和设备专有分区，并重新读取以核对大小和 SHA-256。</p></div>
+    <div class="stepcard"><div class="s">STEP 04</div><div class="t">准备 GPT · TWRP</div><p>准备 GPT 和 Recovery 配置，以便启动 TWRP。</p></div>
+    <div class="stepcard"><div class="s">STEP 05</div><div class="t">连接 TWRP</div><p>确认重启后，平板会启动到 TWRP Recovery。应用等待 TWRP 的 ADB 连接，然后再次确认设备。</p></div>
+    <div class="stepcard"><div class="s">STEP 06</div><div class="t">修改 · 验证 DeviceInfo</div><p>读取 DeviceInfo 两次并备份到电脑，应用更改后重新读取全部 4096 字节进行验证。转储任务只读取并保存。</p></div>
+    <div class="stepcard"><div class="s">STEP 07</div><div class="t">连接 EDL</div><p>确认重启后，再次进入 EDL。自动重新进入 EDL 通常需要约 1 分钟。</p></div>
+    <div class="stepcard"><div class="s">STEP 08</div><div class="t">还原 · 验证</div><p>恢复并验证 STEP 03 中备份的原始 GPT、Recovery 和 vendor_boot。</p></div>
+    <div class="stepcard"><div class="s">STEP 09</div><div class="t">安装固件</div><p>仅在固件刷写（或更改区域的 DeviceInfo 修改）时执行。安装官方固件并清除用户数据。这是耗时最长的步骤。</p></div>
+    <div class="stepcard"><div class="s">STEP 10</div><div class="t">收尾 · 重启</div><p>确认 GPT、国家代码和活动槽位后，请求启动系统。</p></div>
+  </div>
+
+  <h3>从 EDL 状态开始时</h3>
+  <p>如果开始时设备已处于 EDL 模式，会出现下面的确认窗口。<b>只有在设备能够正常开机的情况下</b>才能进行此任务。能正常开机请点击<span class="ui primary">确认</span>，不能开机请点击<span class="ui">取消</span>。</p>
+  <figure class="shot">
+    <div class="frame"><img src="../img/zh/edl-start-warning.webp" loading="lazy" alt="从 EDL 开始任务的确认窗口"></div>
+    <figcaption>从 EDL 状态开始时的确认窗口</figcaption>
+  </figure>
+
+  <h3>无法确认为原厂固件时</h3>
+  <p>如果在 STEP 03 开始时，无法确认设备上安装的固件是受支持的原厂版本，会出现下面的窗口。可能是自定义 ROM、GSI 或测试版本。<span class="ui">取消</span>会在不更改设备的情况下中止，选择<span class="ui primary">继续操作</span>后任务才会继续。型号确认和通信错误检查仍然有效。</p>
+  <figure class="shot">
+    <div class="frame"><img src="../img/zh/custom-firmware-warning.webp" loading="lazy" alt="无法确认原厂固件的窗口"></div>
+    <figcaption>无法确认原厂固件的窗口</figcaption>
+  </figure>
+
+  <h3>重启前确认（STEP 05、07）</h3>
+  <p>重启到 TWRP 或 EDL 之前，会出现红色边框的<b>重启前确认</b>窗口。请阅读内容并点击<span class="ui primary">确认</span>。<b>即使不点击，10 秒后也会自动确认。</b>平板上出现 TWRP 画面后，应用会自动继续，无需在平板上操作。</p>
+  <figure class="shot">
+    <div class="frame"><img src="../img/zh/twrp-warning.webp" loading="lazy" alt="重启到 TWRP 前的确认窗口"></div>
+    <figcaption>重启到 TWRP 前的确认窗口。右下角的数字是距离自动确认的剩余秒数。</figcaption>
+  </figure>
+
+  <h3>回滚索引警告</h3>
+  <p>如果在最终确认中为回滚索引选择了<b>保留</b>，而要安装的固件的回滚索引低于设备 DeviceInfo 中保存的值，TWRP 步骤中会出现下面的警告。如果照样安装，会因回滚保护而无法开机。</p>
+  <figure class="shot">
+    <div class="frame"><img src="../img/zh/rollback-confirm.webp" loading="lazy" alt="回滚索引警告窗口"></div>
+    <figcaption>回滚索引警告窗口</figcaption>
+  </figure>
+  <ul>
+    <li><span class="ui danger">重置为 0 并继续</span> — 将 DeviceInfo 的 32 个回滚索引写为 0，然后继续任务。</li>
+    <li><span class="ui">取消 · 恢复原始配置</span> — 不更改 DeviceInfo，切换到 EDL 并自动恢复原始 GPT、Recovery 和 vendor_boot。</li>
+  </ul>
+
+  <h3>连接耗时较长时：停止操作</h3>
+  <p>等待 TWRP 或 EDL 连接<b>超过 30 秒</b>时，右下角会出现<span class="ui danger">停止操作</span>按钮。请先检查线缆和平板画面，仍无法连接时再使用。点击后会出现确认窗口，确认后停止等待。</p>
+  <p><b>如果 3 分钟（180 秒）内未能连接</b>，任务会报错中断，备份和任务记录会保留。请确认连接后选择继续，或进行还原。</p>
+  <div class="pair">
+    <figure class="shot">
+      <div class="frame"><img src="../img/zh/twrp-stop.webp" loading="lazy" alt="出现停止操作按钮的等待画面"></div>
+      <figcaption>超过 30 秒后出现<span class="ui danger">停止操作</span>按钮的画面</figcaption>
+    </figure>
+    <figure class="shot">
+      <div class="frame"><img src="../img/zh/twrp-stop-confirm.webp" loading="lazy" alt="停止操作的确认窗口"></div>
+      <figcaption>停止操作的确认窗口</figcaption>
+    </figure>
+  </div>
+  <p>停止之后有两种方法。</p>
+  <ul>
+    <li>之后 TWRP 的 ADB 连接成功时，重新打开应用，通过<b>继续</b>（<a href="recovery.html#resume">继续</a>）接着进行。</li>
+    <li>通过 TWRP 或 EDL 连接设备后，进行<b>还原</b>（<a href="recovery.html#recovery">还原</a>）。</li>
+  </ul>
+</section>
+
+<section id="result">
+  <h2><span class="no">2</span>完成与中断</h2>
+  <h3>正常完成</h3>
+  <p>显示 100% 和完成提示即表示结束。平板会启动到系统。清除数据后的首次开机可能比平时更久，请耐心等待。开机后，请确认<b>设备确实能够开机，且国家代码正确</b>。</p>
+  <figure class="shot">
+    <div class="frame"><img src="../img/zh/flash-result.webp" loading="lazy" alt="固件刷写完成画面"></div>
+    <figcaption>固件刷写完成画面。可以直接打开备份和日志文件夹。</figcaption>
+  </figure>
+  <ul>
+    <li><span class="ui">打开文件夹</span> — 打开本次任务的备份文件夹或日志所在的文件夹。</li>
+    <li><span class="ui">另存日志</span> — 将本次任务的日志复制到所需位置。咨询问题时请附上。</li>
+    <li><span class="ui primary">返回首页</span> — 返回设备画面。</li>
+  </ul>
+
+  <h3>任务中断时</h3>
+  <p>出现问题时，会显示“操作已中断”以及<b>原因</b>、<b>备份位置</b>和日志。请根据原因解决后重试，必要时进行还原。请勿删除备份文件夹。简单固件刷写和分区任务没有备份，无法使用还原（<a href="advanced.html">高级任务</a>）。</p>
+</section>
+
+<nav class="pager" aria-label="上一页和下一页">
+  <a class="prev" href="edit.html"><small>← 上一页</small>DeviceInfo 修改</a>
+  <a class="next" href="recovery.html"><small>下一页 →</small>继续与还原</a>
+</nav>
+
+</main>
+</div>
+
+<footer>
+  <div class="inner gutter">lapiSwitch 使用说明 · 基于 v0.1.0 (7426d1c) 的画面 · 2026-12-23. 画面示例中的设备信息和路径为预览值。</div>
+</footer>
+
+<a class="top" href="#" aria-label="返回顶部">↑</a>
+
+<dialog id="zoom" aria-label="放大的画面" data-zoom="放大">
+  <img alt="">
+  <p></p>
+</dialog>
+
+<script src="../guide.js"></script>
+</body>
+</html>

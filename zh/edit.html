@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="zh-Hans">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>DeviceInfo 修改 · lapiSwitch 使用说明</title>
+<link rel="icon" href="../img/icon.png">
+<link rel="canonical" href="https://corrupt3904.github.io/lapiSwitch/zh/edit.html">
+<link rel="alternate" hreflang="ko" href="https://corrupt3904.github.io/lapiSwitch/edit.html">
+<link rel="alternate" hreflang="en" href="https://corrupt3904.github.io/lapiSwitch/en/edit.html">
+<link rel="alternate" hreflang="zh-Hans" href="https://corrupt3904.github.io/lapiSwitch/zh/edit.html">
+<link rel="alternate" hreflang="ja" href="https://corrupt3904.github.io/lapiSwitch/ja/edit.html">
+<link rel="alternate" hreflang="ru" href="https://corrupt3904.github.io/lapiSwitch/ru/edit.html">
+<link rel="alternate" hreflang="x-default" href="https://corrupt3904.github.io/lapiSwitch/en/edit.html">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../style.css">
+</head>
+<body>
+
+<header class="hero">
+  <div class="hero-inner gutter">
+    <a class="home" href="index.html"><img src="../img/icon.png" alt="lapiSwitch 图标"></a>
+    <div>
+      <p class="crumb"><a class="home" href="index.html">lapiSwitch 使用说明</a></p>
+      <h1>DeviceInfo 修改</h1>
+      <p>直接修改 DeviceInfo 字段。</p>
+      <nav class="langs" aria-label="语言">
+        <a href="../edit.html" lang="ko" hreflang="ko">한국어</a>
+        <a href="../en/edit.html" lang="en" hreflang="en">English</a>
+        <a href="../zh/edit.html" lang="zh-Hans" hreflang="zh-Hans" aria-current="true">简体中文</a>
+        <a href="../ja/edit.html" lang="ja" hreflang="ja">日本語</a>
+        <a href="../ru/edit.html" lang="ru" hreflang="ru">Русский</a>
+      </nav>
+      <div class="meta">
+        <span class="chip">基于 v0.1.0 (7426d1c) 的画面</span>
+        <span class="chip">更新于 2026-12-23</span>
+        <span class="chip">Windows x64</span>
+      </div>
+    </div>
+  </div>
+</header>
+
+<div class="layout gutter">
+  <details class="toc" id="toc">
+    <summary>目录</summary>
+    <ol>
+      <li class="page"><a href="index.html">入门</a></li>
+      <li class="page"><a href="flash.html">固件刷写</a></li>
+      <li class="page"><a href="bootloader.html">引导加载程序解锁/重新锁定</a></li>
+      <li class="page"><a href="dump.html">DeviceInfo 转储</a></li>
+      <li class="page"><a href="parse.html">解析 DeviceInfo</a></li>
+      <li class="page"><a href="advanced.html">高级任务</a></li>
+      <li class="page current"><a href="edit.html" aria-current="page">DeviceInfo 修改</a>
+        <ol>
+          <li><a href="#edit-1">编辑窗口</a></li>
+          <li><a href="#edit-2">确认更改</a></li>
+        </ol></li>
+      <li class="page"><a href="progress.html">进度画面与结果</a></li>
+      <li class="page"><a href="recovery.html">继续与还原</a></li>
+      <li class="page"><a href="reference.html">设置与问题解决</a></li>
+    </ol>
+  </details>
+
+<main>
+
+<section id="edit">
+  <p>在 TWRP 中读取设备的 DeviceInfo 后，直接修改所需的字段。除了区域、引导加载程序标志和回滚索引，还可以在高级选项卡中修改安全和结构字段，属于<b>高级功能</b>，位于左侧菜单<b>高级任务</b>列表的最下方。</p>
+  <figure class="shot">
+    <div class="frame"><img src="../img/zh/deviceinfo-edit.webp" loading="lazy" alt="DeviceInfo 修改开始画面"></div>
+    <figcaption>DeviceInfo 修改开始画面。用户数据是否保留取决于所改的字段。</figcaption>
+  </figure>
+  <ol class="steps">
+    <li>点击<b>高级任务 → DeviceInfo 修改</b>后，会先出现<b>注意事项窗口</b>。请阅读内容并勾选同意，然后点击<span class="ui primary">确认</span>。点击开始画面中同意文字旁的 <b>?</b> 可以再次查看。</li>
+    <li>点击<span class="ui primary">选择文件</span>，选择 <b>EDL 加载程序</b>。</li>
+    <li>确认型号和备份位置（<code>backup\DeviceInfo_Write</code>），然后点击<span class="ui primary">开始修改 DeviceInfo</span>。</li>
+    <li>在 STEP 06 读取 DeviceInfo 后，会打开编辑窗口。</li>
+  </ol>
+  <figure class="shot">
+    <div class="frame"><img src="../img/zh/deviceinfo-edit-notice.webp" loading="lazy" alt="修改 DeviceInfo 前的注意事项"></div>
+    <figcaption>修改 DeviceInfo 前的注意事项</figcaption>
+  </figure>
+
+  <h2 id="edit-1"><span class="no">1</span>编辑窗口</h2>
+  <figure class="shot">
+    <div class="frame"><img src="../img/zh/deviceinfo-editor.webp" loading="lazy" alt="DeviceInfo 编辑窗口"></div>
+    <figcaption>编辑窗口的基本选项卡。当前值以蓝色选中。</figcaption>
+  </figure>
+  <ul>
+    <li><b>基本</b>选项卡 — 区域、引导加载程序 Unlock 和 Critical Unlock 标志、32 个回滚索引（当前值 / 0 / 自定义）。</li>
+    <li><b>高级</b>选项卡 — 显示 DeviceInfo 结构图的所有字段。可以用右上角的<b>搜索字段</b>按字段键或名称查找，输入必须符合字段的格式和大小。</li>
+    <li><b>只读字段</b> — 结构和安全字段最初处于锁定状态。用高级选项卡的<b>锁形</b>按钮解锁后才能修改。再次点击锁形按钮、切换到基本选项卡或全部恢复原值时，会重新锁定，只读字段也会恢复为读取时的值。</li>
+    <li>点击字段旁的 <b>?</b> 可以查看字段说明。</li>
+    <li><b>如果更改区域</b>，必须在编辑窗口中选择并检查该区域的官方固件文件夹，同时会安装固件并清除数据。如果不更改区域，则不安装固件并保留数据。</li>
+    <li><span class="ui">全部恢复原值</span> — 把所有更改过的值恢复为最初的值。</li>
+    <li><span class="ui">取消 · 恢复原始配置</span> — 不更改 DeviceInfo，自动恢复原始配置。</li>
+  </ul>
+
+  <h2 id="edit-2"><span class="no">2</span>确认更改</h2>
+  <p>点击<span class="ui primary">检查更改</span>后，会显示将要更改的字段及其旧值 → 新值。确认内容后点击<span class="ui danger">应用</span>，应用会写入 DeviceInfo，并重新读取全部 4096 字节进行验证。</p>
+  <figure class="shot">
+    <div class="frame"><img src="../img/zh/deviceinfo-editor-review.webp" loading="lazy" alt="确认更改窗口"></div>
+    <figcaption>将区域从 PRC 改为 ROW 的示例。此时会同时安装官方固件并清除数据。</figcaption>
+  </figure>
+</section>
+
+<nav class="pager" aria-label="上一页和下一页">
+  <a class="prev" href="advanced.html"><small>← 上一页</small>高级任务</a>
+  <a class="next" href="progress.html"><small>下一页 →</small>进度画面与结果</a>
+</nav>
+
+</main>
+</div>
+
+<footer>
+  <div class="inner gutter">lapiSwitch 使用说明 · 基于 v0.1.0 (7426d1c) 的画面 · 2026-12-23. 画面示例中的设备信息和路径为预览值。</div>
+</footer>
+
+<a class="top" href="#" aria-label="返回顶部">↑</a>
+
+<dialog id="zoom" aria-label="放大的画面" data-zoom="放大">
+  <img alt="">
+  <p></p>
+</dialog>
+
+<script src="../guide.js"></script>
+</body>
+</html>

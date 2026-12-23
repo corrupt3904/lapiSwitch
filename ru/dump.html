@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Дамп DeviceInfo · Руководство lapiSwitch</title>
+<link rel="icon" href="../img/icon.png">
+<link rel="canonical" href="https://corrupt3904.github.io/lapiSwitch/ru/dump.html">
+<link rel="alternate" hreflang="ko" href="https://corrupt3904.github.io/lapiSwitch/dump.html">
+<link rel="alternate" hreflang="en" href="https://corrupt3904.github.io/lapiSwitch/en/dump.html">
+<link rel="alternate" hreflang="zh-Hans" href="https://corrupt3904.github.io/lapiSwitch/zh/dump.html">
+<link rel="alternate" hreflang="ja" href="https://corrupt3904.github.io/lapiSwitch/ja/dump.html">
+<link rel="alternate" hreflang="ru" href="https://corrupt3904.github.io/lapiSwitch/ru/dump.html">
+<link rel="alternate" hreflang="x-default" href="https://corrupt3904.github.io/lapiSwitch/en/dump.html">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans:wght@400;500;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../style.css">
+</head>
+<body>
+
+<header class="hero">
+  <div class="hero-inner gutter">
+    <a class="home" href="index.html"><img src="../img/icon.png" alt="Значок lapiSwitch"></a>
+    <div>
+      <p class="crumb"><a class="home" href="index.html">Руководство lapiSwitch</a></p>
+      <h1>Дамп DeviceInfo</h1>
+      <p>Чтение DeviceInfo и сохранение в файл.</p>
+      <nav class="langs" aria-label="Язык">
+        <a href="../dump.html" lang="ko" hreflang="ko">한국어</a>
+        <a href="../en/dump.html" lang="en" hreflang="en">English</a>
+        <a href="../zh/dump.html" lang="zh-Hans" hreflang="zh-Hans">简体中文</a>
+        <a href="../ja/dump.html" lang="ja" hreflang="ja">日本語</a>
+        <a href="../ru/dump.html" lang="ru" hreflang="ru" aria-current="true">Русский</a>
+      </nav>
+      <div class="meta">
+        <span class="chip">По версии v0.1.0 (7426d1c)</span>
+        <span class="chip">Обновлено 2026-12-23</span>
+        <span class="chip">Windows x64</span>
+      </div>
+    </div>
+  </div>
+</header>
+
+<div class="layout gutter">
+  <details class="toc" id="toc">
+    <summary>Содержание</summary>
+    <ol>
+      <li class="page"><a href="index.html">Начало работы</a></li>
+      <li class="page"><a href="flash.html">Прошивка</a></li>
+      <li class="page"><a href="bootloader.html">Разблокировка/блокировка загрузчика</a></li>
+      <li class="page current"><a href="dump.html" aria-current="page">Дамп DeviceInfo</a></li>
+      <li class="page"><a href="parse.html">Разбор DeviceInfo</a></li>
+      <li class="page"><a href="advanced.html">Расширенные задачи</a></li>
+      <li class="page"><a href="edit.html">Изменение DeviceInfo</a></li>
+      <li class="page"><a href="progress.html">Ход операции и результат</a></li>
+      <li class="page"><a href="recovery.html">Продолжение и восстановление</a></li>
+      <li class="page"><a href="reference.html">Настройки и решение проблем</a></li>
+    </ol>
+  </details>
+
+<main>
+
+<section id="dump">
+  <p>Читает DeviceInfo в TWRP и сохраняет в файл. <b>Значения DeviceInfo на устройстве не меняются, пользовательские данные остаются.</b> Всё, что временно изменено для запуска TWRP, потом возвращается. Начать можно сразу, без отметки о согласии.</p>
+  <figure class="shot">
+    <div class="frame"><img src="../img/ru/dump.webp" loading="lazy" alt="Окно дампа DeviceInfo"></div>
+    <figcaption>Окно дампа DeviceInfo</figcaption>
+  </figure>
+  <ol class="steps">
+    <li>Нажмите <span class="ui primary">Выбрать файл</span> и укажите <b>загрузчик EDL</b>.</li>
+    <li>Нажмите <span class="ui primary">Выбрать папку</span> и укажите, куда сохранить дамп. Это место не связано с местом резервных копий.</li>
+    <li>Нажмите <span class="ui primary">Начать дамп</span>. Операция состоит из 9 шагов.</li>
+  </ol>
+  <p>DeviceInfo читается дважды и сохраняется, только если данные совпали. В месте сохранения создаётся папка <code>DeviceInfo_Dump_&lt;модель&gt;_&lt;время Unix&gt;</code> с исходными 4096 байтами в <code>DeviceInfo.bin</code> и файлом <code>info.json</code>, где записаны модель, время и SHA-256.</p>
+  <figure class="shot">
+    <div class="frame"><img src="../img/ru/dump-result.webp" loading="lazy" alt="Дамп DeviceInfo завершён"></div>
+    <figcaption>Дамп завершён. Отсюда можно открыть папку дампа, резервную копию и журнал.</figcaption>
+  </figure>
+</section>
+
+<nav class="pager" aria-label="Предыдущая и следующая страницы">
+  <a class="prev" href="bootloader.html"><small>← Назад</small>Разблокировка/блокировка загрузчика</a>
+  <a class="next" href="parse.html"><small>Далее →</small>Разбор DeviceInfo</a>
+</nav>
+
+</main>
+</div>
+
+<footer>
+  <div class="inner gutter">Руководство lapiSwitch · По версии v0.1.0 (7426d1c) · 2026-12-23. Данные устройства и пути на изображениях приведены для примера.</div>
+</footer>
+
+<a class="top" href="#" aria-label="Наверх">↑</a>
+
+<dialog id="zoom" aria-label="Увеличенное изображение" data-zoom="увеличить">
+  <img alt="">
+  <p></p>
+</dialog>
+
+<script src="../guide.js"></script>
+</body>
+</html>
