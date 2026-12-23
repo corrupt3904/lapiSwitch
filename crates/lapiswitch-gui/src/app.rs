@@ -200,8 +200,8 @@ enum Message {
     /// Open the page of the newer lapiSwitch release in the web browser.
     OpenAppUpdate,
     InstallAppUpdate,
-    /// Hide the notice for that lapiSwitch release.
-    SkipAppUpdate,
+    /// Hide the notice until the next start.
+    CloseAppUpdate,
     InstallDrivers,
     KillAdb,
     AdbKilled(Result<(), String>),
@@ -525,13 +525,11 @@ impl App {
             .filter(|_| self.driver_updatable())
             .filter(|u| self.preferences.skipped_driver.as_deref() != Some(u.latest.as_str()))
     }
-    /// The newer lapiSwitch release to show: not during a run, and not after
-    /// the user skipped it.
+    /// The newer lapiSwitch release to show: not during a run.
     fn app_update_notice(&self) -> Option<&str> {
         self.app_update
             .as_deref()
             .filter(|_| self.activity != Some(Activity::Run))
-            .filter(|version| self.preferences.skipped_release.as_deref() != Some(*version))
     }
     /// Saved runs are only read by the version that wrote them, so an
     /// unfinished one keeps this version.
@@ -1435,12 +1433,8 @@ impl App {
                 }
             }
             Message::InstallAppUpdate => {}
-            Message::SkipAppUpdate => {
-                if let Some(version) = &self.app_update {
-                    self.preferences.skipped_release = Some(version.clone());
-                    self.save_preferences();
-                }
-            }
+            // Shown again at the next start.
+            Message::CloseAppUpdate => self.app_update = None,
             Message::CheckDrivers if !self.driver_checking => {
                 self.driver_error = None;
                 if !self.demo {
@@ -3121,7 +3115,7 @@ mod tests {
         assert!(!app.driver_updatable());
     }
     #[test]
-    fn a_newer_release_is_shown_until_skipped_but_not_during_a_run() {
+    fn a_newer_release_is_shown_until_closed_but_not_during_a_run() {
         let mut app = App::base(true);
         app.seed_preview("dashboard");
         app.event(Event::AppUpdate(None));
@@ -3131,7 +3125,7 @@ mod tests {
         app.activity = Some(Activity::Run);
         assert!(app.app_update_notice().is_none());
         app.activity = None;
-        let _ = app.update(Message::SkipAppUpdate);
+        let _ = app.update(Message::CloseAppUpdate);
         assert!(app.app_update_notice().is_none());
         app.event(Event::AppUpdate(Some("0.3.0".into())));
         assert_eq!(app.app_update_notice(), Some("0.3.0"));

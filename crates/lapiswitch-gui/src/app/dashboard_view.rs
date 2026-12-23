@@ -227,10 +227,10 @@ pub(super) fn app_update_banner(app: &App) -> Option<Element<'_, Message>> {
             content.push(page)
         };
         content = content.push(
-            iced::widget::button(label(app.tr("dashboard_dont_show_again")).size(14))
-                .padding([6, 12])
+            iced::widget::button(icon(fluent::glyph::CLOSE).size(12))
+                .padding(6)
                 .style(fluent::subtle_style)
-                .on_press(Message::SkipAppUpdate),
+                .on_press(Message::CloseAppUpdate),
         );
     }
     Some(
