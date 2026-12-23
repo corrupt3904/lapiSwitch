@@ -4,7 +4,7 @@
 
 <h1 align="center">lapiSwitch</h1>
 
-<p align="center">PRC ↔ ROW region conversion for Lenovo TB520FU (<code>lapis</code>)</p>
+<p align="center">PRC ↔ ROW region conversion for Lenovo TB520FU (<code>lapis</code>) and TB522FU (<code>mojito</code>)</p>
 
 <p align="center">
   <img src="https://img.shields.io/badge/Windows-x64-0078D6" alt="Windows x64">
@@ -15,7 +15,7 @@
   English · <a href="README.ko.md">한국어</a> · <a href="https://github.com/corrupt3904/lapiSwitch/releases">Download</a> · <a href="https://corrupt3904.github.io/lapiSwitch/en/">User guide</a>
 </p>
 
-lapiSwitch is an unofficial Windows tool developed for researching and experimenting with **PRC (China) ↔ ROW (global)** region conversion on the **Lenovo TB520FU**, also known as Yoga Tab Plus.
+lapiSwitch is an unofficial Windows tool developed for researching and experimenting with **PRC (China) ↔ ROW (global)** region conversion on the **Lenovo TB520FU** (codename `lapis`, Yoga Tab Plus) and **TB522FU** (codename `mojito`).
 
 lapiSwitch is an **independent tool based on [LTBox](https://github.com/miner7222/LTBox) by [@miner7222](https://github.com/miner7222)**.
 

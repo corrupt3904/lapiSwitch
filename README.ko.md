@@ -4,7 +4,7 @@
 
 <h1 align="center">lapiSwitch</h1>
 
-<p align="center">Lenovo TB520FU(<code>lapis</code>)의 PRC ↔ ROW 리전 변환 도구</p>
+<p align="center">Lenovo TB520FU(<code>lapis</code>)·TB522FU(<code>mojito</code>)의 PRC ↔ ROW 리전 변환 도구</p>
 
 <p align="center">
   <img src="https://img.shields.io/badge/Windows-x64-0078D6" alt="Windows x64">
@@ -15,7 +15,7 @@
   <a href="README.md">English</a> · 한국어 · <a href="https://github.com/corrupt3904/lapiSwitch/releases">다운로드</a> · <a href="https://corrupt3904.github.io/lapiSwitch/">사용 가이드</a>
 </p>
 
-lapiSwitch는 **Lenovo TB520FU**(코드네임 `lapis`, Yoga Tab Plus)의 **PRC(중국 내수) ↔ ROW(글로벌)** 리전 변환을 연구·실험하기 위해 개발한 비공식 Windows 도구입니다.
+lapiSwitch는 **Lenovo TB520FU**(코드네임 `lapis`, Yoga Tab Plus)와 **TB522FU**(코드네임 `mojito`)의 **PRC(중국 내수) ↔ ROW(글로벌)** 리전 변환을 연구·실험하기 위해 개발한 비공식 Windows 도구입니다.
 
 lapiSwitch는 **[@miner7222](https://github.com/miner7222)님의 [LTBox](https://github.com/miner7222/LTBox)를 기반으로 만든 독립 도구**입니다.
 
