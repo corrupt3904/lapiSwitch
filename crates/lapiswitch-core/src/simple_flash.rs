@@ -15,7 +15,7 @@ use crate::firmware::{self, FirmwareError};
 use crate::gpt_repair::{self, Repair};
 use crate::live;
 use crate::prepare::native::NativeDevice;
-use crate::prepare::{Connection, DeviceIo, PrepareError};
+use crate::prepare::{Connection, DeviceIo, PrepareError, leave_edl};
 use crate::region::Region;
 
 /// The flashable folder of a package and the EDL loader shipped with it.
@@ -226,7 +226,6 @@ pub trait FlashIo: DeviceIo {
         on_first_write: &mut dyn FnMut(),
     ) -> Result<(), String>;
     fn set_active_a(&mut self, session: &mut Self::Session) -> Result<(), String>;
-    fn reboot(&mut self, session: &mut Self::Session) -> Result<(), String>;
 }
 
 /// The part of the run that begins.
@@ -330,27 +329,6 @@ pub(crate) fn enter_edl<D: DeviceIo>(
     Ok((started_in, device.open_edl(loader, log)?))
 }
 
-/// Nothing was written: leaves the device as it was found.
-pub(crate) fn leave_edl<D: FlashIo>(
-    device: &mut D,
-    session: &mut D::Session,
-    started_in: Connection,
-    log: &mut Vec<String>,
-) {
-    let left = if started_in == Connection::Edl {
-        device.reset_to_edl(session, log)
-    } else {
-        device.reboot(session)
-    };
-    if let Err(reset) = left {
-        live!(
-            log,
-            "{}",
-            crate::msg!("core_edl_reset_failed", reset = reset)
-        );
-    }
-}
-
 impl FlashIo for NativeDevice {
     fn read_gpt_header(&mut self, session: &mut Self::Session) -> Result<Vec<u8>, String> {
         let work = tempfile::tempdir_in(self.scratch_dir()).map_err(|error| error.to_string())?;
@@ -390,9 +368,6 @@ impl FlashIo for NativeDevice {
         session
             .set_active_slot_a()
             .map_err(|error| error.to_string())
-    }
-    fn reboot(&mut self, session: &mut Self::Session) -> Result<(), String> {
-        session.reset().map_err(|error| error.to_string())
     }
 }
 
@@ -605,6 +580,9 @@ mod tests {
         fn reset_to_edl(&mut self, _: &mut (), _: &mut Vec<String>) -> Result<(), String> {
             self.call("reset-edl")
         }
+        fn reboot(&mut self, _: &mut ()) -> Result<(), String> {
+            self.call("reboot")
+        }
     }
     impl FlashIo for Fake {
         fn read_gpt_header(&mut self, _: &mut ()) -> Result<Vec<u8>, String> {
@@ -628,9 +606,6 @@ mod tests {
         }
         fn set_active_a(&mut self, _: &mut ()) -> Result<(), String> {
             self.call("slot-a")
-        }
-        fn reboot(&mut self, _: &mut ()) -> Result<(), String> {
-            self.call("reboot")
         }
     }
 

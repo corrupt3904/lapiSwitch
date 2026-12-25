@@ -8,9 +8,9 @@ use std::time::Duration;
 use ltbox_device::edl::PartitionOperation;
 
 use crate::live;
-use crate::prepare::Connection;
 use crate::prepare::native::NativeDevice;
-use crate::simple_flash::{FlashIo, enter_edl, leave_edl};
+use crate::prepare::{Connection, leave_edl};
+use crate::simple_flash::{FlashIo, enter_edl};
 use crate::stage1::native::{scan_partitions, validate_partitions};
 use crate::storage::Partition;
 
@@ -392,6 +392,9 @@ mod tests {
         fn reset_to_edl(&mut self, _: &mut (), _: &mut Vec<String>) -> Result<(), String> {
             self.call("reset-edl")
         }
+        fn reboot(&mut self, _: &mut ()) -> Result<(), String> {
+            self.call("reboot")
+        }
     }
     impl FlashIo for Fake {
         fn read_gpt_header(&mut self, _: &mut ()) -> Result<Vec<u8>, String> {
@@ -405,9 +408,6 @@ mod tests {
         }
         fn set_active_a(&mut self, _: &mut ()) -> Result<(), String> {
             unreachable!("the slot is not changed")
-        }
-        fn reboot(&mut self, _: &mut ()) -> Result<(), String> {
-            self.call("reboot")
         }
     }
     impl PartitionIo for Fake {

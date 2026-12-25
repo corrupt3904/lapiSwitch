@@ -92,6 +92,12 @@ impl Fake {
         self.calls.iter().any(|name| name == call)
     }
 
+    /// A refused device goes back to the mode it was found in.
+    fn left_as_found(&self) -> bool {
+        let edl = self.started_in == Connection::Edl;
+        self.contains("reset_edl") == edl && self.contains("reboot") != edl
+    }
+
     fn important(&self) -> Vec<&str> {
         self.calls
             .iter()
@@ -161,6 +167,10 @@ impl DeviceIo for Fake {
     fn reset_to_edl(&mut self, session: &mut usize, _: &mut Vec<String>) -> Result<(), String> {
         assert_eq!(*session, 42);
         self.call("reset_edl")
+    }
+    fn reboot(&mut self, session: &mut usize) -> Result<(), String> {
+        assert_eq!(*session, 42);
+        self.call("reboot")
     }
 }
 
@@ -353,7 +363,7 @@ fn edl_timeout_and_handshake_failure_surface_without_reads() {
         assert!(device.run().is_err());
         assert!(!device.contains("gpt_slot"));
         assert!(!device.contains("vbmeta_system_a"));
-        assert!(!device.contains("reset_edl"));
+        assert!(!device.contains("reset_edl") && !device.contains("reboot"));
     }
 }
 
@@ -364,7 +374,7 @@ fn adb_slot_must_agree_with_set_gpt_slot_flags() {
         device.adb.slot = Some(adb);
         device.gpt_slot = Some(gpt);
         assert!(device.run().is_err(), "{adb:?}/{gpt:?}");
-        assert!(device.contains("reset_edl"));
+        assert!(device.left_as_found());
         assert!(!device.contains("vbmeta_system_a"));
     }
 }
@@ -496,13 +506,13 @@ fn edl_transport_error_is_never_treated_as_an_absent_or_invalid_slot() {
             let mut device = Fake::new(start);
             device.fail.push(failed);
             assert!(device.run().is_err());
-            assert!(device.contains("reset_edl"), "{start:?} {failed}");
+            assert!(device.left_as_found(), "{start:?} {failed}");
         }
     }
 }
 
 #[test]
-fn edl_model_mismatch_resets_back_to_edl() {
+fn edl_model_mismatch_leaves_the_device_as_found() {
     for start in [Connection::Edl, Connection::Adb] {
         let mut device = Fake::new(start);
         device
@@ -510,7 +520,7 @@ fn edl_model_mismatch_resets_back_to_edl() {
             .insert("vbmeta_system_a".into(), Some(avb(10, "TB323FU")));
         device.images.insert("vbmeta_system_b".into(), None);
         assert!(matches!(device.run(), Err(PrepareError::WrongModel(_))));
-        assert!(device.contains("reset_edl"));
+        assert!(device.left_as_found());
     }
 }
 
@@ -524,26 +534,28 @@ fn edl_model_prefers_a_matching_fingerprint_even_if_other_slot_differs() {
 }
 
 #[test]
-fn reset_failure_keeps_the_original_probe_error() {
-    let mut device = Fake::new(Connection::Edl);
-    device
-        .images
-        .insert("vbmeta_system_a".into(), Some(avb(10, "TB323FU")));
-    device.images.insert("vbmeta_system_b".into(), None);
-    device.fail.push("reset_edl");
-    let mut log = vec![];
-    let result = prepare::prepare(
-        &mut device,
-        None,
-        &firmware().loader,
-        &mut |_| panic!("EDL must not save an ADB identity"),
-        &mut log,
-    );
-    assert!(matches!(result, Err(PrepareError::WrongModel(_))));
-    assert!(
-        log.iter()
-            .any(|line| line.contains("Could not return to EDL"))
-    );
+fn a_failure_to_leave_edl_keeps_the_original_probe_error() {
+    for (start, call, message) in [
+        (Connection::Edl, "reset_edl", "Could not return to EDL"),
+        (Connection::Adb, "reboot", "Could not reboot the device"),
+    ] {
+        let mut device = Fake::new(start);
+        device
+            .images
+            .insert("vbmeta_system_a".into(), Some(avb(10, "TB323FU")));
+        device.images.insert("vbmeta_system_b".into(), None);
+        device.fail.push(call);
+        let mut log = vec![];
+        let result = prepare::prepare(
+            &mut device,
+            None,
+            &firmware().loader,
+            &mut |_| Ok(()),
+            &mut log,
+        );
+        assert!(matches!(result, Err(PrepareError::WrongModel(_))));
+        assert!(log.iter().any(|line| line.contains(message)), "{log:?}");
+    }
 }
 
 #[test]
@@ -662,7 +674,7 @@ fn the_device_comes_from_adb_or_the_edl_fingerprint_and_must_match_the_run() {
         );
         assert!(!device.contains("adb_reboot_edl"), "{mode:?}");
     }
-    // ADB reporting one device while the flash holds another stops in EDL.
+    // ADB reporting one device while the flash holds another returns to Android.
     let mut device = Fake::new(Connection::Adb);
     device.adb.model = Some("TB522FU".into());
     let result = prepare::prepare(
@@ -673,5 +685,5 @@ fn the_device_comes_from_adb_or_the_edl_fingerprint_and_must_match_the_run() {
         &mut vec![],
     );
     assert!(matches!(result, Err(PrepareError::OtherDevice { .. })));
-    assert!(device.contains("reset_edl"));
+    assert!(device.left_as_found());
 }

@@ -190,6 +190,23 @@ impl DeviceIo for NativeDevice {
             return Err(crate::msg!("core_gpt_header_changed_slot"));
         }
         let gpt = crate::storage::validate_gpt(&bytes)?;
+        if let Some(adb) = expected {
+            // Kept in the log to tell why the two slots differ.
+            let flags = |name| {
+                gpt.find(name)
+                    .map_or("-".into(), |entry| format!("{:#018x}", entry.attributes))
+            };
+            crate::live!(
+                log,
+                "{}",
+                crate::msg!(
+                    "core_s1e_slot_flags",
+                    a = flags("boot_a"),
+                    b = flags("boot_b"),
+                    slot = adb.suffix()
+                )
+            );
+        }
         let slot = gpt.active_slot(expected)?;
         if gpt
             .entries()
@@ -212,5 +229,9 @@ impl DeviceIo for NativeDevice {
         _log: &mut Vec<String>,
     ) -> Result<(), String> {
         session.reset_to_edl().map_err(|error| error.to_string())
+    }
+
+    fn reboot(&mut self, session: &mut EdlSession) -> Result<(), String> {
+        session.reset().map_err(|error| error.to_string())
     }
 }

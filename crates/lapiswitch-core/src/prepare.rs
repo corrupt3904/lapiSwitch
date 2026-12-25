@@ -59,6 +59,8 @@ pub trait DeviceIo {
         session: &mut Self::Session,
         log: &mut Vec<String>,
     ) -> Result<(), String>;
+    /// Leaves EDL with a normal boot.
+    fn reboot(&mut self, session: &mut Self::Session) -> Result<(), String>;
 }
 
 #[derive(Debug, thiserror::Error)]
@@ -170,7 +172,7 @@ pub fn prepare_with_confirmation<D: DeviceIo>(
                 crate::msg!("core_step_edl_connect"),
                 device.open_edl(loader, log),
             )?;
-            probe_or_reset(device, session, expected, None, log)
+            probe_or_reset(device, session, started_in, expected, None, log)
         }
         Connection::Adb => prepare_adb(device, expected, loader, save_identity, log),
     }
@@ -222,16 +224,48 @@ fn prepare_adb<D: DeviceIo>(
         crate::msg!("core_step_edl_connect"),
         device.open_edl(loader, log),
     )?;
-    let mut prepared = probe_or_reset(device, session, Some(found), Some(slot), log)?;
+    let mut prepared = probe_or_reset(
+        device,
+        session,
+        Connection::Adb,
+        Some(found),
+        Some(slot),
+        log,
+    )?;
     prepared.report.started_in = Connection::Adb;
     prepared.report.identity = Some(raw);
     Ok(prepared)
 }
 
-/// A failed probe returns the open session to EDL before reporting the error.
+/// Nothing was written: leaves the device as it was found.
+pub(crate) fn leave_edl<D: DeviceIo>(
+    device: &mut D,
+    session: &mut D::Session,
+    started_in: Connection,
+    log: &mut Vec<String>,
+) {
+    if started_in == Connection::Edl {
+        if let Err(reset) = device.reset_to_edl(session, log) {
+            live!(
+                log,
+                "{}",
+                crate::msg!("core_edl_reset_failed", reset = reset)
+            );
+        }
+    } else if let Err(error) = device.reboot(session) {
+        live!(
+            log,
+            "{}",
+            crate::msg!("core_edl_leave_failed", error = error)
+        );
+    }
+}
+
+/// A failed probe leaves the device as it was found before reporting the error.
 fn probe_or_reset<D: DeviceIo>(
     device: &mut D,
     mut session: D::Session,
+    started_in: Connection,
     expected: Option<Device>,
     expected_slot: Option<Slot>,
     log: &mut Vec<String>,
@@ -239,13 +273,7 @@ fn probe_or_reset<D: DeviceIo>(
     match probe_edl(device, &mut session, expected, expected_slot, log) {
         Ok(report) => Ok(PreparedDevice { report, session }),
         Err(error) => {
-            if let Err(reset) = device.reset_to_edl(&mut session, log) {
-                live!(
-                    log,
-                    "{}",
-                    crate::msg!("core_edl_reset_failed", reset = reset)
-                );
-            }
+            leave_edl(device, &mut session, started_in, log);
             Err(error)
         }
     }
