@@ -122,11 +122,12 @@ use lapiswitch_core::{
     device::Device,
     deviceinfo::{self, RollbackMode, map},
     firmware::FirmwareReport,
+    gpt_repair::Repair,
     recovery_flow::{self, DeviceInfoIo, EditRequest, Outcome, Phase, Transition},
     rollback::Downgrade,
     slot::Slot,
     stage1::{self, ResetMode, StageIo},
-    state::{FlashOptions, Request, RunState, StateStore},
+    state::{FirmwareBinding, FlashOptions, Request, RunState, StateStore},
     storage::Partition,
     workflow::FinishIo,
 };
@@ -827,6 +828,7 @@ struct EdlScript {
 struct Finish {
     edl: EdlScript,
     inner: Fake,
+    finished_gpts: usize,
     flashed: usize,
     active: usize,
     reboots: usize,
@@ -876,6 +878,14 @@ impl FinishIo for Finish {
     fn try_open_edl(&mut self, _: &Path, _: &mut Vec<String>) -> Result<bool, String> {
         self.edl.attempts += 1;
         self.edl.opens.pop_front().unwrap_or(Ok(true))
+    }
+    fn finish_gpt(&mut self, repair: &Repair, _: &mut Vec<String>) -> Result<(), String> {
+        assert!(repair.matches(&self.inner.disk[0]));
+        assert_eq!(self.flashed, 0);
+        // As patch0.xml: the header gets the real disk size.
+        self.inner.disk[0][4096 + 32] ^= 1;
+        self.finished_gpts += 1;
+        Ok(())
     }
     fn flash_firmware(
         &mut self,
@@ -932,6 +942,7 @@ fn firmware_requires_verified_deviceinfo_and_original_recovery_gpt_first() {
                 ..Default::default()
             },
             inner: s.disk,
+            finished_gpts: 0,
             flashed: 0,
             active: 0,
             reboots: 0,
@@ -970,6 +981,72 @@ fn firmware_requires_verified_deviceinfo_and_original_recovery_gpt_first() {
     }
 }
 #[test]
+fn a_resumed_install_finishes_an_interrupted_gpt_once_and_reconnects() {
+    for (interrupted, other_device) in [(true, false), (false, false), (true, true)] {
+        let mut s = Setup::new(Slot::A, RollbackMode::Reset);
+        s.transact().unwrap();
+        recovery_flow::restore_originals(&mut s.disk, &s.backup, &mut vec![]).unwrap();
+        s.state.persist_fingerprint = Some(lapiswitch_core::country::persist_fingerprint(
+            s.disk.bytes("persist"),
+        ));
+        recovery_flow::checkpoint(&mut s.state, &s.store, Phase::FirmwareWriting).unwrap();
+        let dir = s.firmware.image_dir.clone();
+        let package_gpt = gpt(&[]);
+        std::fs::write(dir.join("gpt_main0.bin"), &package_gpt).unwrap();
+        std::fs::write(dir.join("gpt_backup0.bin"), vec![1; 5 * 4096]).unwrap();
+        let raw = dir.join("rawprogram0.xml");
+        std::fs::write(
+            &raw,
+            r#"<data><program filename="gpt_main0.bin" num_partition_sectors="6" physical_partition_number="0" start_sector="0"/><program filename="gpt_backup0.bin" num_partition_sectors="5" physical_partition_number="0" start_sector="NUM_DISK_SECTORS-5."/></data>"#,
+        )
+        .unwrap();
+        let patch = dir.join("patch0.xml");
+        std::fs::write(
+            &patch,
+            r#"<patches><patch filename="DISK" physical_partition_number="0"/></patches>"#,
+        )
+        .unwrap();
+        s.firmware.raw_xmls = vec![raw];
+        s.firmware.patch_xmls = vec![patch];
+        s.state.firmware = Some(FirmwareBinding::new(&s.firmware).unwrap());
+        s.disk.disk[0][..package_gpt.len()].copy_from_slice(&package_gpt);
+        if !interrupted {
+            s.disk.disk[0][4096 + 32] ^= 1;
+        }
+        if other_device {
+            s.disk.disk[0][50 * 4096..52 * 4096].fill(0x5C);
+        }
+        let mut d = Finish {
+            edl: EdlScript::default(),
+            inner: s.disk,
+            finished_gpts: 0,
+            flashed: 0,
+            active: 0,
+            reboots: 0,
+            slot: Slot::A,
+        };
+        let result = recovery_flow::finish(
+            &mut d,
+            &s.backup,
+            Some(s.firmware.clone()),
+            &mut s.state,
+            &s.store,
+            &mut Ui::default(),
+            &mut vec![],
+        );
+        if other_device {
+            assert!(result.is_err());
+            assert_eq!((d.finished_gpts, d.flashed), (0, 0));
+            continue;
+        }
+        result.unwrap();
+        let repairs = usize::from(interrupted);
+        assert_eq!((d.finished_gpts, d.flashed), (repairs, 1));
+        assert_eq!(d.edl.attempts, 1 + repairs);
+        assert_eq!(s.state.recovery.phase, Phase::Done);
+    }
+}
+#[test]
 fn failed_restore_or_missing_evidence_blocks_firmware() {
     for corrupt in [true, false] {
         let mut s = Setup::new(Slot::B, RollbackMode::Reset);
@@ -981,6 +1058,7 @@ fn failed_restore_or_missing_evidence_blocks_firmware() {
         let mut d = Finish {
             edl: EdlScript::default(),
             inner: s.disk,
+            finished_gpts: 0,
             flashed: 0,
             active: 0,
             reboots: 0,
@@ -1009,6 +1087,7 @@ fn stop_wins_before_any_original_restore_or_firmware_write() {
     let mut d = Finish {
         edl: EdlScript::default(),
         inner: s.disk,
+        finished_gpts: 0,
         flashed: 0,
         active: 0,
         reboots: 0,
@@ -1108,6 +1187,7 @@ fn compact_final_readback_tampering_blocks_original_restore_and_firmware() {
     let mut d = Finish {
         edl: EdlScript::default(),
         inner: s.disk,
+        finished_gpts: 0,
         flashed: 0,
         active: 0,
         reboots: 0,
@@ -1223,6 +1303,7 @@ fn edl_wait_recovers_a_port_lost_between_probe_and_open_before_the_deadline() {
             ..Default::default()
         },
         inner: s.disk,
+        finished_gpts: 0,
         flashed: 0,
         active: 0,
         reboots: 0,
@@ -1270,6 +1351,7 @@ fn edl_wait_repeats_unstable_port_attempts_but_never_retries_fatal_handshake_err
                 ..Default::default()
             },
             inner: s.disk,
+            finished_gpts: 0,
             flashed: 0,
             active: 0,
             reboots: 0,
@@ -1543,6 +1625,9 @@ impl FinishIo for RestoreDisk {
     fn open_edl(&mut self, p: &Path, l: &mut Vec<String>) -> Result<(), String> {
         self.0.open_edl(p, l)
     }
+    fn finish_gpt(&mut self, _: &Repair, _: &mut Vec<String>) -> Result<(), String> {
+        panic!("original restore never finishes a firmware GPT")
+    }
     fn flash_firmware(
         &mut self,
         _: &FirmwareReport,
@@ -1562,6 +1647,7 @@ fn restore_disk(disk: Fake, slot: Slot) -> RestoreDisk {
     RestoreDisk(Finish {
         edl: EdlScript::default(),
         inner: disk,
+        finished_gpts: 0,
         flashed: 0,
         active: 0,
         reboots: 0,
@@ -2032,6 +2118,7 @@ fn edl_three_minute_timeout_preserves_evidence_and_never_restores_or_flashes() {
                 ..Default::default()
             },
             inner: s.disk,
+            finished_gpts: 0,
             flashed: 0,
             active: 0,
             reboots: 0,
@@ -2073,6 +2160,7 @@ fn a_connection_that_returns_after_the_deadline_cannot_hand_off_to_writes() {
     let mut d = Finish {
         edl: EdlScript::default(),
         inner: s.disk,
+        finished_gpts: 0,
         flashed: 0,
         active: 0,
         reboots: 0,
@@ -2267,6 +2355,7 @@ fn edit_without_region_change_writes_once_binds_no_firmware_and_never_flashes() 
         let mut d = Finish {
             edl: EdlScript::default(),
             inner: s.disk,
+            finished_gpts: 0,
             flashed: 0,
             active: 0,
             reboots: 0,
@@ -2500,6 +2589,7 @@ fn tb522fu_finish_setup(slot: Slot, country: Option<&str>) -> (Setup, Finish) {
     let d = Finish {
         edl: EdlScript::default(),
         inner,
+        finished_gpts: 0,
         flashed: 0,
         active: 0,
         reboots: 0,

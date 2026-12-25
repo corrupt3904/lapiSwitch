@@ -9,6 +9,7 @@ use crate::backup::{self, VerifiedBackup};
 use crate::country;
 use crate::firmware::FirmwareReport;
 use crate::gpt::{PrimaryGpt, SECTOR_SIZE};
+use crate::gpt_repair::{self, Repair};
 use crate::stage1::StageIo;
 use crate::state::RunState;
 use crate::storage::{self, Partition};
@@ -32,6 +33,9 @@ pub trait FinishIo: StageIo {
         self.open_edl(loader, log)?;
         Ok(true)
     }
+    /// Writes the end of an interrupted flash, returns the device to EDL and
+    /// closes the session; the caller opens the next one.
+    fn finish_gpt(&mut self, repair: &Repair, log: &mut Vec<String>) -> Result<(), String>;
     fn flash_firmware(
         &mut self,
         firmware: &FirmwareReport,
@@ -42,6 +46,26 @@ pub trait FinishIo: StageIo {
     /// A reset handoff error is a warning after all writes have succeeded,
     /// matching LTBox reset_tolerant. It is not proof of a successful boot.
     fn final_reboot(&mut self, log: &mut Vec<String>) -> Option<String>;
+}
+
+/// The missing end of an interrupted flash of this firmware. A header that
+/// cannot be read is left to the flash, which reads it again.
+pub(crate) fn interrupted_gpt<D: StageIo>(
+    device: &mut D,
+    firmware: &FirmwareReport,
+    work: &Path,
+    log: &mut Vec<String>,
+) -> Option<Repair> {
+    let raw = firmware
+        .raw_xmls
+        .iter()
+        .map(|path| ltbox_device::edl::RawprogramXml::read(path))
+        .collect::<Result<Vec<_>, _>>()
+        .ok()?;
+    let repair = Repair::find(&raw, &firmware.patch_xmls)?;
+    let path = work.join("gpt_header0.bin");
+    let header = dump_bytes(device, &gpt_repair::header_location(), &path, log).ok()?;
+    repair.matches(&header).then_some(repair)
 }
 
 fn read_primary<D: StageIo>(

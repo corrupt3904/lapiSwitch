@@ -394,6 +394,12 @@ mod tests {
         }
     }
     impl FlashIo for Fake {
+        fn read_gpt_header(&mut self, _: &mut ()) -> Result<Vec<u8>, String> {
+            unreachable!("only a firmware flash checks the GPT")
+        }
+        fn finish_gpt(&mut self, _: &mut (), _: &crate::gpt_repair::Repair) -> Result<(), String> {
+            unreachable!("only a firmware flash finishes the GPT")
+        }
         fn flash(&mut self, _: &mut (), _: &Package, _: &mut dyn FnMut()) -> Result<(), String> {
             unreachable!("no package is flashed")
         }

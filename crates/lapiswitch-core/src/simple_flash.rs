@@ -12,6 +12,7 @@ use ltbox_device::edl::{self, RawprogramMode, RawprogramXml};
 use crate::avb_info;
 use crate::device::Device;
 use crate::firmware::{self, FirmwareError};
+use crate::gpt_repair::{self, Repair};
 use crate::live;
 use crate::prepare::native::NativeDevice;
 use crate::prepare::{Connection, DeviceIo, PrepareError};
@@ -214,6 +215,9 @@ fn file_names<'a>(paths: impl Iterator<Item = &'a Path>) -> String {
 
 /// The writes of a simple flash, injectable for tests.
 pub trait FlashIo: DeviceIo {
+    /// The sectors at [`gpt_repair::header_location`].
+    fn read_gpt_header(&mut self, session: &mut Self::Session) -> Result<Vec<u8>, String>;
+    fn finish_gpt(&mut self, session: &mut Self::Session, repair: &Repair) -> Result<(), String>;
     /// `on_first_write` runs once, right before the first write is tried.
     fn flash(
         &mut self,
@@ -246,6 +250,18 @@ pub fn run<D: FlashIo>(
 
     stage(Stage::Firmware);
     let mut writing = false;
+    // A header that cannot be read is left to the flash, which reads it again.
+    if let Some(repair) = Repair::find(&package.raw, &package.patch)
+        && device
+            .read_gpt_header(&mut session)
+            .is_ok_and(|header| repair.matches(&header))
+    {
+        live!(log, "{}", crate::msg!("core_gpt_finishing"));
+        writing = true;
+        session = finish_gpt(device, session, &repair, &package.location.loader, log)
+            .map_err(|error| crate::msg!("core_simple_interrupted", error = error))?;
+        live!(log, "{}", crate::msg!("core_gpt_finished"));
+    }
     if let Err(error) = device.flash(&mut session, package, &mut || writing = true) {
         if writing {
             return Err(crate::msg!("core_simple_interrupted", error = error));
@@ -265,6 +281,23 @@ pub fn run<D: FlashIo>(
         .map(|error| crate::msg!("core_simple_reboot", error = error))
         .into_iter()
         .collect())
+}
+
+/// Writes the missing end of an interrupted flash and opens a new session,
+/// which sees the real disk size.
+fn finish_gpt<D: FlashIo>(
+    device: &mut D,
+    mut session: D::Session,
+    repair: &Repair,
+    loader: &Path,
+    log: &mut Vec<String>,
+) -> Result<D::Session, String> {
+    device.finish_gpt(&mut session, repair)?;
+    device.reset_to_edl(&mut session, log)?;
+    drop(session);
+    device.ensure_single_target()?;
+    device.wait_edl()?;
+    device.open_edl(loader, log)
 }
 
 /// Opens an EDL session from Android, TWRP or EDL and says where the device
@@ -319,6 +352,24 @@ pub(crate) fn leave_edl<D: FlashIo>(
 }
 
 impl FlashIo for NativeDevice {
+    fn read_gpt_header(&mut self, session: &mut Self::Session) -> Result<Vec<u8>, String> {
+        let work = tempfile::tempdir_in(self.scratch_dir()).map_err(|error| error.to_string())?;
+        let path = work.path().join("gpt_header0.bin");
+        let part = gpt_repair::header_location();
+        session
+            .dump_partition_at(
+                &part.name,
+                &path,
+                part.lun,
+                part.start_sector,
+                part.num_sectors as usize,
+            )
+            .map_err(|error| error.to_string())?;
+        std::fs::read(&path).map_err(|error| error.to_string())
+    }
+    fn finish_gpt(&mut self, session: &mut Self::Session, repair: &Repair) -> Result<(), String> {
+        repair.write(session)
+    }
     fn flash(
         &mut self,
         session: &mut Self::Session,
@@ -333,7 +384,7 @@ impl FlashIo for NativeDevice {
                 None,
                 on_first_write,
             )
-            .map_err(|error| error.to_string())
+            .map_err(|error| gpt_repair::explain(error.to_string()))
     }
     fn set_active_a(&mut self, session: &mut Self::Session) -> Result<(), String> {
         session
@@ -486,6 +537,8 @@ mod tests {
         fail: Option<&'static str>,
         /// The flash fails only after its first write.
         fail_writing: bool,
+        /// The device's primary GPT; none cannot be read.
+        gpt: Option<Vec<u8>>,
     }
     impl Fake {
         fn new(connection: Connection, fail: Option<&'static str>) -> Self {
@@ -494,6 +547,7 @@ mod tests {
                 calls: vec![],
                 fail,
                 fail_writing: false,
+                gpt: None,
             }
         }
         fn call(&mut self, name: &'static str) -> Result<(), String> {
@@ -553,6 +607,14 @@ mod tests {
         }
     }
     impl FlashIo for Fake {
+        fn read_gpt_header(&mut self, _: &mut ()) -> Result<Vec<u8>, String> {
+            self.gpt.clone().ok_or_else(|| "read failed".into())
+        }
+        fn finish_gpt(&mut self, _: &mut (), _: &Repair) -> Result<(), String> {
+            self.call("finish-gpt")?;
+            self.gpt = Some(gpt_repair::sample::finished());
+            Ok(())
+        }
         fn flash(
             &mut self,
             _: &mut (),
@@ -600,6 +662,54 @@ mod tests {
         let mut edl = Fake::new(Connection::Edl, None);
         assert!(flash(&mut edl).0.is_ok());
         assert_eq!(edl.calls, ["open", "flash", "slot-a", "reboot"]);
+    }
+
+    /// Flashes a package that ends with the LUN 0 GPT steps.
+    fn flash_gpt(device: &mut Fake) -> Result<Vec<String>, String> {
+        let root = package_folder();
+        gpt_repair::sample::add_to(&root.path().join("image"));
+        let package = open_package(root.path(), &mut vec![]).unwrap();
+        run(device, &package, &mut |_| {}, &mut vec![])
+    }
+
+    #[test]
+    fn an_interrupted_gpt_is_finished_and_reconnected_before_the_flash() {
+        let mut device = Fake::new(Connection::Edl, None);
+        device.gpt = Some(gpt_repair::sample::placeholder());
+        flash_gpt(&mut device).unwrap();
+        let normal = ["open", "flash", "slot-a", "reboot"];
+        assert_eq!(
+            device.calls,
+            [
+                &["open", "finish-gpt", "reset-edl", "wait-edl"],
+                &normal[..]
+            ]
+            .concat()
+        );
+        // The next flash finds a finished GPT.
+        device.calls.clear();
+        flash_gpt(&mut device).unwrap();
+        assert_eq!(device.calls, normal);
+        // So does one whose header cannot be read or belongs to another package.
+        for gpt in [None, Some(gpt_repair::sample::gpt(800, 700))] {
+            let mut device = Fake::new(Connection::Edl, None);
+            device.gpt = gpt;
+            flash_gpt(&mut device).unwrap();
+            assert_eq!(device.calls, normal);
+        }
+    }
+
+    #[test]
+    fn a_failure_after_the_gpt_was_touched_is_an_interrupted_write() {
+        for fail in ["finish-gpt", "reset-edl", "wait-edl", "flash"] {
+            let mut device = Fake::new(Connection::Edl, Some(fail));
+            device.gpt = Some(gpt_repair::sample::placeholder());
+            assert_eq!(
+                flash_gpt(&mut device).unwrap_err(),
+                crate::msg!("core_simple_interrupted", error = format!("{fail} failed"))
+            );
+            assert_eq!(device.calls.last(), Some(&fail));
+        }
     }
 
     #[test]

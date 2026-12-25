@@ -9,6 +9,7 @@ use ltbox_device::edl::{self, EdlError};
 use super::{Clock, FinishIo};
 use crate::avb_info::AvbSummary;
 use crate::firmware::FirmwareReport;
+use crate::gpt_repair::{self, Repair};
 use crate::prepare::{DeviceIo, native::NativeDevice};
 use crate::stage1::{ResetMode, StageIo, native::NativeStage};
 use crate::storage::Partition;
@@ -153,6 +154,16 @@ impl FinishIo for NativeWorkflow {
         ));
         Ok(true)
     }
+    fn finish_gpt(&mut self, repair: &Repair, _log: &mut Vec<String>) -> Result<(), String> {
+        let stage = self
+            .stage
+            .take()
+            .ok_or_else(|| crate::msg!("core_edl_no_session"))?;
+        let (device, mut session) = stage.into_parts();
+        self.device = Some(device);
+        repair.write(&mut session)?;
+        session.reset_to_edl().map_err(|error| error.to_string())
+    }
     fn flash_firmware(
         &mut self,
         firmware: &FirmwareReport,
@@ -179,7 +190,7 @@ impl FinishIo for NativeWorkflow {
         self.stage()?
             .session_mut()
             .flash_rawprogram_with_wipe(&raw, &patch, wipe)
-            .map_err(|error| error.to_string())
+            .map_err(|error| gpt_repair::explain(error.to_string()))
     }
     fn set_active_a(&mut self, _log: &mut Vec<String>) -> Result<(), String> {
         self.stage()?

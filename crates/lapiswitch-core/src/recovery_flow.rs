@@ -1364,6 +1364,23 @@ pub fn finish(
     restore::ensure_conversion_allowed(backup)?;
     state.verify_binding(backup, Some(&firmware))?;
     checkpoint(state, store, Phase::FirmwareWriting)?;
+    if let Some(repair) = workflow::interrupted_gpt(device, &firmware, work.path(), log) {
+        ui.status(&crate::msg!("core_gpt_finishing"), false);
+        live!(log, "{}", crate::msg!("core_gpt_finishing"));
+        device.finish_gpt(&repair, log)?;
+        wait_for_edl(
+            device,
+            &loader,
+            &mut workflow::native::SystemClock::default(),
+            ui,
+            log,
+        )?;
+        if !ui.finish_wait() {
+            return Err(crate::msg!("core_stop_handled"));
+        }
+        workflow::confirm_identity(device, backup, state, work.path(), log)?;
+        live!(log, "{}", crate::msg!("core_gpt_finished"));
+    }
     ui.phase(Phase::FirmwareWriting);
     ui.status(&crate::msg!("core_installing_firmware"), false);
     device.flash_firmware(&firmware, true, log)?;

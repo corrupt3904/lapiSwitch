@@ -8,6 +8,7 @@ pub mod device;
 pub mod device_version;
 pub mod firmware;
 pub mod gpt;
+pub mod gpt_repair;
 pub mod i18n;
 pub mod images;
 pub mod partitions;
