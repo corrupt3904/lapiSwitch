@@ -7,6 +7,7 @@ mod editor;
 mod fluent;
 mod licenses_view;
 mod settings_view;
+mod start_window;
 mod view;
 mod wait_ui;
 use crate::progress::{Flow, RunProgress, Step};
@@ -473,12 +474,15 @@ impl App {
             worker::app_update(app.tx.clone());
             crate::self_update::remove_old();
         }
-        let theme = if app.demo {
+        let start = if app.demo {
             Task::none()
         } else {
-            iced::system::theme().map(Message::SystemTheme)
+            Task::batch([
+                iced::system::theme().map(Message::SystemTheme),
+                start_window::shrink(),
+            ])
         };
-        (app, theme)
+        (app, start)
     }
     /// The effective dark mode: Settings, or Windows when it follows the system.
     fn dark(&self) -> bool {
@@ -2874,11 +2878,12 @@ pub fn run() -> iced::Result {
         .font(include_bytes!("../fonts/NotoSansKR-Regular.subset.otf") as &[u8])
         .window(iced::window::Settings {
             size: if std::env::args().any(|a| a == "--compact") {
-                iced::Size::new(900.0, 680.0)
+                start_window::MIN
             } else {
-                iced::Size::new(1080.0, 790.0)
+                start_window::SIZE
             },
-            min_size: Some(iced::Size::new(900.0, 680.0)),
+            position: iced::window::Position::SpecificWith(start_window::position),
+            min_size: Some(start_window::MIN),
             icon: Some(crate::brand::window_icon()),
             ..Default::default()
         })
