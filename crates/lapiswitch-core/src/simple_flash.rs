@@ -679,9 +679,10 @@ mod tests {
         for fail in ["finish-gpt", "reset-edl", "wait-edl", "flash"] {
             let mut device = Fake::new(Connection::Edl, Some(fail));
             device.gpt = Some(gpt_repair::sample::placeholder());
+            let error = format!("{fail} failed");
             assert_eq!(
                 flash_gpt(&mut device).unwrap_err(),
-                crate::msg!("core_simple_interrupted", error = format!("{fail} failed"))
+                crate::msg!("core_simple_interrupted", error = error)
             );
             assert_eq!(device.calls.last(), Some(&fail));
         }
