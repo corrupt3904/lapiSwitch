@@ -2111,6 +2111,48 @@ fn s3_abl_gate_refuses_unreadable_unanalyzable_and_changed_abl() {
         }
     }
 }
+
+#[test]
+fn a_refused_abl_returns_an_android_start_to_android_and_an_edl_start_to_edl() {
+    use lapiswitch_core::{abl::NoAvbState, prepare::Connection};
+    for (started_in, resets) in [
+        (Connection::Adb, vec![ResetMode::System]),
+        (Connection::Edl, vec![]),
+    ] {
+        for fault in ["patched", "missing", "read"] {
+            for fail_reset in [false, true] {
+                let dir = tempfile::tempdir().unwrap();
+                let mut d = Fake::with_recovery(600, true);
+                d.fail_reset = fail_reset;
+                match fault {
+                    "patched" => d.set_abl("abl_a", &abl_image(NoAvbState::Patched)),
+                    "missing" => d.abl_missing = true,
+                    _ => d.fail_abl = Some("EDL transfer failed".into()),
+                }
+                let builder = BackupBuilder::create(
+                    dir.path(),
+                    lapiswitch_core::state::Request::Edit,
+                    Some(tb520fu()),
+                )
+                .unwrap();
+                let mut log = vec![];
+                let error =
+                    stage1::take_backup(&mut d, &prepared(Slot::A, started_in), builder, &mut log)
+                        .err()
+                        .unwrap();
+                // A failed reboot is only logged; the refusal stays the error.
+                assert!(error.contains("abl_a"), "{fault}: {error}");
+                assert_eq!(d.resets, resets, "{started_in:?} {fault}");
+                assert_eq!(
+                    log.iter().any(|line| line.contains("reset failed")),
+                    fail_reset && started_in == Connection::Adb,
+                    "{log:?}"
+                );
+                assert!(d.writes.is_empty());
+            }
+        }
+    }
+}
 #[test]
 fn edl_backups_bind_the_gpt_slot_and_do_not_require_an_adb_identity() {
     for slot in [Slot::A, Slot::B] {

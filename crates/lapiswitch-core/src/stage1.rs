@@ -8,7 +8,7 @@ use crate::live;
 use crate::avb_info::AvbSummary;
 use crate::backup::{self, BackupBuilder, VerifiedBackup};
 use crate::device::Device;
-use crate::prepare::PrepareReport;
+use crate::prepare::{Connection, PrepareReport};
 use crate::slot::Slot;
 use crate::storage::{self, Partition};
 
@@ -198,7 +198,23 @@ pub fn take_backup<D: StageIo>(
             crate::msg!("core_s3_version_unknown", fingerprint = fingerprint)
         ),
     }
-    let gate_abl = check_abl(device, prepared.slot, log)?;
+    let gate_abl = match check_abl(device, prepared.slot, log) {
+        Ok(raw) => raw,
+        Err(error) => {
+            // Nothing was written: an Android start boots Android again. An
+            // EDL start stays in EDL, where dropping the session leaves it.
+            if prepared.started_in == Connection::Adb
+                && let Err(reset) = device.reset(ResetMode::System, log)
+            {
+                live!(
+                    log,
+                    "{}",
+                    crate::msg!("core_edl_leave_failed", error = reset)
+                );
+            }
+            return Err(error);
+        }
+    };
     let snapshot = device.scan(log)?;
     storage::find_partition(&snapshot, "vbmeta_a", 4)?;
     let devinfo = storage::find_partition(&snapshot, "devinfo", 4)?.clone();

@@ -2873,6 +2873,18 @@
       ]
     },
     {
+      "name": "lzma-rust2",
+      "version": "0.26.1",
+      "license": "Apache-2.0",
+      "source": "",
+      "notices": [
+        {
+          "title": "LICENSE",
+          "text": 20
+        }
+      ]
+    },
+    {
       "name": "memchr",
       "version": "2.8.3",
       "license": "Unlicense OR MIT",
