@@ -309,50 +309,64 @@ fn navigation(app: &App) -> Element<'_, Message> {
         background: Some(line().into()),
         ..Default::default()
     });
-    column![
+    let mut menu = column![
         container(brand).padding([0, 6]),
         container(device).padding(pad(14, 0, 10, 0)),
-        item(
-            1,
-            glyph::FLASH,
-            app.tr("view_firmware_flashing"),
-            Message::Convert,
-            idle && writable,
-            false
-        ),
-        item(
-            7,
-            glyph::LOCK,
-            app.tr("view_bootloader_unlock_relock"),
-            Message::Bootloader,
-            idle && writable,
-            false
-        ),
-        item(
-            5,
-            glyph::SAVE,
-            app.tr("view_dump_deviceinfo"),
-            Message::Dump,
-            idle && supported,
-            false
-        ),
-        // Reads a saved file only, so it needs no connected device.
-        item(
-            6,
-            glyph::SEARCH,
-            app.tr("view_parse_deviceinfo"),
-            Message::Parse,
-            idle,
-            false
-        ),
-        item(
-            9,
-            glyph::TOOLS,
-            app.tr("view_advanced_tasks"),
-            Message::Advanced(super::advanced::AdvancedMessage::Open(Page::Advanced)),
-            idle,
-            false
-        ),
+    ]
+    .spacing(4);
+    if app.page == Page::Progress && app.busy() {
+        // Every task is locked while one runs, so its steps take their place.
+        menu = menu.push(step_list(app));
+    } else {
+        menu = menu.extend(
+            [
+                item(
+                    1,
+                    glyph::FLASH,
+                    app.tr("view_firmware_flashing"),
+                    Message::Convert,
+                    idle && writable,
+                    false,
+                ),
+                item(
+                    7,
+                    glyph::LOCK,
+                    app.tr("view_bootloader_unlock_relock"),
+                    Message::Bootloader,
+                    idle && writable,
+                    false,
+                ),
+                item(
+                    5,
+                    glyph::SAVE,
+                    app.tr("view_dump_deviceinfo"),
+                    Message::Dump,
+                    idle && supported,
+                    false,
+                ),
+                // Reads a saved file only, so it needs no connected device.
+                item(
+                    6,
+                    glyph::SEARCH,
+                    app.tr("view_parse_deviceinfo"),
+                    Message::Parse,
+                    idle,
+                    false,
+                ),
+                item(
+                    9,
+                    glyph::TOOLS,
+                    app.tr("view_advanced_tasks"),
+                    Message::Advanced(super::advanced::AdvancedMessage::Open(Page::Advanced)),
+                    idle,
+                    false,
+                ),
+            ]
+            .map(Element::from),
+        );
+    }
+    column![
+        menu,
         space().height(Fill),
         container(divider).padding([6, 6]),
         item(
@@ -379,6 +393,50 @@ fn navigation(app: &App) -> Element<'_, Message> {
     .height(Fill)
     .padding([20, 12])
     .into()
+}
+/// The steps of the running task in the side menu: done ones are checked, the
+/// current one is highlighted.
+fn step_list(app: &App) -> Element<'_, Message> {
+    let progress = &app.progress;
+    let language = app.preferences.language;
+    let mut list = column![].spacing(2);
+    for (index, step) in progress.flow.steps().iter().enumerate() {
+        let current = index == progress.current && !progress.complete();
+        let done = index < progress.current || progress.complete();
+        let color = if current {
+            accent()
+        } else if done {
+            ink()
+        } else {
+            muted()
+        };
+        list = list.push(
+            container(
+                row![
+                    nav_marker(current, 16.0),
+                    label(format!("{:02}", index + 1)).size(12).color(color),
+                    label(step.title(language))
+                        .size(13)
+                        .color(color)
+                        .width(Fill),
+                    label(if done { "✓" } else { "" }).size(13).color(accent()),
+                ]
+                .spacing(10)
+                .align_y(Alignment::Center),
+            )
+            .width(Fill)
+            .padding([6, 6])
+            .style(move |_| container::Style {
+                background: current.then(|| pale().into()),
+                border: Border {
+                    radius: fluent::CARD_RADIUS.into(),
+                    ..Default::default()
+                },
+                ..Default::default()
+            }),
+        );
+    }
+    list.into()
 }
 /// The firmware flashing steps; each page's title is its step name.
 fn flash_steps(app: &App) -> [&'static str; 3] {
@@ -756,9 +814,10 @@ pub(super) fn view(app: &App) -> Element<'_, Message> {
         Page::Settings => super::settings_view::settings(app),
         Page::Resume => resume(app),
     };
-    // The image report and the log of the partition pages' EDL work fill the
-    // page down to the footer and scroll themselves.
+    // The image report and the log of a run or of the partition pages' EDL
+    // work fill the page down to the footer and scroll themselves.
     let fills = match app.page {
+        Page::Progress => true,
         Page::ImageInfo => app.advanced.report.is_some(),
         Page::PartitionDump | Page::PartitionFlash => app.activity == Some(Activity::Edl),
         _ => false,
@@ -1362,11 +1421,10 @@ pub(super) fn logs_with_height(app: &App, height: iced::Length) -> Element<'_, M
     })
     .into()
 }
-fn overall_progress(app: &App, show_steps: bool) -> Element<'_, Message> {
+fn overall_progress(app: &App) -> Element<'_, Message> {
     let progress = &app.progress;
     let steps = progress.flow.steps();
-    let language = app.preferences.language;
-    let mut content = column![
+    column![
         row![
             label(app.tr("view_overall_progress")).size(15).width(Fill),
             label(format!("{:.0}%", progress.percent()))
@@ -1379,66 +1437,11 @@ fn overall_progress(app: &App, show_steps: bool) -> Element<'_, Message> {
             "STEP {:02} / {:02} · {}",
             progress.current + 1,
             steps.len(),
-            steps[progress.current].title(language)
+            steps[progress.current].title(app.preferences.language)
         )),
     ]
-    .spacing(8);
-    // Only a run that installs firmware weights its transfer.
-    if steps.contains(&crate::progress::Step::Firmware) {
-        content = content.push(small(
-            app.tr("view_weighted_by_expected_work_firmware_installation"),
-        ));
-    }
-    if show_steps {
-        // Five cards per row keep all ten new steps visible at minimum width.
-        for (row_index, group) in steps.chunks(5).enumerate() {
-            let mut cards = row![].spacing(5);
-            for (column_index, step) in group.iter().enumerate() {
-                let index = row_index * 5 + column_index;
-                let current = index == progress.current;
-                let done = index < progress.current || progress.complete();
-                cards = cards.push(
-                    container(
-                        column![
-                            small(format!(
-                                "STEP {:02}{}",
-                                index + 1,
-                                if done { " ✓" } else { "" }
-                            )),
-                            label(step.title(language)).size(12).color(if current {
-                                accent()
-                            } else {
-                                muted()
-                            }),
-                        ]
-                        .spacing(4),
-                    )
-                    .padding(8)
-                    .width(Fill)
-                    .height(70)
-                    .style(move |_| container::Style {
-                        background: Some(if current {
-                            pale().into()
-                        } else {
-                            card_color().into()
-                        }),
-                        border: Border {
-                            color: if current { accent() } else { line() },
-                            width: 1.0,
-                            radius: 8.0.into(),
-                        },
-                        ..Default::default()
-                    }),
-                );
-            }
-            // Keep partial restore rows on the same five-column grid.
-            for _ in group.len()..5 {
-                cards = cards.push(space().width(Fill));
-            }
-            content = content.push(cards);
-        }
-    }
-    content.into()
+    .spacing(8)
+    .into()
 }
 fn progress(app: &App) -> (Element<'_, Message>, Element<'_, Message>) {
     // Literal pairs keep both headings visible to the translation check.
@@ -1504,26 +1507,9 @@ fn progress(app: &App) -> (Element<'_, Message>, Element<'_, Message>) {
             false,
         ));
     }
-    content = content.push(overall_progress(app, true));
+    content = content.push(overall_progress(app));
     if let Some(detail) = &app.recovery_detail {
         content = content.push(note(detail.clone(), false));
-    }
-    if !app.comparison.is_empty() {
-        let mut table = column![row![
-            small(app.tr("view_image")).width(Fill),
-            small(app.tr("view_device_rollback_index")).width(Fill),
-            small(app.tr("view_firmware_rollback_index")).width(Fill)
-        ]]
-        .spacing(8);
-        // Presentation only; the core has already made the rollback decision.
-        for (image, firmware, device) in &app.comparison {
-            table = table.push(row![
-                label(image.as_str()).size(13).width(Fill),
-                label(device.as_str()).size(13).width(Fill),
-                label(firmware.as_str()).size(13).width(Fill)
-            ]);
-        }
-        content = content.push(table);
     }
     let step = app.progress.flow.steps()[app.progress.current];
     if matches!(step, Step::Firmware | Step::WritePartitions)
@@ -1551,7 +1537,7 @@ fn progress(app: &App) -> (Element<'_, Message>, Element<'_, Message>) {
             }
         )));
     }
-    content = content.push(logs(app));
+    content = content.push(logs_with_height(app, Fill));
     (
         content.into(),
         row![
@@ -1593,7 +1579,7 @@ fn result(app: &App) -> (Element<'_, Message>, Element<'_, Message>) {
     } else {
         label(heading).size(28).into()
     };
-    let mut content = column![header, overall_progress(app, false)].spacing(20);
+    let mut content = column![header, overall_progress(app)].spacing(20);
     match &app.result {
         Some(Ok(warnings)) => {
             content = content.push(infobar(
