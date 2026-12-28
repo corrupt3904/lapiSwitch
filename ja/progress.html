@@ -35,7 +35,7 @@
       </nav>
       <div class="meta">
         <span class="chip">v0.1.0-pre.3 の画面を基準</span>
-        <span class="chip">2026-12-24 更新</span>
+        <span class="chip">2026-12-28 更新</span>
         <span class="chip">Windows x64</span>
       </div>
     </div>
@@ -67,7 +67,7 @@
 
 <section id="progress">
   <h2><span class="no">1</span>進行画面</h2>
-  <p>作業を開始すると、ステップが自動で進みます。ファームウェア書き込みと DeviceInfo 編集は 10 ステップ、ブートローダーのアンロック/再ロックと DeviceInfo ダンプは、ファームウェアのインストールを除く 9 ステップです。シンプル書き込みとパーティション作業は、ファイル検査、EDL 接続、書き込み（またはダンプ）、仕上げの 4 ステップです（<a href="advanced.html">高度な作業</a>）。進行中は左メニューがロックされます。</p>
+  <p>作業を開始すると、ステップが自動で進みます。ファームウェア書き込みと DeviceInfo 編集は 10 ステップ、ブートローダーのアンロック/再ロックと DeviceInfo ダンプは、ファームウェアのインストールを除く 9 ステップです。シンプル書き込みとパーティション作業は、ファイル検査、EDL 接続、書き込み（またはダンプ）、仕上げの 4 ステップです（<a href="advanced.html">高度な作業</a>）。進行中は左メニューの場所にステップの一覧が表示され、作業が終わるとメニューに戻ります。</p>
 
   <div class="note danger">
     <span class="title">進行中は絶対にしないでください</span>
@@ -76,19 +76,18 @@
 
   <figure class="shot">
     <div class="frame">
-      <img src="../img/ja/progress.webp" loading="lazy" alt="ファームウェアをインストール中の進行画面"><span class="pin" style="--x:26.3%;--y:29.1%">1</span><span class="pin" style="--x:26.3%;--y:35.4%">2</span><span class="pin" style="--x:26.3%;--y:44.9%">3</span><span class="pin" style="--x:69.1%;--y:52.6%">4</span><span class="pin" style="--x:26.3%;--y:64.9%">5</span><span class="pin" style="--x:26.3%;--y:77.8%">6</span><span class="pin" style="--x:26.3%;--y:84.1%">7</span><span class="pin" style="--x:26.3%;--y:96.4%">8</span>
+      <img src="../img/ja/progress.webp" loading="lazy" alt="ファームウェアをインストール中の進行画面"><span class="pin" style="--x:26.6%;--y:29.1%">1</span><span class="pin" style="--x:26.6%;--y:35.4%">2</span><span class="pin" style="--x:1.2%;--y:22.7%">3</span><span class="pin" style="--x:24.3%;--y:53.9%">4</span><span class="pin" style="--x:26.6%;--y:39.9%">5</span><span class="pin" style="--x:26.6%;--y:45.5%">6</span><span class="pin" style="--x:26.6%;--y:96.4%">7</span>
     </div>
     <figcaption>STEP 09、ファームウェアをインストール中の進行画面</figcaption>
   </figure>
   <ol class="legend">
     <li><b class="n">1</b><span><b>全体の進行状況</b> — ステップごとの予想時間を基に計算し、ファームウェアのインストールでは実際の転送量を反映します。</span></li>
     <li><b class="n">2</b><span>現在のステップの番号と名前。</span></li>
-    <li><b class="n">3</b><span><b>ステップカード</b> — 終わったステップには ✓ が付きます。</span></li>
-    <li><b class="n">4</b><span>進行中のステップ（青い枠）。</span></li>
-    <li><b class="n">5</b><span>デバイスとファームウェアのロールバックインデックスの比較。</span></li>
-    <li><b class="n">6</b><span>ファームウェアのインストールの詳しい進行状況（パーティション名と転送の割合）。</span></li>
-    <li><b class="n">7</b><span><b>リアルタイムログ</b> — 詳しい作業記録。同じ内容がログファイルにも保存されます。</span></li>
-    <li><b class="n">8</b><span>注意書き。接続待ちが 30 秒を超えると、この右側に<span class="ui danger">作業を中止</span>ボタンが表示されます。</span></li>
+    <li><b class="n">3</b><span><b>ステップ一覧</b> — 終わったステップには ✓ が付きます。</span></li>
+    <li><b class="n">4</b><span>進行中のステップ（青色）。</span></li>
+    <li><b class="n">5</b><span>ファームウェアのインストールの詳しい進行状況（パーティション名と転送の割合）。</span></li>
+    <li><b class="n">6</b><span><b>リアルタイムログ</b> — 詳しい作業記録。デバイスとファームウェアのロールバックインデックスの比較もここに表示されます。同じ内容がログファイルにも保存されます。</span></li>
+    <li><b class="n">7</b><span>注意書き。接続待ちが 30 秒を超えると、この右側に<span class="ui danger">作業を中止</span>ボタンが表示されます。</span></li>
   </ol>
 
   <h3>各ステップの説明</h3>
@@ -184,7 +183,7 @@
 </div>
 
 <footer>
-  <div class="inner gutter">lapiSwitch ユーザーガイド · v0.1.0-pre.3 の画面を基準 · 2026-12-24. 画面例のデバイス情報とパスはプレビュー用の値です。</div>
+  <div class="inner gutter">lapiSwitch ユーザーガイド · v0.1.0-pre.3 の画面を基準 · 2026-12-28. 画面例のデバイス情報とパスはプレビュー用の値です。</div>
 </footer>
 
 <a class="top" href="#" aria-label="一番上へ">↑</a>

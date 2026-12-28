@@ -17,7 +17,7 @@ import segments
 ROOT = Path(__file__).resolve().parent.parent
 SRC = ROOT / 'src'
 SITE = 'https://corrupt3904.github.io/lapiSwitch/'
-UPDATED = '2026-12-24'
+UPDATED = '2026-12-28'
 VERSION = 'v0.1.0-pre.3'
 LANGS = {'ko': '한국어', 'en': 'English', 'zh': '简体中文', 'ja': '日本語', 'ru': 'Русский'}
 HTML_LANG = {'zh': 'zh-Hans'}

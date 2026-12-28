@@ -35,7 +35,7 @@
       </nav>
       <div class="meta">
         <span class="chip">Based on v0.1.0-pre.3</span>
-        <span class="chip">Updated 2026-12-24</span>
+        <span class="chip">Updated 2026-12-28</span>
         <span class="chip">Windows x64</span>
       </div>
     </div>
@@ -67,7 +67,7 @@
 
 <section id="progress">
   <h2><span class="no">1</span>Progress screen</h2>
-  <p>Once a run starts, the steps go on automatically. Firmware flashing and DeviceInfo edit have 10 steps; bootloader unlock/relock and DeviceInfo dump have 9, without the firmware installation. Simple firmware flashing and the partition tasks have 4: file check, EDL connection, write (or dump) and finish (<a href="advanced.html">Advanced tasks</a>). The left menu is locked during a run.</p>
+  <p>Once a run starts, the steps go on automatically. Firmware flashing and DeviceInfo edit have 10 steps; bootloader unlock/relock and DeviceInfo dump have 9, without the firmware installation. Simple firmware flashing and the partition tasks have 4: file check, EDL connection, write (or dump) and finish (<a href="advanced.html">Advanced tasks</a>). During a run, the list of steps takes the place of the left menu; the menu comes back when the run ends.</p>
 
   <div class="note danger">
     <span class="title">Never do this during a run</span>
@@ -76,19 +76,18 @@
 
   <figure class="shot">
     <div class="frame">
-      <img src="../img/en/progress.webp" loading="lazy" alt="Progress screen while installing firmware"><span class="pin" style="--x:26.3%;--y:29.1%">1</span><span class="pin" style="--x:26.3%;--y:35.4%">2</span><span class="pin" style="--x:26.3%;--y:44.9%">3</span><span class="pin" style="--x:69.1%;--y:52.6%">4</span><span class="pin" style="--x:26.3%;--y:64.9%">5</span><span class="pin" style="--x:26.3%;--y:75.6%">6</span><span class="pin" style="--x:26.3%;--y:82.1%">7</span><span class="pin" style="--x:26.3%;--y:96.4%">8</span>
+      <img src="../img/en/progress.webp" loading="lazy" alt="Progress screen while installing firmware"><span class="pin" style="--x:26.6%;--y:29.1%">1</span><span class="pin" style="--x:26.6%;--y:35.4%">2</span><span class="pin" style="--x:1.2%;--y:22.7%">3</span><span class="pin" style="--x:24.3%;--y:53.9%">4</span><span class="pin" style="--x:26.6%;--y:39.9%">5</span><span class="pin" style="--x:26.6%;--y:45.5%">6</span><span class="pin" style="--x:26.6%;--y:96.4%">7</span>
     </div>
     <figcaption>STEP 09, installing firmware</figcaption>
   </figure>
   <ol class="legend">
     <li><b class="n">1</b><span><b>Overall progress</b> — based on the expected time of each step; the firmware step uses the real amount transferred.</span></li>
     <li><b class="n">2</b><span>Number and name of the current step.</span></li>
-    <li><b class="n">3</b><span><b>Step cards</b> — finished steps are marked ✓.</span></li>
-    <li><b class="n">4</b><span>The step in progress (blue border).</span></li>
-    <li><b class="n">5</b><span>Rollback indices of the device and the firmware.</span></li>
-    <li><b class="n">6</b><span>Details of the firmware step (partition name and share transferred).</span></li>
-    <li><b class="n">7</b><span><b>Live log</b> — a detailed record, also saved to the log file.</span></li>
-    <li><b class="n">8</b><span>Reminder text. If a connection takes longer than 30 seconds, a <span class="ui danger">Stop operation</span> button appears to the right.</span></li>
+    <li><b class="n">3</b><span><b>Step list</b> — finished steps are marked ✓.</span></li>
+    <li><b class="n">4</b><span>The step in progress (blue).</span></li>
+    <li><b class="n">5</b><span>Details of the firmware step (partition name and share transferred).</span></li>
+    <li><b class="n">6</b><span><b>Live log</b> — a detailed record, also saved to the log file. The rollback indices of the device and the firmware are compared here too.</span></li>
+    <li><b class="n">7</b><span>Reminder text. If a connection takes longer than 30 seconds, a <span class="ui danger">Stop operation</span> button appears to the right.</span></li>
   </ol>
 
   <h3>The steps</h3>
@@ -184,7 +183,7 @@
 </div>
 
 <footer>
-  <div class="inner gutter">lapiSwitch User Guide · Based on v0.1.0-pre.3 · 2026-12-24. Device details and paths in the pictures are preview values.</div>
+  <div class="inner gutter">lapiSwitch User Guide · Based on v0.1.0-pre.3 · 2026-12-28. Device details and paths in the pictures are preview values.</div>
 </footer>
 
 <a class="top" href="#" aria-label="Back to top">↑</a>
