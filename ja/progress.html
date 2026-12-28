@@ -94,7 +94,7 @@
   <div class="stepgrid">
     <div class="stepcard"><div class="s">STEP 01</div><div class="t">ファイル検査</div><p>ファームウェア（書き込み時）と、デバイスごとの公式 TWRP ファイルを検査します。TWRP は指定されたリリースからダウンロードし、使うたびにサイズと SHA-256 を確認します。</p></div>
     <div class="stepcard"><div class="s">STEP 02</div><div class="t">デバイス・スロット確認</div><p>接続モード、モデル、アクティブスロットを確認し、バックアップのために EDL に切り替えます。タブレットが再起動します。</p></div>
-    <div class="stepcard"><div class="s">STEP 03</div><div class="t">元データのバックアップ</div><p>まずデバイスのパーティションからインストール済みファームウェアのバージョンを読み取り、上限を確認します。次に、元の GPT・Recovery・vendor_boot・misc と固有パーティションをバックアップし、読み直してサイズと SHA-256 を確認します。</p></div>
+    <div class="stepcard"><div class="s">STEP 03</div><div class="t">元データのバックアップ</div><p>まずアクティブスロットのブートローダー（ABL）を読み取り、カスタムリカバリ（TWRP）を起動できるか確認します。その後、元の GPT・Recovery・vendor_boot・misc と固有パーティションをバックアップし、再度読み取ってサイズと SHA-256 を確認します。</p></div>
     <div class="stepcard"><div class="s">STEP 04</div><div class="t">GPT・TWRP の準備</div><p>TWRP で起動できるように、GPT と Recovery の構成を準備します。</p></div>
     <div class="stepcard"><div class="s">STEP 05</div><div class="t">TWRP 接続</div><p>再起動の確認後、タブレットが TWRP Recovery で起動します。アプリは TWRP の ADB 接続を待ち、デバイスをもう一度確認します。</p></div>
     <div class="stepcard"><div class="s">STEP 06</div><div class="t">DeviceInfo の変更・検証</div><p>DeviceInfo を 2 回読み取って PC にバックアップし、変更を適用した後、4096 バイト全体を読み直して検証します。ダンプでは読み取って保存するだけです。</p></div>
@@ -111,11 +111,11 @@
     <figcaption>EDL の状態で開始するときの確認</figcaption>
   </figure>
 
-  <h3>純正ファームウェアと確認できないとき</h3>
-  <p>STEP 03 の開始時に、インストール済みのファームウェアを対応する純正バージョンと確認できない場合、次のウィンドウが表示されます。カスタム ROM・GSI・テストビルドの可能性があります。<span class="ui">キャンセル</span>するとデバイスを変更せずに中断し、<span class="ui primary">続行</span>を選んだ場合だけ作業が続きます。モデルの確認と通信エラーの検査は、そのまま適用されます。</p>
+  <h3 id="abl">ブートローダー（ABL）が拒否されました</h3>
+  <p>STEP 03 でアクティブスロットのブートローダー（ABL）に署名バイパス（NO_AVB）経路がない場合、下のウィンドウが表示されます。カスタムリカバリ（TWRP）を起動できず、作業を続行できない状態です。<span class="ui">キャンセル</span>を押すと何も書き込まずに停止します（Android から開始した作業は Android に再起動）。<span class="ui primary">ABL ファイルを選択</span>で互換性のある脆弱な ABL を選ぶと、それをアクティブスロットに書き込んでから作業を続けます。元の ABL は作業の完了前に復元されます。モデル確認と通信エラー検査はそのまま適用されます。</p>
   <figure class="shot">
-    <div class="frame"><img src="../img/ja/custom-firmware-warning.webp" loading="lazy" alt="純正ファームウェアを確認できないときのウィンドウ"></div>
-    <figcaption>純正ファームウェアを確認できないときのウィンドウ</figcaption>
+    <div class="frame"><img src="../img/ja/abl-refused.webp" loading="lazy" alt="ブートローダー（ABL）が拒否されたウィンドウ"></div>
+    <figcaption>ブートローダー（ABL）が拒否されたウィンドウ</figcaption>
   </figure>
 
   <h3>再起動前の確認（STEP 05・07）</h3>

@@ -110,15 +110,14 @@
       <tbody>
         <tr><td class="k">电脑操作系统</td><td><b>仅限 Windows x64</b></td></tr>
         <tr><td class="k">平板</td><td><b>Lenovo TB520FU（<code>lapis</code>）</b>、<b>TB522FU（<code>mojito</code>）</b>：支持所有任务<br>其他型号会被阻止。</td></tr>
-        <tr><td class="k">已安装的国行固件（PRC）</td><td>TB520FU：<code>ZUXOS_1.5.10.186</code> 及更早版本，也允许更早的 PRC ZUI 系列<br>TB522FU：构建日期 2026-11-25（<code>…261125C</code>）及更早</td></tr>
-        <tr><td class="k">已安装的国际版固件（ROW）</td><td>TB520FU：<code>ZUI_18.5.10.037</code> 及更早版本<br>TB522FU：构建日期 2026-10-20（<code>…261020W</code>）及更早</td></tr>
+        <tr><td class="k">已安装的引导程序（ABL）</td><td>活动槽位的 ABL 必须带有签名绕过（NO_AVB）路径。否则会被拒绝，可以自行选择兼容的存在漏洞的 ABL 文件继续（<a href="progress.html#abl">引导程序（ABL）被拒绝</a>）。</td></tr>
         <tr><td class="k">固件刷写</td><td>要安装的官方固件解压后的文件夹</td></tr>
         <tr><td class="k">其他设备任务</td><td>适用于设备的 EDL 加载程序文件（<code>.melf</code>、<code>.xml</code>、<code>.x</code>），通常在官方固件文件夹中。简单固件刷写会自行在固件文件夹中查找加载程序。</td></tr>
         <tr><td class="k">连接环境</td><td>可传输数据的稳定 USB 线、充足的电量，以及用于下载 TWRP 和驱动的网络连接</td></tr>
       </tbody>
     </table>
   </div>
-  <p>版本上限针对<b>平板上当前安装的固件</b>，所列版本或日期本身也允许。要安装的固件包由应用另行检查。如果设备固件被确认为原厂固件且比上限更新，任务会被阻止。如果无法确认为原厂固件，会出现<b>无法确认原厂固件</b>窗口，提示可能是自定义 ROM、GSI 或测试版本，选择<span class="ui primary">继续操作</span>后才会继续（<a href="progress.html#progress">进度画面</a>）。</p>
+  <p>安装的固件包，应用会单独检查型号、区域、签名和回滚索引。任务开始时（STEP 03），会读取设备已安装的引导程序（ABL），确认其是否具备运行自定义恢复（TWRP）所需的签名绕过（NO_AVB）路径。若没有，则会出现<b>引导程序（ABL）被拒绝</b>窗口，可选择兼容的存在漏洞的 ABL 文件或取消任务（<a href="progress.html#abl">进度画面</a>）。</p>
 
   <h3>设置平板</h3>
   <ol class="steps">

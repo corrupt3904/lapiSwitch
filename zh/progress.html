@@ -94,7 +94,7 @@
   <div class="stepgrid">
     <div class="stepcard"><div class="s">STEP 01</div><div class="t">检查文件</div><p>检查固件（刷写时）和对应设备的官方 TWRP 文件。TWRP 从指定的发布版本下载，每次使用都会核对大小和 SHA-256。</p></div>
     <div class="stepcard"><div class="s">STEP 02</div><div class="t">确认设备 · 槽位</div><p>确认连接模式、型号和活动槽位，并切换到 EDL 进行备份。平板会重启。</p></div>
-    <div class="stepcard"><div class="s">STEP 03</div><div class="t">备份原始数据</div><p>先从设备分区读取已安装的固件版本，确认是否在上限以内。然后备份原始 GPT、Recovery、vendor_boot、misc 和设备专有分区，并重新读取以核对大小和 SHA-256。</p></div>
+    <div class="stepcard"><div class="s">STEP 03</div><div class="t">备份原始数据</div><p>先读取活动槽位的引导程序（ABL），确认能否运行自定义恢复（TWRP）。然后备份原始 GPT、Recovery、vendor_boot、misc 以及设备专有分区，并重新读取以核对大小和 SHA-256。</p></div>
     <div class="stepcard"><div class="s">STEP 04</div><div class="t">准备 GPT · TWRP</div><p>准备 GPT 和 Recovery 配置，以便启动 TWRP。</p></div>
     <div class="stepcard"><div class="s">STEP 05</div><div class="t">连接 TWRP</div><p>确认重启后，平板会启动到 TWRP Recovery。应用等待 TWRP 的 ADB 连接，然后再次确认设备。</p></div>
     <div class="stepcard"><div class="s">STEP 06</div><div class="t">修改 · 验证 DeviceInfo</div><p>读取 DeviceInfo 两次并备份到电脑，应用更改后重新读取全部 4096 字节进行验证。转储任务只读取并保存。</p></div>
@@ -111,11 +111,11 @@
     <figcaption>从 EDL 状态开始时的确认窗口</figcaption>
   </figure>
 
-  <h3>无法确认为原厂固件时</h3>
-  <p>如果在 STEP 03 开始时，无法确认设备上安装的固件是受支持的原厂版本，会出现下面的窗口。可能是自定义 ROM、GSI 或测试版本。<span class="ui">取消</span>会在不更改设备的情况下中止，选择<span class="ui primary">继续操作</span>后任务才会继续。型号确认和通信错误检查仍然有效。</p>
+  <h3 id="abl">引导程序（ABL）被拒绝</h3>
+  <p>在 STEP 03，如果活动槽位的引导程序（ABL）没有签名绕过（NO_AVB）路径，就会出现下面的窗口。无法运行自定义恢复（TWRP），任务也无法继续。点击<span class="ui">取消</span>不会写入任何内容并停止（从 Android 启动的任务会重启回 Android）；点击<span class="ui primary">选择 ABL 文件</span>选择兼容的存在漏洞的 ABL，会将其刷入活动槽位后继续任务。原始 ABL 会在任务完成前恢复。型号检查和通信错误检查仍然适用。</p>
   <figure class="shot">
-    <div class="frame"><img src="../img/zh/custom-firmware-warning.webp" loading="lazy" alt="无法确认原厂固件的窗口"></div>
-    <figcaption>无法确认原厂固件的窗口</figcaption>
+    <div class="frame"><img src="../img/zh/abl-refused.webp" loading="lazy" alt="引导程序（ABL）被拒绝的窗口"></div>
+    <figcaption>引导程序（ABL）被拒绝的窗口</figcaption>
   </figure>
 
   <h3>重启前确认（STEP 05、07）</h3>

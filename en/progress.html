@@ -94,7 +94,7 @@
   <div class="stepgrid">
     <div class="stepcard"><div class="s">STEP 01</div><div class="t">Check files</div><p>Checks the firmware (when flashing) and the official TWRP file for the device. TWRP is downloaded from a fixed release, and its size and SHA-256 are checked every time it is used.</p></div>
     <div class="stepcard"><div class="s">STEP 02</div><div class="t">Device / slot</div><p>Checks the connection mode, model and active slot, then switches to EDL for the backup. The tablet reboots.</p></div>
-    <div class="stepcard"><div class="s">STEP 03</div><div class="t">Back up originals</div><p>First reads the installed firmware version from the device's partitions and checks it against the limit. Then backs up the original GPT, Recovery, vendor_boot, misc and device-unique partitions, and reads them back to check their size and SHA-256.</p></div>
+    <div class="stepcard"><div class="s">STEP 03</div><div class="t">Back up originals</div><p>First it reads the active slot's bootloader (ABL) to confirm it can run the custom recovery (TWRP). Then it backs up the original GPT, Recovery, vendor_boot, misc and device-specific partitions and reads them again to check size and SHA-256.</p></div>
     <div class="stepcard"><div class="s">STEP 04</div><div class="t">Prepare GPT / TWRP</div><p>Prepares the GPT and Recovery so that the tablet can boot TWRP.</p></div>
     <div class="stepcard"><div class="s">STEP 05</div><div class="t">Connect TWRP</div><p>After the reboot prompt, the tablet boots TWRP Recovery. The app waits for TWRP's ADB connection and checks the device again.</p></div>
     <div class="stepcard"><div class="s">STEP 06</div><div class="t">Update / verify DeviceInfo</div><p>Reads DeviceInfo twice and backs it up to the PC, applies the changes, then reads back all 4096 bytes to verify them. A dump only reads and saves.</p></div>
@@ -111,11 +111,11 @@
     <figcaption>The prompt shown when starting in EDL</figcaption>
   </figure>
 
-  <h3>When stock firmware cannot be confirmed</h3>
-  <p>If the installed firmware cannot be confirmed as a supported stock version at the start of STEP 03, the window below appears. It may be a custom ROM, GSI or test build. <span class="ui">Cancel</span> stops without changing the device; the run goes on only if you choose <span class="ui primary">Continue</span>. The model and communication checks still apply.</p>
+  <h3 id="abl">Bootloader (ABL) refused</h3>
+  <p>If the active slot’s bootloader (ABL) has no signature-bypass (NO_AVB) path at STEP 03, the window below appears. The custom recovery (TWRP) cannot run, so the task cannot continue. <span class="ui">Cancel</span> writes nothing and stops (a run started from Android reboots to Android); <span class="ui primary">Select ABL file</span> lets you pick a compatible, vulnerable ABL, which is flashed to the active slot before the task continues. The original ABL is restored before the task finishes. The model check and the communication-error checks still apply.</p>
   <figure class="shot">
-    <div class="frame"><img src="../img/en/custom-firmware-warning.webp" loading="lazy" alt="Stock firmware could not be verified"></div>
-    <figcaption>Stock firmware could not be verified</figcaption>
+    <div class="frame"><img src="../img/en/abl-refused.webp" loading="lazy" alt="Bootloader (ABL) refused window"></div>
+    <figcaption>Bootloader (ABL) refused window</figcaption>
   </figure>
 
   <h3>Before rebooting (STEP 05 and 07)</h3>

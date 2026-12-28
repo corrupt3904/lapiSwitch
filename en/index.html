@@ -110,15 +110,14 @@
       <tbody>
         <tr><td class="k">PC operating system</td><td><b>Windows x64 only</b></td></tr>
         <tr><td class="k">Tablet</td><td><b>Lenovo TB520FU (<code>lapis</code>)</b>, <b>TB522FU (<code>mojito</code>)</b>: all tasks supported<br>Tasks are blocked on other models.</td></tr>
-        <tr><td class="k">Installed China ROM (PRC)</td><td>TB520FU: <code>ZUXOS_1.5.10.186</code> or older; the earlier PRC ZUI line is also allowed<br>TB522FU: build date 2026-11-25 (<code>…261125C</code>) or older</td></tr>
-        <tr><td class="k">Installed global ROM (ROW)</td><td>TB520FU: <code>ZUI_18.5.10.037</code> or older<br>TB522FU: build date 2026-10-20 (<code>…261020W</code>) or older</td></tr>
+        <tr><td class="k">Installed bootloader (ABL)</td><td>The active slot's ABL must carry the signature-bypass (NO_AVB) path. If it does not, the run is refused; you can pick a compatible, vulnerable ABL file to continue (<a href="progress.html#abl">Bootloader (ABL) refused</a>).</td></tr>
         <tr><td class="k">Firmware flashing</td><td>The extracted folder of the official firmware to install</td></tr>
         <tr><td class="k">Other device tasks</td><td>An EDL loader file for your device (<code>.melf</code>, <code>.xml</code>, <code>.x</code>), usually found in the official firmware folder. Simple firmware flashing finds the loader in the firmware folder by itself.</td></tr>
         <tr><td class="k">Connection</td><td>A reliable USB data cable, enough battery, and an internet connection to download TWRP and drivers</td></tr>
       </tbody>
     </table>
   </div>
-  <p>The version limits apply to <b>the firmware now installed on the tablet</b>, and the listed version or date itself is allowed. The app checks the firmware package to install separately. If the installed firmware is confirmed as stock and is newer than the limit, the task is blocked. If the version and region cannot be confirmed as stock, the <b>Stock firmware could not be verified</b> window warns that it may be a custom ROM, GSI or test build, and the run goes on only if you choose <span class="ui primary">Continue</span> (<a href="progress.html#progress">Progress screen</a>).</p>
+  <p>The app separately checks the model, region, signature and rollback indices of the firmware package you install. When a run starts (STEP 03), it reads the device’s installed bootloader (ABL) to confirm it has the signature-bypass (NO_AVB) path needed to run a custom recovery (TWRP). If it does not, the <b>Bootloader (ABL) refused</b> window appears, where you can pick a compatible, vulnerable ABL file or cancel the run (<a href="progress.html#abl">Progress</a>).</p>
 
   <h3>Set up the tablet</h3>
   <ol class="steps">
