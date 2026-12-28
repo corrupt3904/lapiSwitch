@@ -26,7 +26,7 @@
  "중단된 작업을 잇거나 원래 구성으로 되돌립니다.": "Continue an interrupted run or go back to the original configuration.",
  "사용자가 할 일은 설정을 고르고, 중간에 나오는 재부팅 확인창을 확인하고, USB 연결을 끝까지 유지하는 것입니다.": "Your part is to choose the settings, answer the reboot prompts that appear along the way, and keep USB connected until the end.",
  "이 문서의 화면에 대해": "About the pictures in this guide",
- "이 설명서는 프리릴리즈 `v0.1.0-pre.3`을 설명합니다. 화면은 미리보기(데모) 모드로 촬영했습니다. 시리얼 번호, 펌웨어 경로, 버전 숫자, DeviceInfo 값은 예시 값이며 실제 화면에서는 연결된 기기와 선택한 파일의 값이 표시됩니다. 그림을 누르면 크게 볼 수 있습니다.": "This guide describes the prerelease `v0.1.0-pre.3`. The pictures were taken in preview (demo) mode. Serial numbers, firmware paths, version numbers and DeviceInfo values are examples; the real app shows the values of your device and files. Select a picture to enlarge it.",
+ "이 설명서는 프리릴리즈 `v0.1.0-pre.5`를 설명합니다. 화면은 미리보기(데모) 모드로 촬영했습니다. 시리얼 번호, 펌웨어 경로, 버전 숫자, DeviceInfo 값은 예시 값이며 실제 화면에서는 연결된 기기와 선택한 파일의 값이 표시됩니다. 그림을 누르면 크게 볼 수 있습니다.": "This guide describes the prerelease `v0.1.0-pre.5`. The pictures were taken in preview (demo) mode. Serial numbers, firmware paths, version numbers and DeviceInfo values are examples; the real app shows the values of your device and files. Select a picture to enlarge it.",
  "준비물과 지원 조건": "Requirements and supported devices",
  "항목": "Item",
  "조건": "Condition",
