@@ -24,7 +24,7 @@ devices/
 | `deviceinfo_read` | `true`면 DeviceInfo 덤프를 지원합니다. 백업·TWRP·원본 복원 흐름을 실행하므로 `codename`과 `[firmware]`·`[installed]`·`[twrp]`·`[country]`가 필요합니다. `deviceinfo.toml` 없이도 덤프할 수 있습니다. `false`면 DeviceInfo 필드 맵만 둡니다. |
 | `deviceinfo_write` | `true`면 DeviceInfo 쓰기(펌웨어 플래싱·DeviceInfo 수정)를 지원하며, 이 기기를 지원 기기로 표시합니다. `deviceinfo_read = true`와 `deviceinfo.toml`이 필요합니다. `false`면 덤프만 지원합니다. |
 | `[firmware]` | EDL 로더 이름, 필수 이미지, `region_marker`(펌웨어 vendor_boot DTB에서 리전을 읽는 방식) |
-| `[installed]` | 현재 설치된 펌웨어의 허용 범위. `scheme`과 `[[installed.allow]]` 항목 |
+| `[installed]` | 설치된 펌웨어 지문의 형식과 그 안에서 읽을 리전·계열 값. `scheme`과 `[[installed.allow]]` 항목 (진행 여부는 설치된 ABL 검사가 정합니다) |
 | `[twrp]` | 사용할 TWRP Release의 태그·이름·크기·SHA-256·URL |
 | `[country]` | 국가코드 변경 방식과 그 위치 |
 
@@ -34,8 +34,8 @@ devices/
 |---|---|---|
 | `[firmware] region_marker` | `region_country` | DTB 최상위 `region_country` 속성 (TB520FU) |
 | | `product_region/build_region` | `product_region` 노드의 `build_region` 속성 (TB522FU) |
-| `[installed] scheme` | `zui_version` | `ZUI_18.5.10.037_260408_ROW`처럼 계열·버전 번호·리전. `region`, `family`, `max`, `label` |
-| | `build_date` | `10.028.260924C`처럼 빌드 날짜와 리전 글자. `region`, `suffix`, `max`(YYYY-MM-DD), `label` |
+| `[installed] scheme` | `zui_version` | `ZUI_18.5.10.037_260408_ROW`처럼 계열·버전 번호·리전. `region`, `family` |
+| | `build_date` | `10.028.260924C`처럼 빌드 날짜와 리전 글자. `region`, `suffix` |
 | `[country] method` | `devinfo_persist` | devinfo·persist 패치 (TB520FU) |
 | | `oemowninfo` | 지정한 파티션(`partition`, `lun`, `size`)의 `offset`부터 `field_size` 바이트 필드만 변경. 이 파티션은 작업 전에 원본도 백업합니다. (TB522FU) |
 

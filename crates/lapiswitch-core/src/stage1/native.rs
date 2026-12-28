@@ -84,6 +84,14 @@ impl StageIo for NativeStage {
         self.device.read_avb(&mut self.session, partition, log)
     }
 
+    fn read_abl(
+        &mut self,
+        partition: &str,
+        _log: &mut Vec<String>,
+    ) -> Result<Option<Vec<u8>>, String> {
+        self.device.read_abl(&mut self.session, partition)
+    }
+
     fn scan(&mut self, _log: &mut Vec<String>) -> Result<Vec<Partition>, String> {
         scan_partitions(&mut self.session)
     }

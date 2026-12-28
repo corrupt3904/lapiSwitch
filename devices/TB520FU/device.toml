@@ -15,19 +15,18 @@ required_images = ["vbmeta_system.img", "vendor_boot.img", "boot.img", "vbmeta.i
 # Where the vendor_boot DTB names the firmware region: region_country or product_region/build_region.
 region_marker = "region_country"
 
-# Accepted range of the firmware installed on the device.
+# How the installed firmware's version and region are read from its fingerprint.
 # scheme: zui_version (e.g. ZUI_18.5.10.037_260408_ROW) or build_date (e.g. 10.028.260924C).
-# Only entries with a matching region and family are accepted; with max, only that version or lower.
+# Entries name the region/family tokens read from it; admission is decided by the
+# installed ABL's NO_AVB path check, not by the firmware version.
 [installed]
 scheme = "zui_version"
 
 [[installed.allow]]
 region = "PRC"
 family = "ZUXOS"
-max = "1.5.10.186"
-label = "ZUXOS_1.5.10.186"
 
-# The earlier PRC ZUI family is accepted without a version limit.
+# The earlier PRC ZUI family.
 [[installed.allow]]
 region = "PRC"
 family = "ZUI"
@@ -35,8 +34,6 @@ family = "ZUI"
 [[installed.allow]]
 region = "ROW"
 family = "ZUI"
-max = "18.5.10.37"
-label = "ZUI_18.5.10.037"
 
 # Official TWRP release to use. Its size and SHA-256 are checked on every use.
 [twrp]

@@ -56,12 +56,11 @@ Interface languages: 한국어, English, 简体中文, 日本語 and Русск�
 |---|---|
 | Host OS | **Windows x64 only** |
 | Tablet | **Lenovo TB520FU (`lapis`)** and **TB522FU (`mojito`)**; other models are blocked |
-| Installed PRC firmware | TB520FU: `ZUXOS_1.5.10.186` or earlier; preceding PRC ZUI builds are also allowed · TB522FU: build date 2026-11-25 (`…261125C`) or earlier |
-| Installed ROW firmware | TB520FU: `ZUI_18.5.10.037` or earlier · TB522FU: build date 2026-10-20 (`…261020W`) or earlier |
+| Installed firmware | The ABL of the firmware installed on the tablet must contain the NO_AVB path (CVE-2026-24090) that allows unsigned images; if it is not detected or cannot be analyzed, the run is blocked |
 | Installation package | Unpacked official firmware matching the **target region** |
 | Connection | Reliable USB cable, adequate battery charge and internet access for required downloads |
 
-Per-device values (model, version limits, TWRP, country-code location and DeviceInfo field map) live in [`devices/`](devices/README.md). The version limits above apply to firmware **already installed on the tablet**. The app checks the selected installation package separately. Identified stock firmware above these limits blocks conversion. If the stock version or region cannot be identified, the app warns about a possible custom ROM, GSI or test build and requires an explicit choice to continue. Connection waits in STEP 5 and STEP 7 allow stopping after 30 seconds and time out after 3 minutes, preserving the saved state. Check the [release notes](https://github.com/corrupt3904/lapiSwitch/releases) for the validation scope and limitations of each prerelease.
+Per-device values (model, fingerprint format, TWRP, country-code location and DeviceInfo field map) live in [`devices/`](devices/README.md). Whether a run may start is decided by checking the ABL of the firmware **already installed on the tablet** with LTBox's byte-signature check for the NO_AVB path. No firmware version limit is applied; the verdict is a static check. The app checks the selected installation package separately. Connection waits in STEP 5 and STEP 7 allow stopping after 30 seconds and time out after 3 minutes, preserving the saved state. Check the [release notes](https://github.com/corrupt3904/lapiSwitch/releases) for the validation scope and limitations of each prerelease.
 
 ## Getting started
 

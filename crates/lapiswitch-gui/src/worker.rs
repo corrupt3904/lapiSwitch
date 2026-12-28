@@ -115,7 +115,6 @@ pub enum Event {
     /// The full build number searched for in this image folder.
     SimpleBuild(PathBuf, Option<String>),
     ConfirmEdlStart(Sender<bool>),
-    ConfirmUnrecognizedFirmware(Sender<bool>),
     /// Keep mode in TWRP: firmware indices are below DeviceInfo. `true`
     /// resets them to 0 and continues; `false` cancels and restores originals.
     ConfirmRollbackReset(String, Sender<bool>),
@@ -379,14 +378,6 @@ pub struct ChannelUi {
     phase: lapiswitch_core::recovery_flow::Phase,
 }
 impl ChannelUi {
-    fn confirm_unrecognized_firmware(&mut self) -> Result<bool, String> {
-        let (tx, rx) = mpsc::channel();
-        self.tx
-            .send(Event::ConfirmUnrecognizedFirmware(tx))
-            .map_err(|_| lapiswitch_core::msg!("run_firmware_prompt_unavailable"))?;
-        rx.recv()
-            .map_err(|_| lapiswitch_core::msg!("run_firmware_prompt_closed"))
-    }
     fn confirm_edl_start(&mut self) -> Result<(), String> {
         let (tx, rx) = mpsc::channel();
         self.tx
@@ -913,13 +904,7 @@ fn start_new(
     let _ = tx.send(Event::RecoveryStatus(lapiswitch_core::msg!(
         "run_backing_up"
     )));
-    let backup = stage1::take_backup_with_confirmation(
-        &mut stage,
-        &prepared.report,
-        builder,
-        &mut || ui.confirm_unrecognized_firmware(),
-        log,
-    )?;
+    let backup = stage1::take_backup(&mut stage, &prepared.report, builder, log)?;
     state.bind_backup(&backup)?;
     lapiswitch_core::recovery_flow::checkpoint(
         &mut state,
@@ -1118,26 +1103,6 @@ mod edl_start_tests {
         assert_eq!(interrupted.action, ResumeAction::Recovery);
         assert_eq!(std::fs::read(store.path()).unwrap(), before);
         assert_eq!(std::fs::read(journal).unwrap(), journal_before);
-    }
-    #[test]
-    fn custom_firmware_confirmation_blocks_until_answered_and_closing_is_not_consent() {
-        for response in [None, Some(false), Some(true)] {
-            let (tx, events) = mpsc::channel();
-            let join = std::thread::spawn(move || {
-                ChannelUi::new(tx, WaitControl::default()).confirm_unrecognized_firmware()
-            });
-            let Event::ConfirmUnrecognizedFirmware(tx) =
-                events.recv_timeout(Duration::from_secs(2)).unwrap()
-            else {
-                panic!("confirmation missing")
-            };
-            assert!(!join.is_finished());
-            if let Some(answer) = response {
-                tx.send(answer).unwrap();
-            }
-            drop(tx);
-            assert_eq!(join.join().unwrap().ok(), response);
-        }
     }
     #[test]
     fn edl_start_never_proceeds_without_a_positive_response() {

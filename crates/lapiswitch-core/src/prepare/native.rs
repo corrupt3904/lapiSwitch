@@ -54,6 +54,33 @@ impl NativeDevice {
             Err(error) => Err(error.to_string()),
         }
     }
+
+    /// Dumps one of the fixed ABL partitions through the open EDL session.
+    /// `PartitionNotFound` yields `None`; transport and I/O errors stay errors.
+    pub(crate) fn read_abl(
+        &mut self,
+        session: &mut EdlSession,
+        partition: &str,
+    ) -> Result<Option<Vec<u8>>, String> {
+        // Only fixed internal names become filenames.
+        if !matches!(partition, "abl_a" | "abl_b") {
+            return Err(crate::msg!(
+                "core_abl_unsupported_partition",
+                partition = partition
+            ));
+        }
+        let lun = ltbox_core::partition_lun::lun_for_partition(partition)
+            .ok_or_else(|| crate::msg!("core_lun_not_found", partition = partition))?;
+        let path = self.scratch.path().join(format!("{partition}.img"));
+        match session.dump_partition(partition, &path, 0, lun) {
+            Ok(()) => {}
+            Err(EdlError::PartitionNotFound(_)) => return Ok(None),
+            Err(error) => return Err(error.to_string()),
+        }
+        let bytes = std::fs::read(&path).map_err(|error| format!("{}: {error}", path.display()))?;
+        std::fs::remove_file(&path).map_err(|error| error.to_string())?;
+        Ok(Some(bytes))
+    }
 }
 
 impl DeviceIo for NativeDevice {

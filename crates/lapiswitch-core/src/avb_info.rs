@@ -224,23 +224,26 @@ mod tests {
         assert_eq!(s.build_fingerprint().as_deref(), Some(ext));
         assert_eq!(s.version_fingerprint().as_deref(), Some(ext));
         assert_eq!(
-            crate::device_version::check(crate::device::tb520fu(), ext).unwrap(),
-            "ROW ZUI_18.5.10.037"
+            crate::device_version::describe(crate::device::tb520fu(), ext).as_deref(),
+            Some("ROW ZUI_18.5.10.037")
         );
     }
 
     #[test]
-    fn custom_system_ext_is_not_replaced_by_a_stock_system_for_admission() {
+    fn custom_system_ext_is_not_replaced_by_a_stock_system() {
         let system = "qti/TB520FU/TB520FU:16/BUILD/ZUI_17.5.10.309_260528_ROW:user/release-keys";
         let custom = "generic/gsi/arm64:17/BUILD/custom:userdebug/test-keys";
         let s = summary(&[
             ("com.android.build.system.fingerprint", system),
             ("com.android.build.system_ext.fingerprint", custom),
         ]);
-        // Model evidence remains independent from ROM-version admission.
+        // Model evidence remains independent from the version fingerprint.
         assert_eq!(s.build_fingerprint().as_deref(), Some(system));
         assert_eq!(s.version_fingerprint().as_deref(), Some(custom));
-        assert!(crate::device_version::check(crate::device::tb520fu(), custom).is_err());
+        assert_eq!(
+            crate::device_version::describe(crate::device::tb520fu(), custom),
+            None
+        );
         assert_eq!(
             summary(&[("com.android.build.system.fingerprint", system)])
                 .version_fingerprint()

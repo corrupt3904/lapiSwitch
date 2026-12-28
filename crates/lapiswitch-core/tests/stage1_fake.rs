@@ -38,6 +38,7 @@ fn backup_layout_records_only_the_current_format() {
         names.sort();
         let mut expected = vec![
             backup::IDENTITY_NAME.to_owned(),
+            format!("abl{}.img", slot.suffix()),
             "devinfo.img".into(),
             "gpt_main4.bin".into(),
             "misc.img".into(),
@@ -82,7 +83,8 @@ fn backups_from_other_format_versions_are_rejected() {
         (5, "recovery_deviceinfo_v3"),
         (6, "recovery_deviceinfo_v4"),
         (7, "recovery_deviceinfo_v5"),
-        (backup::MANIFEST_VERSION, "recovery_deviceinfo_v5"),
+        (8, "recovery_deviceinfo_v6"),
+        (backup::MANIFEST_VERSION, "recovery_deviceinfo_v6"),
     ] {
         let mut old = current.clone();
         old["version"] = version.into();
@@ -115,7 +117,12 @@ fn backups_from_other_format_versions_are_rejected() {
 
 #[test]
 fn every_recovery_original_is_mandatory() {
-    for missing in ["recovery_a.img", "misc.img", "vendor_boot_a.img"] {
+    for missing in [
+        "abl_a.img",
+        "recovery_a.img",
+        "misc.img",
+        "vendor_boot_a.img",
+    ] {
         let out = tempfile::tempdir().unwrap();
         let mut device = Fake::with_recovery(600, true);
         let backup = device.backup(out.path(), Slot::A);
@@ -278,30 +285,59 @@ fn a_tb522fu_backup_uses_its_own_rules_and_keeps_the_country_partition() {
 }
 
 #[test]
-fn tb522fu_country_partition_size_and_build_date_ceiling_are_enforced_before_backup() {
+fn tb522fu_country_partition_size_and_abl_are_checked_before_backup() {
+    use lapiswitch_core::abl::NoAvbState;
     let tb522fu = lapiswitch_core::device::Device::find("TB522FU").unwrap();
-    for (sectors, build, expected) in [
-        (255, "10.028.260924C", "oemowninfo"),
-        (256, "10.107.261126C", "2026-11-25"),
-        (256, "11.104.261021W", "2026-10-20"),
+    // A build date far above the old ceilings has no say: only the ABL does.
+    for (sectors, build, abl, expected) in [
+        (
+            255,
+            "10.028.260924C",
+            Some(NoAvbState::Vulnerable),
+            "oemowninfo",
+        ),
+        (256, "10.999.270101C", Some(NoAvbState::Vulnerable), ""),
+        (256, "10.028.260924C", Some(NoAvbState::Patched), "NO_AVB"),
+        (
+            256,
+            "10.028.260924C",
+            Some(NoAvbState::NotPresent),
+            "NO_AVB",
+        ),
+        (256, "10.028.260924C", None, "cannot be analyzed"),
     ] {
         let out = tempfile::tempdir().unwrap();
         let mut device = tb522fu_fake(sectors, build);
+        device.set_abl(
+            "abl_a",
+            &match abl {
+                Some(state) => abl_image(state),
+                None => b"not an ABL image".to_vec(),
+            },
+        );
         let builder = BackupBuilder::create(
             out.path(),
             lapiswitch_core::state::Request::Edit,
             Some(tb522fu),
         )
         .unwrap();
-        let error = lapiswitch_core::stage1::take_backup(
+        let result = lapiswitch_core::stage1::take_backup(
             &mut device,
             &tb522fu_prepared(Slot::A),
             builder,
             &mut vec![],
-        )
-        .err()
-        .unwrap();
-        assert!(error.contains(expected), "{build}: {error}");
+        );
+        match result {
+            Ok(backup) => {
+                assert!(expected.is_empty(), "{build}: unexpectedly allowed");
+                let saved = std::fs::read(backup.file_path("abl_a.img").unwrap()).unwrap();
+                assert!(saved.starts_with(&abl_image(NoAvbState::Vulnerable)));
+            }
+            Err(error) => assert!(
+                !expected.is_empty() && error.contains(expected),
+                "{build} {abl:?}: {error}"
+            ),
+        }
         assert!(device.writes.is_empty());
     }
     // A TB520FU fingerprint is not the TB522FU the run prepared.

@@ -33,6 +33,8 @@ cbc = "0.2"
 sha2 = "0.11"
 crc32fast = "1"
 digest = "0.11"
+memchr = "2"
+lzma-rust2 = "0.26"
 
 ureq = { version = "3", features = ["json"] }
 zip = { version = "9", default-features = false, features = ["deflate"] }

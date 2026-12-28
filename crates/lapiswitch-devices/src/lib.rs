@@ -72,7 +72,9 @@ pub enum RegionCode {
 }
 
 /// How the installed firmware's version and region are read from the
-/// incremental of its build fingerprint.
+/// incremental of its build fingerprint. Used to describe the installed
+/// firmware and to read a firmware package's region; admission is decided
+/// by the installed ABL, not by these entries.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum VersionScheme {
     /// `ZUI_18.5.10.037_260408_ROW`: family, four-part version, region token.
@@ -81,21 +83,17 @@ pub enum VersionScheme {
     BuildDate,
 }
 
-/// One accepted kind of installed firmware and its optional ceiling.
+/// One kind of firmware version the device's fingerprints may name.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum InstalledFirmware {
     Version {
         region: RegionCode,
         family: &'static str,
-        /// Highest accepted version and its label; `None` accepts all.
-        max: Option<([u32; 4], &'static str)>,
     },
     BuildDate {
         region: RegionCode,
         /// Last letter of the incremental, e.g. `C` (PRC) or `W` (ROW).
         suffix: char,
-        /// Latest accepted build date (`YYYYMMDD`) and its label.
-        max: Option<(u32, &'static str)>,
     },
 }
 

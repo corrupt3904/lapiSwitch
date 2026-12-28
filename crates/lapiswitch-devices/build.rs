@@ -216,14 +216,8 @@ fn installed(doc: &DocumentMut) -> Result<String> {
     only(installed, &["scheme", "allow"], place)?;
     let scheme = string(installed, "scheme", place)?;
     let (scheme_code, keys): (&str, &[&str]) = match scheme {
-        "zui_version" => (
-            "VersionScheme::ZuiVersion",
-            &["region", "family", "max", "label"],
-        ),
-        "build_date" => (
-            "VersionScheme::BuildDate",
-            &["region", "suffix", "max", "label"],
-        ),
+        "zui_version" => ("VersionScheme::ZuiVersion", &["region", "family"]),
+        "build_date" => ("VersionScheme::BuildDate", &["region", "suffix"]),
         other => {
             return Err(format!(
                 "[installed]: 알 수 없는 scheme `{other}` (zui_version, build_date)"
@@ -239,40 +233,9 @@ fn installed(doc: &DocumentMut) -> Result<String> {
         let place = format!("[[installed.allow]] #{}", n + 1);
         only(entry, keys, &place)?;
         let region = region(string(entry, "region", &place)?, &place)?;
-        let label = match (entry.get("max"), entry.get("label")) {
-            (None, None) => None,
-            (Some(_), Some(label)) => Some(
-                label
-                    .as_str()
-                    .ok_or(format!("{place}: `label`은 문자열입니다."))?,
-            ),
-            _ => return Err(format!("{place}: `max`와 `label`은 함께 두어야 합니다.")),
-        };
-        let max = entry.get("max").and_then(Item::as_str);
-        if entry.contains_key("max") && max.is_none() {
-            return Err(format!("{place}: `max`는 문자열입니다."));
-        }
         let code = if scheme == "zui_version" {
             let family = string(entry, "family", &place)?;
-            let max = match max {
-                None => "None".to_owned(),
-                Some(max) => {
-                    let numbers: Vec<u32> = max
-                        .split('.')
-                        .map(|p| {
-                            p.parse()
-                                .map_err(|_| format!("{place}: `max` 버전 형식 오류 ({max})"))
-                        })
-                        .collect::<Result<_>>()?;
-                    let numbers: [u32; 4] = numbers
-                        .try_into()
-                        .map_err(|_| format!("{place}: `max`는 숫자 4개(a.b.c.d)여야 합니다."))?;
-                    format!("Some(({numbers:?}, {:?}))", label.unwrap())
-                }
-            };
-            format!(
-                "InstalledFirmware::Version {{ region: {region}, family: {family:?}, max: {max} }}"
-            )
+            format!("InstalledFirmware::Version {{ region: {region}, family: {family:?} }}")
         } else {
             let suffix = string(entry, "suffix", &place)?;
             if suffix.len() != 1 || !suffix.bytes().all(|b| b.is_ascii_uppercase()) {
@@ -280,25 +243,8 @@ fn installed(doc: &DocumentMut) -> Result<String> {
                     "{place}: `suffix`는 대문자 한 글자입니다 ({suffix})."
                 ));
             }
-            let max = match max {
-                None => "None".to_owned(),
-                Some(max) => {
-                    let digits: String = max.chars().filter(|c| *c != '-').collect();
-                    let valid = max.len() == 10
-                        && max.as_bytes()[4] == b'-'
-                        && max.as_bytes()[7] == b'-'
-                        && digits.len() == 8
-                        && digits.bytes().all(|b| b.is_ascii_digit());
-                    let date: u32 = digits.parse().unwrap_or(0);
-                    let (month, day) = (date / 100 % 100, date % 100);
-                    if !valid || !(1..=12).contains(&month) || !(1..=31).contains(&day) {
-                        return Err(format!("{place}: `max`는 YYYY-MM-DD 날짜입니다 ({max})."));
-                    }
-                    format!("Some(({date}, {:?}))", label.unwrap())
-                }
-            };
             format!(
-                "InstalledFirmware::BuildDate {{ region: {region}, suffix: {:?}, max: {max} }}",
+                "InstalledFirmware::BuildDate {{ region: {region}, suffix: {:?} }}",
                 suffix.chars().next().unwrap()
             )
         };

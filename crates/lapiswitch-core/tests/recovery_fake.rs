@@ -841,6 +841,9 @@ impl StageIo for Finish {
     fn read_avb(&mut self, n: &str, l: &mut Vec<String>) -> Result<Option<AvbSummary>, String> {
         self.inner.read_avb(n, l)
     }
+    fn read_abl(&mut self, n: &str, l: &mut Vec<String>) -> Result<Option<Vec<u8>>, String> {
+        self.inner.read_abl(n, l)
+    }
     fn scan(&mut self, l: &mut Vec<String>) -> Result<Vec<Partition>, String> {
         self.inner.scan(l)
     }
@@ -1595,6 +1598,9 @@ impl StageIo for RestoreDisk {
     fn read_avb(&mut self, n: &str, l: &mut Vec<String>) -> Result<Option<AvbSummary>, String> {
         self.0.read_avb(n, l)
     }
+    fn read_abl(&mut self, n: &str, l: &mut Vec<String>) -> Result<Option<Vec<u8>>, String> {
+        self.0.read_abl(n, l)
+    }
     fn scan(&mut self, l: &mut Vec<String>) -> Result<Vec<Partition>, String> {
         self.0.scan(l)
     }
@@ -2003,28 +2009,27 @@ fn vendor_boot_is_mandatory_and_bound_to_the_backed_up_slot() {
 }
 
 #[test]
-fn s3_device_version_gate_uses_active_slot_before_partition_backup() {
+fn s3_abl_gate_uses_active_slot_before_partition_backup() {
+    use lapiswitch_core::abl::NoAvbState;
     for slot in [Slot::A, Slot::B] {
-        for (version, allowed) in [
-            ("ZUXOS_1.5.10.186_260408_PRC", true),
-            ("ZUXOS_1.5.10.187_260408_PRC", false),
-            ("ZUI_18.5.10.037_260408_ROW", true),
-            ("ZUI_18.5.10.038_260408_ROW", false),
-            ("ZUI_16.1.10.027_241129_PRC", true),
-            ("UNKNOWN_ROW", false),
+        for (active, inactive, allowed) in [
+            (Some(NoAvbState::Vulnerable), NoAvbState::Patched, true),
+            (Some(NoAvbState::Patched), NoAvbState::Vulnerable, false),
+            (Some(NoAvbState::NotPresent), NoAvbState::Vulnerable, false),
+            (None, NoAvbState::Vulnerable, false),
         ] {
             let dir = tempfile::tempdir().unwrap();
             let mut d = Fake::with_recovery(600, true);
             // Fail immediately if any retained boot backup is attempted.
             d.fail_dump = Some(format!("boot{}", slot.suffix()));
-            d.fingerprints.insert(
-                format!("vbmeta_system{}", slot.suffix()),
-                format!("qti/TB520FU/TB520FU:16/BUILD/{version}:user/release-keys"),
-            );
-            d.fingerprints.insert(
-                format!("vbmeta_system{}", slot.other().suffix()),
-                "qti/TB520FU/TB520FU:16/BUILD/ZUI_99.0.0.0_260408_ROW:user/release-keys".into(),
-            );
+            let active_name = format!("abl{}", slot.suffix());
+            let inactive_name = format!("abl{}", slot.other().suffix());
+            // The inactive slot's ABL must never decide the verdict.
+            d.set_abl(&inactive_name, &abl_image(inactive));
+            match active {
+                Some(state) => d.set_abl(&active_name, &abl_image(state)),
+                None => d.abl_missing = true,
+            }
             let builder = BackupBuilder::create(
                 dir.path(),
                 lapiswitch_core::state::Request::Edit,
@@ -2041,13 +2046,68 @@ fn s3_device_version_gate_uses_active_slot_before_partition_backup() {
             assert_eq!(
                 result.is_ok(),
                 allowed,
-                "{slot:?} {version}: {:?}",
+                "{slot:?} {active:?}: {:?}",
                 result.as_ref().err()
             );
             assert!(d.writes.is_empty());
-            if !allowed {
-                assert_eq!(std::fs::read_dir(folder).unwrap().count(), 0);
+            match result {
+                Ok(backup) => {
+                    let saved = std::fs::read(
+                        backup
+                            .file_path(&format!("abl{}.img", slot.suffix()))
+                            .unwrap(),
+                    )
+                    .unwrap();
+                    assert!(saved.starts_with(&abl_image(NoAvbState::Vulnerable)));
+                }
+                Err(_) => assert_eq!(std::fs::read_dir(folder).unwrap().count(), 0),
             }
+        }
+    }
+}
+
+#[test]
+fn s3_abl_gate_refuses_unreadable_unanalyzable_and_changed_abl() {
+    use lapiswitch_core::abl::NoAvbState;
+    for fault in ["read", "analysis", "changed"] {
+        let dir = tempfile::tempdir().unwrap();
+        let mut d = Fake::with_recovery(600, true);
+        match fault {
+            "read" => d.fail_abl = Some("EDL transfer failed".into()),
+            "analysis" => d.set_abl("abl_a", b"not an ABL image"),
+            // The gate sees a vulnerable ABL but the backup dumps another one.
+            _ => {
+                d.set_abl("abl_a", &abl_image(NoAvbState::Patched));
+                d.abl_override
+                    .insert("abl_a".into(), abl_image(NoAvbState::Vulnerable));
+            }
+        }
+        let builder = BackupBuilder::create(
+            dir.path(),
+            lapiswitch_core::state::Request::Edit,
+            Some(tb520fu()),
+        )
+        .unwrap();
+        let folder = builder.partition_dir().to_owned();
+        let error = stage1::take_backup(
+            &mut d,
+            &prepared(Slot::A, lapiswitch_core::prepare::Connection::Adb),
+            builder,
+            &mut vec![],
+        )
+        .err()
+        .unwrap();
+        assert!(d.writes.is_empty());
+        match fault {
+            "read" => assert!(error.contains("EDL transfer failed"), "{error}"),
+            "analysis" => assert!(error.contains("cannot be analyzed"), "{error}"),
+            _ => {
+                assert!(error.contains("differs from the ABL"), "{error}");
+                assert!(!folder.join("manifest.json").exists());
+            }
+        }
+        if fault != "changed" {
+            assert_eq!(std::fs::read_dir(&folder).unwrap().count(), 0, "{fault}");
         }
     }
 }
@@ -2186,14 +2246,12 @@ fn a_connection_that_returns_after_the_deadline_cannot_hand_off_to_writes() {
 }
 
 #[test]
-fn s3_system_ext_version_and_custom_rom_consent_are_separate_from_stock_ceiling() {
+fn s3_version_and_custom_rom_fingerprints_do_not_gate_the_backup() {
     for slot in [Slot::A, Slot::B] {
-        for (incremental, answer, expected, prompts) in [
-            ("ZUI_18.5.10.037_260929_ROW", false, true, 0),
-            ("ZUI_18.5.10.038_260929_ROW", true, false, 0),
-            ("ZUXOS_1.5.10.187_260929_PRC", true, false, 0),
-            ("GSI_TEST", false, false, 1),
-            ("GSI_TEST", true, true, 1),
+        for incremental in [
+            "ZUI_18.5.10.038_260929_ROW",
+            "ZUXOS_1.5.10.187_260929_PRC",
+            "GSI_TEST",
         ] {
             let dir = tempfile::tempdir().unwrap();
             let mut d = Fake::with_recovery(600, true);
@@ -2211,31 +2269,15 @@ fn s3_system_ext_version_and_custom_rom_consent_are_separate_from_stock_ceiling(
                 Some(tb520fu()),
             )
             .unwrap();
-            let folder = builder.partition_dir().to_owned();
-            let mut called = 0;
-            let result = stage1::take_backup_with_confirmation(
+            let backup = stage1::take_backup(
                 &mut d,
                 &prepared(slot, lapiswitch_core::prepare::Connection::Adb),
                 builder,
-                &mut || {
-                    called += 1;
-                    Ok(answer)
-                },
                 &mut vec![],
-            );
-            assert_eq!(called, prompts);
-            assert_eq!(
-                result.is_ok(),
-                expected,
-                "{incremental} {answer}: {:?}",
-                result.as_ref().err()
-            );
+            )
+            .unwrap_or_else(|error| panic!("{incremental}: {error}"));
             assert!(d.writes.is_empty());
-            if let Ok(backup) = result {
-                assert_eq!(backup.manifest().fingerprint, ext);
-            } else {
-                assert_eq!(std::fs::read_dir(folder).unwrap().count(), 0);
-            }
+            assert_eq!(backup.manifest().fingerprint, ext);
         }
     }
 }

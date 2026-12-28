@@ -70,6 +70,9 @@ impl StageIo for NativeWorkflow {
     ) -> Result<Option<AvbSummary>, String> {
         self.stage()?.read_avb(name, log)
     }
+    fn read_abl(&mut self, name: &str, log: &mut Vec<String>) -> Result<Option<Vec<u8>>, String> {
+        self.stage()?.read_abl(name, log)
+    }
     fn scan(&mut self, log: &mut Vec<String>) -> Result<Vec<Partition>, String> {
         self.stage()?.scan(log)
     }

@@ -1,6 +1,7 @@
 //! `lapiswitch-core` — the TB520FU PRC ↔ ROW region-change sequence, shared by
 //! the GUI and the development CLI.
 
+pub mod abl;
 pub mod avb_info;
 pub mod backup;
 pub mod country;

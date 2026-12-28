@@ -12,6 +12,8 @@ avbtool-rs = { workspace = true }
 thiserror = { workspace = true }
 sha2 = { workspace = true }
 crc32fast = { workspace = true }
+memchr = { workspace = true }
+lzma-rust2 = { workspace = true }
 chrono = { workspace = true }
 roxmltree = { workspace = true }
 tempfile = "3"

@@ -1,26 +1,15 @@
-//! Device firmware admission at S3, from the active slot's AVB fingerprint.
-//! This does not restrict the selected installation package or original restore.
+//! Describes the installed firmware from the active slot's AVB fingerprint.
+//! This is display-only: admission is decided by the installed ABL check.
 use crate::device::Device;
 use crate::region::Region;
 use lapiswitch_devices::{InstalledFirmware, VersionScheme};
 
-#[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
-pub enum VersionError {
-    #[error("{}", crate::msg!("core_version_unrecognized"))]
-    Unrecognized,
-    #[error("{}", crate::msg!("core_version_above_limit", display = .display, limit = .limit))]
-    AboveLimit {
-        display: String,
-        limit: &'static str,
-    },
-}
-
-/// Admission of the installed firmware: parse the incremental with the
-/// device's `[installed].scheme` and compare with its `[[installed.allow]]`.
-pub fn check(device: Device, fingerprint: &str) -> Result<String, VersionError> {
+/// Firmware text for logs, e.g. `ROW ZUI_18.5.10.037` or
+/// `PRC 10.107.261125C (2026-11-25)`; `None` when the fingerprint does not parse.
+pub fn describe(device: Device, fingerprint: &str) -> Option<String> {
     match device.version_scheme() {
-        VersionScheme::ZuiVersion => check_zui_version(device, fingerprint),
-        VersionScheme::BuildDate => check_build_date(device, fingerprint),
+        VersionScheme::ZuiVersion => describe_zui_version(device, fingerprint),
+        VersionScheme::BuildDate => describe_build_date(device, fingerprint),
     }
 }
 
@@ -65,58 +54,43 @@ fn incremental(fingerprint: &str) -> Option<&str> {
     build.next().is_none().then_some(incremental)
 }
 
-fn check_zui_version(device: Device, fingerprint: &str) -> Result<String, VersionError> {
-    let unknown = || VersionError::Unrecognized;
-    let incremental = incremental(fingerprint).ok_or_else(unknown)?;
-    let (prefix, region) = incremental.rsplit_once('_').ok_or_else(unknown)?;
+fn describe_zui_version(device: Device, fingerprint: &str) -> Option<String> {
+    let incremental = incremental(fingerprint)?;
+    let (prefix, region) = incremental.rsplit_once('_')?;
     let region = match region {
         "PRC" => Region::Prc,
         "ROW" => Region::Row,
-        _ => return Err(unknown()),
+        _ => return None,
     };
     let mut tokens = prefix.split('_');
-    let family = tokens.next().ok_or_else(unknown)?;
-    let raw = tokens.next().ok_or_else(unknown)?;
+    let family = tokens.next()?;
+    let raw = tokens.next()?;
     if let Some(date) = tokens.next()
         && (!matches!(date.len(), 6 | 8) || !date.bytes().all(|b| b.is_ascii_digit()))
     {
-        return Err(unknown());
+        return None;
     }
     if tokens.next().is_some() {
-        return Err(unknown());
+        return None;
     }
     let numbers: Vec<u32> = raw
         .split('.')
         .map(|p| {
             if p.is_empty() || !p.bytes().all(|b| b.is_ascii_digit()) {
-                return Err(unknown());
+                return None;
             }
-            p.parse().map_err(|_| unknown())
+            p.parse().ok()
         })
-        .collect::<Result<_, _>>()?;
-    let version: [u32; 4] = numbers.try_into().map_err(|_| unknown())?;
-    let limit = device
-        .installed_firmware()
-        .iter()
-        .find_map(|accepted| match accepted {
-            InstalledFirmware::Version {
-                region: r,
-                family: f,
-                max,
-            } if crate::device::region(*r) == region && *f == family => Some(*max),
-            _ => None,
-        })
-        .ok_or_else(unknown)?;
-    let display = format!("{} {family}_{raw}", region.token());
-    if let Some((ceiling, label)) = limit
-        && version > ceiling
-    {
-        return Err(VersionError::AboveLimit {
-            display,
-            limit: label,
-        });
-    }
-    Ok(display)
+        .collect::<Option<_>>()?;
+    let _version: [u32; 4] = numbers.try_into().ok()?;
+    let known = device.installed_firmware().iter().any(|accepted| {
+        matches!(
+            accepted,
+            InstalledFirmware::Version { region: r, family: f }
+                if crate::device::region(*r) == region && *f == family
+        )
+    });
+    known.then(|| format!("{} {family}_{raw}", region.token()))
 }
 
 /// `major.minor.YYMMDD<suffix>`, e.g. `10.028.260924C`: the incremental, the
@@ -141,37 +115,24 @@ fn build_date(fingerprint: &str) -> Option<(&str, char, u32)> {
     Some((incremental, char::from(tail[6]), date))
 }
 
-fn check_build_date(device: Device, fingerprint: &str) -> Result<String, VersionError> {
-    let unknown = || VersionError::Unrecognized;
-    let (incremental, suffix, date) = build_date(fingerprint).ok_or_else(unknown)?;
-    let (region, limit) = device
+fn describe_build_date(device: Device, fingerprint: &str) -> Option<String> {
+    let (incremental, suffix, date) = build_date(fingerprint)?;
+    let region = device
         .installed_firmware()
         .iter()
         .find_map(|accepted| match accepted {
             InstalledFirmware::BuildDate {
-                region,
-                suffix: s,
-                max,
-            } if *s == suffix => Some((crate::device::region(*region), *max)),
+                region, suffix: s, ..
+            } if *s == suffix => Some(crate::device::region(*region)),
             _ => None,
-        })
-        .ok_or_else(unknown)?;
-    let display = format!(
+        })?;
+    Some(format!(
         "{} {incremental} ({}-{:02}-{:02})",
         region.token(),
         date / 10000,
         date / 100 % 100,
         date % 100
-    );
-    if let Some((ceiling, label)) = limit
-        && date > ceiling
-    {
-        return Err(VersionError::AboveLimit {
-            display,
-            limit: label,
-        });
-    }
-    Ok(display)
+    ))
 }
 
 #[cfg(test)]
@@ -182,38 +143,29 @@ mod tests {
             "qti/TB520FU/TB520FU:16/BQ2A.250610.001-BP2A.250605.031.A3/{version}:user/release-keys"
         )
     }
+    fn mojito(value: &str) -> String {
+        format!("qti/TB522FU/TB522FU:17/CQ2A.260712.001/{value}:user/release-keys")
+    }
+
     #[test]
-    fn ceilings_are_numeric_inclusive_and_apply_to_device_region() {
-        for v in [
-            "ZUXOS_1.5.10.185_260408_PRC",
-            "ZUXOS_1.5.10.186_260408_PRC",
-            "ZUXOS_1.5.9.999_260408_PRC",
-            "ZUI_18.5.10.036_260408_ROW",
-            "ZUI_18.5.10.037_260408_ROW",
-            "ZUI_17.5.10.309_260528_ROW",
-            "ZUI_16.1.10.027_241129_ROW",
-            "ZUI_16.1.10.027_241129_PRC",
-            "ZUI_17.5.10.309_260528_PRC",
+    fn stock_versions_are_described_without_any_ceiling() {
+        for (v, described) in [
+            ("ZUXOS_1.5.10.186_260408_PRC", "PRC ZUXOS_1.5.10.186"),
+            ("ZUXOS_1.5.10.187_260408_PRC", "PRC ZUXOS_1.5.10.187"),
+            ("ZUI_18.5.10.037_260408_ROW", "ROW ZUI_18.5.10.037"),
+            ("ZUI_99.1.0.0_260408_ROW", "ROW ZUI_99.1.0.0"),
+            ("ZUI_16.1.10.027_241129_PRC", "PRC ZUI_16.1.10.027"),
         ] {
-            assert!(check(crate::device::tb520fu(), &fp(v)).is_ok(), "{v}");
-        }
-        for v in [
-            "ZUXOS_1.5.10.187_260408_PRC",
-            "ZUXOS_1.6.0.0_260408_PRC",
-            "ZUI_18.5.10.038_260408_ROW",
-            "ZUI_19.1.0.0_260408_ROW",
-        ] {
-            assert!(
-                matches!(
-                    check(crate::device::tb520fu(), &fp(v)),
-                    Err(VersionError::AboveLimit { .. })
-                ),
+            assert_eq!(
+                describe(crate::device::tb520fu(), &fp(v)).as_deref(),
+                Some(described),
                 "{v}"
             );
         }
     }
+
     #[test]
-    fn unidentified_or_conflicting_versions_never_pass() {
+    fn malformed_versions_are_not_described() {
         for v in [
             "ROW",
             "build_ROW",
@@ -224,52 +176,36 @@ mod tests {
             "ZUI_18.5.10.037_evil_ROW",
             "ZUI_18.5.10.037_260408_PRC_ROW",
         ] {
-            assert!(check(crate::device::tb520fu(), &fp(v)).is_err(), "{v}");
+            assert_eq!(describe(crate::device::tb520fu(), &fp(v)), None, "{v}");
         }
-        assert!(
-            check(
+        assert_eq!(
+            describe(
                 crate::device::tb520fu(),
                 "qti/TB520FU/TB520FU:16/ZUI_18.5.10.037_ROW:user/release-keys"
-            )
-            .is_err()
+            ),
+            None
         );
     }
-    fn mojito(value: &str) -> String {
-        format!("qti/TB522FU/TB522FU:17/CQ2A.260712.001/{value}:user/release-keys")
-    }
+
     #[test]
-    fn build_date_caps_are_inclusive_per_region_and_not_version_order() {
+    fn build_dates_are_described_with_their_suffix_region() {
         let device = crate::device::tb522fu();
-        for s in [
-            "15.026.260825C",
-            "10.028.260924C",
-            "99.999.260924C",
-            "11.055.260904W",
-            "10.999.260903W",
-            "10.067.261026C",
-            "10.076.261103C",
-            "10.107.261125C",
-            "11.104.261020W",
+        for (s, described) in [
+            ("10.107.261125C", "PRC 10.107.261125C (2026-11-25)"),
+            ("10.999.270101C", "PRC 10.999.270101C (2027-01-01)"),
+            ("11.104.261020W", "ROW 11.104.261020W (2026-10-20)"),
         ] {
-            assert!(check(device, &mojito(s)).is_ok(), "{s}");
-        }
-        // A ROW build ID can carry a second ID after a dash.
-        assert!(
-            check(
-                device,
-                "qti/TB522FU/TB522FU:17/CQ2A.260712.001-CP2A.260605.016/11.104.261020W:user/release-keys"
-            )
-            .is_ok()
-        );
-        for s in ["1.001.261126C", "11.104.261021W", "1.000.270101C"] {
-            assert!(
-                matches!(
-                    check(device, &mojito(s)),
-                    Err(VersionError::AboveLimit { .. })
-                ),
+            assert_eq!(
+                describe(device, &mojito(s)).as_deref(),
+                Some(described),
                 "{s}"
             );
         }
+        assert!(describe(
+            device,
+            "qti/TB522FU/TB522FU:17/CQ2A.260712.001-CP2A.260605.016/11.104.261020W:user/release-keys"
+        )
+        .is_some());
         for s in [
             "10.028.260231C",
             "10.028.260924X",
@@ -278,11 +214,7 @@ mod tests {
             "abc.028.260924C",
             "ZUI_18.5.10.037_260408_ROW",
         ] {
-            assert_eq!(
-                check(device, &mojito(s)),
-                Err(VersionError::Unrecognized),
-                "{s}"
-            );
+            assert_eq!(describe(device, &mojito(s)), None, "{s}");
         }
         assert_eq!(
             fingerprint_region(device, &mojito("10.028.260924C")),
@@ -294,8 +226,12 @@ mod tests {
         );
         assert_eq!(fingerprint_region(device, &mojito("11.055.260904X")), None);
         // Each device reads only its own scheme.
-        assert!(check(crate::device::tb520fu(), &mojito("10.028.260924C")).is_err());
+        assert_eq!(
+            describe(crate::device::tb520fu(), &mojito("10.028.260924C")),
+            None
+        );
     }
+
     #[test]
     fn version_fingerprint_region_is_a_whole_token() {
         let device = crate::device::tb520fu();

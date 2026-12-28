@@ -98,6 +98,40 @@ pub(crate) fn prepared(slot: Slot, mode: Connection) -> PrepareReport {
     }
 }
 
+/// Minimal one-section PE32+ whose section holds the NO_AVB markers of `state`.
+pub(crate) fn abl_image(state: lapiswitch_core::abl::NoAvbState) -> Vec<u8> {
+    use lapiswitch_core::abl::NoAvbState;
+    let mut payload = Vec::new();
+    match state {
+        NoAvbState::Vulnerable => {
+            payload.extend_from_slice(b"NoAVBLoadReqImage");
+            payload.extend("vbmeta_a".encode_utf16().flat_map(u16::to_le_bytes));
+            payload.extend_from_slice(b"LoadImageAndAuthVB2");
+        }
+        NoAvbState::Patched => payload.extend_from_slice(b"LoadImageAndAuthVB2"),
+        NoAvbState::NotPresent => payload.extend_from_slice(b"no vb2 marker here"),
+    }
+    const PE_HEADER: usize = 0x80;
+    const OPTIONAL_SIZE: usize = 0xf0;
+    const HEADERS: usize = 0x200;
+    let mut pe = vec![0u8; HEADERS + payload.len()];
+    pe[0..2].copy_from_slice(b"MZ");
+    pe[0x3c..0x40].copy_from_slice(&(PE_HEADER as u32).to_le_bytes());
+    pe[PE_HEADER..PE_HEADER + 4].copy_from_slice(b"PE\0\0");
+    pe[PE_HEADER + 6..PE_HEADER + 8].copy_from_slice(&1u16.to_le_bytes());
+    pe[PE_HEADER + 20..PE_HEADER + 22].copy_from_slice(&(OPTIONAL_SIZE as u16).to_le_bytes());
+    let optional = PE_HEADER + 24;
+    pe[optional..optional + 2].copy_from_slice(&0x20bu16.to_le_bytes());
+    pe[optional + 60..optional + 64].copy_from_slice(&(HEADERS as u32).to_le_bytes());
+    let section = optional + OPTIONAL_SIZE;
+    pe[section..section + 5].copy_from_slice(b".data");
+    pe[section + 12..section + 16].copy_from_slice(&0x1000u32.to_le_bytes());
+    pe[section + 16..section + 20].copy_from_slice(&(payload.len() as u32).to_le_bytes());
+    pe[section + 20..section + 24].copy_from_slice(&(HEADERS as u32).to_le_bytes());
+    pe[HEADERS..].copy_from_slice(&payload);
+    pe
+}
+
 pub(crate) struct Fake {
     pub(crate) disk: Vec<Vec<u8>>,
     pub(crate) snapshot: Vec<Partition>,
@@ -117,6 +151,10 @@ pub(crate) struct Fake {
     pub(crate) journal: Option<PathBuf>,
     pub(crate) journal_stages: Vec<TransactionStage>,
     pub(crate) tamper_on_write: Option<PathBuf>,
+    /// ABL bytes returned by `read_abl` instead of the disk contents.
+    pub(crate) abl_override: std::collections::HashMap<String, Vec<u8>>,
+    pub(crate) fail_abl: Option<String>,
+    pub(crate) abl_missing: bool,
 }
 
 impl Fake {
@@ -157,11 +195,15 @@ impl Fake {
             journal: None,
             journal_stages: vec![],
             tamper_on_write: None,
+            abl_override: Default::default(),
+            fail_abl: None,
+            abl_missing: false,
         }
     }
 
-    /// The base layout plus the Recovery, misc and vendor_boot partitions
-    /// every backup records; free sectors remain after vendor_boot_b.
+    /// The base layout plus the Recovery, misc, vendor_boot and ABL
+    /// partitions every backup records; free sectors remain after
+    /// vendor_boot_b. Both ABLs start as LTBox's vulnerable NO_AVB image.
     pub(crate) fn with_recovery(boot_sectors: u64, proinfo: bool) -> Self {
         let mut device = Self::new(boot_sectors, proinfo);
         device.snapshot.extend([
@@ -170,10 +212,31 @@ impl Fake {
             part("misc", 0, 70, 2),
             part("vendor_boot_a", 4, 1700, 4),
             part("vendor_boot_b", 4, 1710, 4),
+            part("abl_a", 4, 702, 4),
+            part("abl_b", 4, 710, 4),
         ]);
         device.original_gpt = gpt(&device.snapshot);
         device.disk[4][..device.original_gpt.len()].copy_from_slice(&device.original_gpt);
+        let vulnerable = abl_image(lapiswitch_core::abl::NoAvbState::Vulnerable);
+        for name in ["abl_a", "abl_b"] {
+            device.set_abl(name, &vulnerable);
+        }
         device
+    }
+
+    /// Replaces the disk contents of an ABL partition (zero-padded).
+    pub(crate) fn set_abl(&mut self, partition: &str, bytes: &[u8]) {
+        let p = self
+            .snapshot
+            .iter()
+            .find(|p| p.name == partition)
+            .expect("ABL partition")
+            .clone();
+        let start = p.start_sector as usize * SECTOR_SIZE;
+        let len = p.size_bytes().unwrap() as usize;
+        assert!(bytes.len() <= len);
+        self.disk[p.lun as usize][start..start + len].fill(0);
+        self.disk[p.lun as usize][start..start + bytes.len()].copy_from_slice(bytes);
     }
 
     /// Requires the Recovery partitions from `with_recovery`.
@@ -230,6 +293,30 @@ impl StageIo for Fake {
             }))
             .collect(),
         }))
+    }
+    fn read_abl(
+        &mut self,
+        partition: &str,
+        _: &mut Vec<String>,
+    ) -> Result<Option<Vec<u8>>, String> {
+        if let Some(error) = &self.fail_abl {
+            return Err(error.clone());
+        }
+        if self.abl_missing {
+            return Ok(None);
+        }
+        if let Some(bytes) = self.abl_override.get(partition) {
+            return Ok(Some(bytes.clone()));
+        }
+        match self.snapshot.iter().find(|p| p.name == partition) {
+            Some(p) => {
+                let start = p.start_sector as usize * SECTOR_SIZE;
+                Ok(Some(
+                    self.disk[p.lun as usize][start..start + p.size_bytes()? as usize].to_vec(),
+                ))
+            }
+            None => Ok(None),
+        }
     }
     fn scan(&mut self, _: &mut Vec<String>) -> Result<Vec<Partition>, String> {
         Ok(self.snapshot.clone())

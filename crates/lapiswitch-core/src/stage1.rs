@@ -29,6 +29,13 @@ pub trait StageIo {
         partition: &str,
         log: &mut Vec<String>,
     ) -> Result<Option<AvbSummary>, String>;
+    /// Reads one of the fixed ABL partitions (`abl_a` / `abl_b`); `None` when
+    /// the partition does not exist, `Err` for transport or I/O failures.
+    fn read_abl(
+        &mut self,
+        partition: &str,
+        log: &mut Vec<String>,
+    ) -> Result<Option<Vec<u8>>, String>;
     fn scan(&mut self, log: &mut Vec<String>) -> Result<Vec<Partition>, String>;
     fn validate_snapshot(&mut self, snapshot: &[Partition]) -> Result<(), String>;
     /// A scan omission alone cannot establish absence; only a definitive
@@ -67,6 +74,68 @@ fn identify<D: StageIo>(
     Ok((fingerprint, format!("{:?}", active.key_class())))
 }
 
+/// The installed ABL must still carry the unsigned NO_AVB fallback path
+/// (CVE-2026-24090, LTBox's byte-signature check). A missing, unreadable or
+/// undecided ABL is refused; the pass verdict stays a static hint in the log.
+fn check_abl<D: StageIo>(
+    device: &mut D,
+    slot: Slot,
+    log: &mut Vec<String>,
+) -> Result<Vec<u8>, String> {
+    let partition = format!("abl{}", slot.suffix());
+    let raw = match device.read_abl(&partition, log) {
+        Ok(Some(raw)) => raw,
+        Ok(None) => {
+            return Err(crate::msg!(
+                "core_abl_unreadable",
+                slot = slot.suffix(),
+                partition = partition,
+                error = crate::msg!("core_abl_not_found")
+            ));
+        }
+        Err(error) => {
+            return Err(crate::msg!(
+                "core_abl_unreadable",
+                slot = slot.suffix(),
+                partition = partition,
+                error = error
+            ));
+        }
+    };
+    match crate::abl::inspect_abl(&raw) {
+        Ok(crate::abl::NoAvbState::Vulnerable) => {
+            live!(
+                log,
+                "{}",
+                crate::msg!(
+                    "core_s3_abl_ok",
+                    slot = slot.suffix(),
+                    partition = partition
+                )
+            );
+            Ok(raw)
+        }
+        Ok(state) => {
+            let state = match state {
+                crate::abl::NoAvbState::Patched => "patched",
+                _ => "not_present",
+            };
+            Err(crate::msg!(
+                "core_abl_not_detected",
+                slot = slot.suffix(),
+                partition = partition,
+                state = state
+            ))
+        }
+        Err(error) => Err(crate::msg!(
+            "core_abl_unanalyzable",
+            slot = slot.suffix(),
+            partition = partition,
+            error = error
+        )),
+    }
+}
+
 fn dump<D: StageIo>(
     device: &mut D,
     part: &Partition,
@@ -101,54 +170,35 @@ fn country_partition(device: Device, snapshot: &[Partition]) -> Result<Option<Pa
 }
 
 /// Caller saves the ADB identity in the builder directory before S2; this
-/// function adds the mandatory original partitions to it.
+/// function checks the installed ABL for the NO_AVB path and then adds the
+/// mandatory original partitions, including that active-slot ABL, to it.
 pub fn take_backup<D: StageIo>(
     device: &mut D,
     prepared: &PrepareReport,
-    builder: BackupBuilder,
-    log: &mut Vec<String>,
-) -> Result<VerifiedBackup, String> {
-    take_backup_with_confirmation(device, prepared, builder, &mut || Ok(false), log)
-}
-
-/// Only unrecognized ROM metadata is overridable, with an explicit answer
-/// before partition backup/staging. Known stock versions above the ceiling
-/// and model/transport failures never reach this confirmation.
-pub fn take_backup_with_confirmation<D: StageIo>(
-    device: &mut D,
-    prepared: &PrepareReport,
     mut builder: BackupBuilder,
-    confirm_unrecognized: &mut dyn FnMut() -> Result<bool, String>,
     log: &mut Vec<String>,
 ) -> Result<VerifiedBackup, String> {
     device.ensure_single_target()?;
     live!(log, "{}", crate::msg!("core_s3_backup_start"));
     let (fingerprint, key) = identify(device, prepared.device, prepared.slot, log)?;
     live!(log, "{}", crate::msg!("core_s3_key", key = key));
-    match crate::device_version::check(prepared.device, &fingerprint) {
-        Ok(version) => live!(
+    match crate::device_version::describe(prepared.device, &fingerprint) {
+        Some(version) => live!(
             log,
             "{}",
             crate::msg!(
-                "core_s3_version_ok",
+                "core_s3_version",
                 slot = prepared.slot.suffix(),
                 version = version
             )
         ),
-        Err(crate::device_version::VersionError::Unrecognized) => {
-            live!(
-                log,
-                "{}",
-                crate::msg!("core_s3_unrecognized", fingerprint = fingerprint)
-            );
-            if !confirm_unrecognized()? {
-                return Err(crate::msg!("core_s3_unrecognized_cancelled"));
-            }
-            live!(log, "{}", crate::msg!("core_s3_unrecognized_continued"));
-            device.ensure_single_target()?;
-        }
-        Err(error) => return Err(error.to_string()),
+        None => live!(
+            log,
+            "{}",
+            crate::msg!("core_s3_version_unknown", fingerprint = fingerprint)
+        ),
     }
+    let gate_abl = check_abl(device, prepared.slot, log)?;
     let snapshot = device.scan(log)?;
     storage::find_partition(&snapshot, "vbmeta_a", 4)?;
     let devinfo = storage::find_partition(&snapshot, "devinfo", 4)?.clone();
@@ -206,11 +256,23 @@ pub fn take_backup_with_confirmation<D: StageIo>(
             )?
             .clone(),
         ),
+        Some(
+            storage::find_partition(&snapshot, &format!("abl{}", prepared.slot.suffix()), 4)?
+                .clone(),
+        ),
     ];
     for part in originals.into_iter().flatten() {
         let filename = format!("{}.img", part.name);
         dump(device, &part, &builder.partition_dir().join(&filename), log)?;
         builder.record(&filename, Some(part))?;
+    }
+    let abl_name = format!("abl{}.img", prepared.slot.suffix());
+    let (_, saved_abl) = backup::hash_file(&builder.partition_dir().join(&abl_name), None)?;
+    if saved_abl != backup::digest_bytes(&gate_abl) {
+        return Err(crate::msg!(
+            "core_abl_backup_differs",
+            partition = abl_name.trim_end_matches(".img")
+        ));
     }
     if let Some(raw) = &prepared.identity {
         builder.save_identity(raw)?;

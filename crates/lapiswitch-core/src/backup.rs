@@ -21,8 +21,8 @@ pub const MANIFEST_NAME: &str = "manifest.json";
 pub const IDENTITY_NAME: &str = "adb_identity.txt";
 pub const PARTITION_DIR: &str = "Partition";
 /// The only backup format this version writes, verifies or restores.
-pub const MANIFEST_VERSION: u8 = 8;
-pub const MANIFEST_OPERATION: &str = "recovery_deviceinfo_v6";
+pub const MANIFEST_VERSION: u8 = 9;
+pub const MANIFEST_OPERATION: &str = "recovery_deviceinfo_v7";
 
 /// Keep image dumps and scratch files inside the backup, never through a
 /// substituted directory link.
@@ -441,6 +441,7 @@ impl VerifiedBackup {
         }
         let mut required = HashSet::from([
             "gpt_main4.bin".to_owned(),
+            format!("abl{}.img", manifest.slot.suffix()),
             "devinfo.img".into(),
             "persist.img".into(),
             format!("recovery{}.img", manifest.slot.suffix()),
@@ -513,6 +514,7 @@ impl VerifiedBackup {
             (format!("recovery{}", manifest.slot.suffix()), 4),
             ("misc".into(), 0),
             (format!("vendor_boot{}", manifest.slot.suffix()), 4),
+            (format!("abl{}", manifest.slot.suffix()), 4),
         ] {
             let part = storage::find_partition(&manifest.snapshot, &name, lun)?;
             if self.entry(&format!("{name}.img"))?.partition.as_ref() != Some(part) {

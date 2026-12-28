@@ -218,7 +218,6 @@ enum Message {
     /// A step of a reboot prompt's countdown.
     RebootFrame(std::time::Instant),
     ConfirmEdlStart(bool),
-    ConfirmUnrecognizedFirmware(bool),
     ConfirmRollbackReset(bool),
     Close,
     Stay,
@@ -314,7 +313,6 @@ struct App {
     /// last drawn at.
     reboot_deadline: Option<(std::time::Instant, std::time::Instant)>,
     edl_confirmation: Option<Sender<bool>>,
-    firmware_confirmation: Option<Sender<bool>>,
     /// Keep-mode rollback prompt: comparison details and the worker's answer.
     rollback_confirmation: Option<(String, Sender<bool>)>,
     /// The live DeviceInfo editor while the tablet waits in TWRP.
@@ -422,7 +420,6 @@ impl App {
             reboot_confirmation: None,
             reboot_deadline: None,
             edl_confirmation: None,
-            firmware_confirmation: None,
             rollback_confirmation: None,
             editor: None,
             parsed: None,
@@ -830,7 +827,6 @@ impl App {
         self.reboot_confirmation = None;
         self.reboot_deadline = None;
         self.edl_confirmation = None;
-        self.firmware_confirmation = None;
         self.rollback_confirmation = None;
         self.editor = None;
         self.dump_folder = None;
@@ -1055,11 +1051,6 @@ impl App {
             Message::ConfirmStopWait(ticket) => self.confirm_wait_stop(ticket),
             Message::ConfirmEdlStart(proceed) => {
                 if let Some(tx) = self.edl_confirmation.take() {
-                    let _ = tx.send(proceed);
-                }
-            }
-            Message::ConfirmUnrecognizedFirmware(proceed) => {
-                if let Some(tx) = self.firmware_confirmation.take() {
                     let _ = tx.send(proceed);
                 }
             }
@@ -1612,16 +1603,6 @@ impl App {
     }
     fn event(&mut self, event: Event) {
         match event {
-            Event::ConfirmUnrecognizedFirmware(tx) => {
-                if self.activity == Some(Activity::Run)
-                    && matches!(
-                        self.run_kind,
-                        RunKind::Convert | RunKind::Edit | RunKind::Dump
-                    )
-                {
-                    self.firmware_confirmation = Some(tx);
-                }
-            }
             Event::EditDeviceInfo(layout, before, tx) => {
                 if self.activity == Some(Activity::Run) && self.run_kind != RunKind::Restore {
                     self.editor = Some(editor::Editor::new(layout, before, tx));
@@ -1800,7 +1781,6 @@ impl App {
                 self.reboot_confirmation = None;
                 self.reboot_deadline = None;
                 self.edl_confirmation = None;
-                self.firmware_confirmation = None;
                 self.rollback_confirmation = None;
                 self.editor = None;
                 self.recovery_transition = None;
@@ -2195,12 +2175,6 @@ impl App {
             "options-country" => {
                 self.page = Page::Firmware;
                 let _ = self.update(Message::Next);
-            }
-            "custom-firmware-warning" => {
-                self.reset_progress(RunKind::Convert);
-                self.progress.step(Step::Backup);
-                let (tx, _) = mpsc::channel();
-                self.firmware_confirmation = Some(tx);
             }
             "edl-start-warning" => {
                 self.page = Page::Progress;
@@ -3961,34 +3935,6 @@ mod tests {
             serde_json::from_str::<FlashOptions>(r#"{"country":null,"rollback_mode":"KEEP"}"#)
                 .is_err()
         );
-    }
-    #[test]
-    fn custom_rom_confirmation_requires_an_explicit_answer_and_is_cleared_on_finish() {
-        for answer in [false, true] {
-            let mut app = App::base(true);
-            app.reset_progress(RunKind::Convert);
-            let (tx, rx) = mpsc::channel();
-            app.event(Event::ConfirmUnrecognizedFirmware(tx));
-            let _ = app.update(Message::Tick);
-            assert!(app.firmware_confirmation.is_some());
-            assert!(rx.try_recv().is_err());
-            let _ = app.update(Message::ConfirmUnrecognizedFirmware(answer));
-            assert_eq!(rx.try_recv(), Ok(answer));
-            assert!(app.firmware_confirmation.is_none());
-            let (tx, rx) = mpsc::channel();
-            app.event(Event::ConfirmUnrecognizedFirmware(tx));
-            app.event(Event::Finished(Err("aborted".into())));
-            assert!(app.firmware_confirmation.is_none());
-            assert!(rx.recv().is_err());
-        }
-        for kind in [RunKind::Resume, RunKind::Restore] {
-            let mut app = App::base(true);
-            app.reset_progress(kind);
-            let (tx, rx) = mpsc::channel();
-            app.event(Event::ConfirmUnrecognizedFirmware(tx));
-            assert!(app.firmware_confirmation.is_none());
-            assert!(rx.recv().is_err());
-        }
     }
     #[test]
     fn recovery_wait_and_write_keep_explicit_reboot_confirmation() {

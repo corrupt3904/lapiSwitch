@@ -828,35 +828,6 @@ pub(super) fn view(app: &App) -> Element<'_, Message> {
             )
             .max_width(560),
         )
-    } else if app.firmware_confirmation.is_some() {
-        Some(
-            panel(
-                column![
-                    label(app.tr("view_stock_firmware_could_not_be_verified"))
-                        .size(25)
-                        .color(danger()),
-                    label(app.tr("view_the_device_firmware_could_not_pass")).color(danger()),
-                    row![
-                        space().width(Fill),
-                        action(
-                            app.tr("archive_cancel"),
-                            Message::ConfirmUnrecognizedFirmware(false),
-                            true
-                        )
-                        .style(soft_style),
-                        action(
-                            app.tr("view_continue"),
-                            Message::ConfirmUnrecognizedFirmware(true),
-                            true
-                        ),
-                    ]
-                    .spacing(12),
-                ]
-                .spacing(20),
-            )
-            .style(fluent::warning_dialog_style)
-            .max_width(620),
-        )
     } else if let Some((details, _)) = &app.rollback_confirmation {
         Some(
             panel(

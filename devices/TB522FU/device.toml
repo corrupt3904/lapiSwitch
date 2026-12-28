@@ -15,22 +15,19 @@ required_images = ["vbmeta_system.img", "vendor_boot.img", "boot.img", "vbmeta.i
 # The region is read from the build_region property of the product_region node in the vendor_boot DTB.
 region_marker = "product_region/build_region"
 
-# Accepted range of the firmware installed on the device.
-# build_date: the YYMMDD date and region letter (C=PRC, W=ROW) at the end of the build number; accepted up to the max date.
+# How the installed firmware's version and region are read from its fingerprint.
+# build_date: the YYMMDD date and region letter (C=PRC, W=ROW) at the end of the build number.
+# Admission is decided by the installed ABL's NO_AVB path check, not by the firmware version.
 [installed]
 scheme = "build_date"
 
 [[installed.allow]]
 region = "PRC"
 suffix = "C"
-max = "2026-11-25"
-label = "2026-11-25 (10.107.261125C)"
 
 [[installed.allow]]
 region = "ROW"
 suffix = "W"
-max = "2026-10-20"
-label = "2026-10-20 (11.104.261020W)"
 
 # Official TWRP release to use. Its size and SHA-256 are checked on every use.
 [twrp]
