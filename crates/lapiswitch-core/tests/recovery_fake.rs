@@ -104,6 +104,30 @@ fn pinned_twrp_stages_only_active_recovery_and_rolls_back_a_failed_transfer() {
 }
 
 #[test]
+fn a_replaced_active_abl_is_restored_while_an_unchanged_one_is_left() {
+    use lapiswitch_core::abl::{self, NoAvbState};
+    // Unchanged (the device was already vulnerable): the ABL is not rewritten.
+    let mut s = Setup::new(Slot::A, RollbackMode::Reset);
+    recovery_flow::restore_originals(&mut s.disk, &s.backup, &mut vec![]).unwrap();
+    assert!(!s.disk.writes.iter().any(|p| p.name == "abl_a"));
+
+    // Replaced on the device, as a user-supplied ABL would be: the backup's
+    // device original is written back, so the device leaves fully restored.
+    let mut s = Setup::new(Slot::A, RollbackMode::Reset);
+    let original = s.disk.bytes("abl_a").to_vec();
+    s.disk
+        .set_abl("abl_a", &abl_image_named(NoAvbState::Vulnerable, "lapis"));
+    assert_ne!(s.disk.bytes("abl_a"), original.as_slice());
+    recovery_flow::restore_originals(&mut s.disk, &s.backup, &mut vec![]).unwrap();
+    assert!(s.disk.writes.iter().any(|p| p.name == "abl_a"));
+    assert_eq!(s.disk.bytes("abl_a"), original.as_slice());
+    assert_eq!(
+        abl::inspect_abl(s.disk.bytes("abl_a")),
+        Ok(NoAvbState::Vulnerable)
+    );
+}
+
+#[test]
 fn firmware_boundary_blocks_original_restore() {
     let mut s = Setup::new(Slot::A, RollbackMode::Reset);
     recovery_flow::checkpoint(&mut s.state, &s.store, Phase::FirmwareWriting).unwrap();
@@ -450,7 +474,9 @@ impl Setup {
         report.identity = Some(lapiswitch_core::prepare::identity_record(
             device, slot, "FAKE0001",
         ));
-        let backup = stage1::take_backup(&mut disk, &report, builder, &mut vec![]).unwrap();
+        let backup =
+            stage1::take_backup(&mut disk, &report, builder, &mut |_| Ok(None), &mut vec![])
+                .unwrap();
         state.bind_backup(&backup).unwrap();
         backup.mark(TransactionStage::S4Done).unwrap();
         recovery_flow::checkpoint(&mut state, &store, Phase::RecoveryWaiting).unwrap();
@@ -2041,6 +2067,7 @@ fn s3_abl_gate_uses_active_slot_before_partition_backup() {
                 &mut d,
                 &prepared(slot, lapiswitch_core::prepare::Connection::Adb),
                 builder,
+                &mut |_| Ok(None),
                 &mut vec![],
             );
             assert_eq!(
@@ -2093,6 +2120,7 @@ fn s3_abl_gate_refuses_unreadable_unanalyzable_and_changed_abl() {
             &mut d,
             &prepared(Slot::A, lapiswitch_core::prepare::Connection::Adb),
             builder,
+            &mut |_| Ok(None),
             &mut vec![],
         )
         .err()
@@ -2136,10 +2164,15 @@ fn a_refused_abl_returns_an_android_start_to_android_and_an_edl_start_to_edl() {
                 )
                 .unwrap();
                 let mut log = vec![];
-                let error =
-                    stage1::take_backup(&mut d, &prepared(Slot::A, started_in), builder, &mut log)
-                        .err()
-                        .unwrap();
+                let error = stage1::take_backup(
+                    &mut d,
+                    &prepared(Slot::A, started_in),
+                    builder,
+                    &mut |_| Ok(None),
+                    &mut log,
+                )
+                .err()
+                .unwrap();
                 // A failed reboot is only logged; the refusal stays the error.
                 assert!(error.contains("abl_a"), "{fault}: {error}");
                 assert_eq!(d.resets, resets, "{started_in:?} {fault}");
@@ -2185,6 +2218,7 @@ fn edl_backups_bind_the_gpt_slot_and_do_not_require_an_adb_identity() {
                 &mut disk,
                 &prepared(slot, lapiswitch_core::prepare::Connection::Edl),
                 builder,
+                &mut |_| Ok(None),
                 &mut vec![],
             );
             assert_eq!(backup.is_ok(), !changed);
@@ -2315,6 +2349,7 @@ fn s3_version_and_custom_rom_fingerprints_do_not_gate_the_backup() {
                 &mut d,
                 &prepared(slot, lapiswitch_core::prepare::Connection::Adb),
                 builder,
+                &mut |_| Ok(None),
                 &mut vec![],
             )
             .unwrap_or_else(|error| panic!("{incremental}: {error}"));

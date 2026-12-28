@@ -879,6 +879,37 @@ pub(super) fn view(app: &App) -> Element<'_, Message> {
             .width(Fill)
             .height(Fill),
         )
+    } else if let Some((reason, _)) = &app.bootloader_prompt {
+        Some(
+            panel(
+                column![
+                    label(app.tr("view_bootloader_refused"))
+                        .size(25)
+                        .color(danger()),
+                    small(reason.clone()),
+                    label(app.tr("view_bootloader_refused_body")),
+                    label(app.tr("view_bootloader_stop_reboots")),
+                    row![
+                        space().width(Fill),
+                        action(
+                            app.tr("view_bootloader_stop"),
+                            Message::ChooseBootloaderStop,
+                            true
+                        )
+                        .style(soft_style),
+                        action(
+                            app.tr("view_bootloader_pick"),
+                            Message::ChooseBootloaderPick,
+                            true
+                        )
+                    ]
+                    .spacing(12),
+                ]
+                .spacing(20),
+            )
+            .style(fluent::warning_dialog_style)
+            .max_width(640),
+        )
     } else if app.edl_confirmation.is_some() {
         Some(
             panel(

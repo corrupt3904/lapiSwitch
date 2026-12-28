@@ -265,6 +265,7 @@ fn a_tb522fu_backup_uses_its_own_rules_and_keeps_the_country_partition() {
             &mut device,
             &tb522fu_prepared(slot),
             builder,
+            &mut |_| Ok(None),
             &mut vec![],
         )
         .unwrap();
@@ -282,6 +283,49 @@ fn a_tb522fu_backup_uses_its_own_rules_and_keeps_the_country_partition() {
     let out = tempfile::tempdir().unwrap();
     let backup = Fake::with_recovery(600, true).backup(out.path(), Slot::A);
     assert!(backup.file_path("oemowninfo.img").is_err());
+}
+
+#[test]
+fn a_chosen_user_abl_is_flashed_after_the_device_original_is_backed_up() {
+    use lapiswitch_core::abl::{self, NoAvbState};
+    use lapiswitch_core::prepare::Connection;
+    let out = tempfile::tempdir().unwrap();
+    let mut device = Fake::with_recovery(600, true);
+    // The installed ABL is refused (patched), so the run asks for a file.
+    let patched = abl_image(NoAvbState::Patched);
+    device.set_abl("abl_a", &patched);
+    // The user picks a compatible, vulnerable TB520FU ABL (codename lapis).
+    let user = abl_image_named(NoAvbState::Vulnerable, "lapis");
+    let builder = BackupBuilder::create(
+        out.path(),
+        lapiswitch_core::state::Request::Edit,
+        Some(tb520fu()),
+    )
+    .unwrap();
+    let mut asked = 0;
+    let user_for_prompt = user.clone();
+    let backup = lapiswitch_core::stage1::take_backup(
+        &mut device,
+        &prepared(Slot::A, Connection::Adb),
+        builder,
+        &mut |_reason| {
+            asked += 1;
+            Ok(Some(user_for_prompt.clone()))
+        },
+        &mut vec![],
+    )
+    .unwrap();
+    assert_eq!(asked, 1, "the refused ABL should prompt exactly once");
+    // The backup kept the device original (patched), not the replacement.
+    let saved = std::fs::read(backup.file_path("abl_a.img").unwrap()).unwrap();
+    assert!(saved.starts_with(&patched));
+    assert!(abl::inspect_abl(&saved) == Ok(NoAvbState::Patched));
+    // The replacement was flashed to the active slot, which is now vulnerable.
+    assert!(device.writes.iter().any(|part| part.name == "abl_a"));
+    assert_eq!(
+        abl::inspect_abl(device.bytes("abl_a")),
+        Ok(NoAvbState::Vulnerable)
+    );
 }
 
 #[test]
@@ -325,6 +369,7 @@ fn tb522fu_country_partition_size_and_abl_are_checked_before_backup() {
             &mut device,
             &tb522fu_prepared(Slot::A),
             builder,
+            &mut |_| Ok(None),
             &mut vec![],
         );
         match result {
@@ -354,6 +399,7 @@ fn tb522fu_country_partition_size_and_abl_are_checked_before_backup() {
             &mut device,
             &tb522fu_prepared(Slot::A),
             builder,
+            &mut |_| Ok(None),
             &mut vec![]
         )
         .is_err()

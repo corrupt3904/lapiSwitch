@@ -49,11 +49,40 @@ pub enum AblError {
 /// Reads an ABL image (ELF container with an LZMA-compressed LinuxLoader, or
 /// a PE directly) and returns LTBox's NO_AVB verdict.
 pub fn inspect_abl(raw: &[u8]) -> Result<NoAvbState, AblError> {
+    Ok(no_avb_state(&linuxloader_pe(raw)?))
+}
+
+/// Extracts the LinuxLoader PE image an ABL carries (the same one `inspect_abl`
+/// judges), so a caller can also identify the device the image names.
+pub fn linuxloader_pe(raw: &[u8]) -> Result<Vec<u8>, AblError> {
     if raw.len() > MAX_INPUT_SIZE {
         return Err(AblError::Input);
     }
-    let pe = load_linuxloader(raw)?.ok_or(AblError::NoPe)?;
-    Ok(no_avb_state(&pe))
+    load_linuxloader(raw)?.ok_or(AblError::NoPe)
+}
+
+/// Whole-token, case-insensitive occurrences of `needle` in `data`, ported
+/// from LTBox `abl/device.rs`: a match must not abut an ASCII alphanumeric on
+/// either side, so `TB520FU` is not counted inside `TB520FUX`.
+pub fn count_token(data: &[u8], needle: &str) -> usize {
+    let needle = needle.as_bytes();
+    if needle.is_empty() || data.len() < needle.len() {
+        return 0;
+    }
+    let mut count = 0usize;
+    let mut index = 0usize;
+    while index + needle.len() <= data.len() {
+        let before_ok = index == 0 || !data[index - 1].is_ascii_alphanumeric();
+        let end = index + needle.len();
+        let after_ok = end == data.len() || !data[end].is_ascii_alphanumeric();
+        if before_ok && after_ok && data[index..end].eq_ignore_ascii_case(needle) {
+            count += 1;
+            index = end;
+        } else {
+            index += 1;
+        }
+    }
+    count
 }
 
 /// LTBox `load_linuxloader(raw, Decoder::LzmaRust, TieBreak::Last)`: the
@@ -385,6 +414,27 @@ mod tests {
                 Ok(NoAvbState::Patched)
             );
         }
+    }
+
+    #[test]
+    fn count_token_matches_whole_tokens_case_insensitively() {
+        // `_` is not alphanumeric, so `lapis` in `lapis_w` is a whole token too.
+        assert_eq!(count_token(b"\0lapis\0lapis_w\0LAPIS\0", "lapis"), 3);
+        // Abutting an alphanumeric on either side is not a whole-token match.
+        assert_eq!(count_token(b"TB520FUX TB520FU0", "TB520FU"), 0);
+        assert_eq!(count_token(b"path/mojito-row\0", "mojito"), 1);
+        assert_eq!(count_token(b"anything", ""), 0);
+        assert_eq!(count_token(b"ab", "abcdef"), 0);
+    }
+
+    #[test]
+    fn linuxloader_pe_returns_the_same_image_inspect_judges() {
+        let payload = markers(true, true, true);
+        let pe = synthetic_pe(&payload);
+        let extracted = linuxloader_pe(&pe).unwrap();
+        assert_eq!(no_avb_state(&extracted), NoAvbState::Vulnerable);
+        assert!(extracted.windows(payload.len()).any(|w| w == payload));
+        assert_eq!(linuxloader_pe(&[0x77; 4096]), Err(AblError::NoPe));
     }
 
     #[test]

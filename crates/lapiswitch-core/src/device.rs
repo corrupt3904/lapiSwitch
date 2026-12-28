@@ -72,6 +72,35 @@ impl Device {
     pub fn codename(self) -> &'static str {
         self.0.codename.expect("flow devices have a codename")
     }
+    /// Whether an ABL LinuxLoader PE names this device and no other more
+    /// strongly. Its model/codename token must appear and must not be matched
+    /// fewer times than any other known device's, so a TB520FU bootloader is
+    /// never taken for a TB522FU (or any other model). Used to gate a
+    /// user-supplied ABL before it is flashed.
+    pub fn abl_names(self, pe: &[u8]) -> bool {
+        let count = |token: &str| crate::abl::count_token(pe, token);
+        let mine = count(self.model()).max(count(self.codename()));
+        if mine == 0 {
+            return false;
+        }
+        // Every other device's identifiers: the other flow devices and the
+        // vendored model table, minus this device's own model and codename.
+        let is_mine = |token: &str| {
+            token.eq_ignore_ascii_case(self.model()) || token.eq_ignore_ascii_case(self.codename())
+        };
+        let others = Self::all()
+            .filter(|device| *device != self)
+            .flat_map(|device| [device.model(), device.codename()])
+            .chain(ltbox_core::model::SUPPORTED_MODELS)
+            .chain(ltbox_core::model::model_codenames().flat_map(|(codename, _)| [codename]));
+        let foreign_max = others
+            .filter(|token| !is_mine(token))
+            .map(count)
+            .max()
+            .unwrap_or(0);
+        mine > foreign_max
+    }
+
     /// A TWRP build names the device by its codename or, like the stock
     /// firmware, by its model.
     pub fn recovery_product(self, product: &str) -> bool {
@@ -170,6 +199,26 @@ mod tests {
             let error = dump_only.write_layout().err().unwrap();
             assert!(error.contains("only be dumped"), "{error}");
         }
+    }
+
+    #[test]
+    fn abl_names_identifies_this_device_and_refuses_another() {
+        let tb520 = tb520fu();
+        let tb522 = tb522fu();
+        // The model or codename, as a whole token, names the device.
+        assert!(tb520.abl_names(b"\0lapis\0rest"));
+        assert!(tb520.abl_names(b"junk\0TB520FU\0junk"));
+        assert!(tb522.abl_names(b"\0mojito\0"));
+        // The sibling device's bootloader is refused, and so is a foreign one.
+        assert!(!tb520.abl_names(b"\0mojito\0"));
+        assert!(!tb522.abl_names(b"\0lapis\0"));
+        assert!(!tb520.abl_names(b"\0TB710FU\0"));
+        // Nothing that names a device, or a foreign model that dominates over a
+        // lone mention of ours, is refused.
+        assert!(!tb520.abl_names(b"no device token here"));
+        assert!(!tb520.abl_names(b"TB710FU\0TB710FU\0TB520FU"));
+        // A token must not abut an alphanumeric to count.
+        assert!(!tb520.abl_names(b"TB520FUX"));
     }
 
     #[test]

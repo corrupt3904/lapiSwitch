@@ -115,6 +115,9 @@ pub enum Event {
     /// The full build number searched for in this image folder.
     SimpleBuild(PathBuf, Option<String>),
     ConfirmEdlStart(Sender<bool>),
+    /// The installed ABL was refused at S3 (the string says why). The user
+    /// picks a replacement ABL file to flash, or `None` stops the run.
+    ChooseBootloader(String, Sender<Option<PathBuf>>),
     /// Keep mode in TWRP: firmware indices are below DeviceInfo. `true`
     /// resets them to 0 and continues; `false` cancels and restores originals.
     ConfirmRollbackReset(String, Sender<bool>),
@@ -386,6 +389,20 @@ impl ChannelUi {
         match rx.recv() {
             Ok(true) => Ok(()),
             _ => Err(lapiswitch_core::msg!("run_edl_start_cancelled")),
+        }
+    }
+    /// Offers a refused ABL's replacement: `reason` says why the installed one
+    /// was refused (or why a previous pick was rejected). `Some(path)` is the
+    /// file the user picked; `None` stops the run.
+    fn choose_bootloader(&mut self, reason: String) -> Result<Option<PathBuf>, String> {
+        let (tx, rx) = mpsc::channel();
+        self.tx
+            .send(Event::ChooseBootloader(reason, tx))
+            .map_err(|_| lapiswitch_core::msg!("run_bootloader_prompt_unavailable"))?;
+        // Closing the prompt stops the run; it does not pick a file.
+        match rx.recv() {
+            Ok(choice) => Ok(choice),
+            Err(_) => Ok(None),
         }
     }
     fn new(tx: Sender<Event>, wait_control: WaitControl) -> Self {
@@ -904,7 +921,28 @@ fn start_new(
     let _ = tx.send(Event::RecoveryStatus(lapiswitch_core::msg!(
         "run_backing_up"
     )));
-    let backup = stage1::take_backup(&mut stage, &prepared.report, builder, log)?;
+    let device = prepared.report.device;
+    let backup = {
+        // A refused ABL lets the user pick a compatible, vulnerable replacement
+        // to flash onto the active slot; an invalid pick re-prompts, and no
+        // file (the prompt closed) stops the run.
+        let mut choose_abl = |reason: String| -> Result<Option<Vec<u8>>, String> {
+            let mut message = reason;
+            loop {
+                match ui.choose_bootloader(message.clone())? {
+                    None => return Ok(None),
+                    Some(path) => match read_user_abl(&path) {
+                        Err(error) => message = error,
+                        Ok(bytes) => match stage1::validate_user_abl(&bytes, device) {
+                            Ok(()) => return Ok(Some(bytes)),
+                            Err(error) => message = error,
+                        },
+                    },
+                }
+            }
+        };
+        stage1::take_backup(&mut stage, &prepared.report, builder, &mut choose_abl, log)?
+    };
     state.bind_backup(&backup)?;
     lapiswitch_core::recovery_flow::checkpoint(
         &mut state,
@@ -928,6 +966,19 @@ fn start_new(
 }
 
 pub const POLL_INTERVAL: Duration = Duration::from_millis(400);
+
+/// Reads a user-picked ABL file, refusing one far too large to be an ABL
+/// before it is loaded; the core validates the contents.
+fn read_user_abl(path: &std::path::Path) -> Result<Vec<u8>, String> {
+    const LIMIT: u64 = 256 * 1024 * 1024;
+    let len = std::fs::metadata(path)
+        .map_err(|error| error.to_string())?
+        .len();
+    if len > LIMIT {
+        return Err(lapiswitch_core::msg!("core_user_abl_too_large"));
+    }
+    std::fs::read(path).map_err(|error| error.to_string())
+}
 
 fn confirm_approval(approved: &FirmwareReport, current: &FirmwareReport) -> Result<(), String> {
     if approved.fingerprint != current.fingerprint

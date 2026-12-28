@@ -219,6 +219,12 @@ enum Message {
     RebootFrame(std::time::Instant),
     ConfirmEdlStart(bool),
     ConfirmRollbackReset(bool),
+    /// Stop the run at the refused-ABL prompt (nothing is flashed).
+    ChooseBootloaderStop,
+    /// Open the file dialog to pick a replacement ABL.
+    ChooseBootloaderPick,
+    /// The ABL file the user picked (`None` if the dialog was cancelled).
+    BootloaderPicked(Option<PathBuf>),
     Close,
     Stay,
     Exit,
@@ -313,6 +319,9 @@ struct App {
     /// last drawn at.
     reboot_deadline: Option<(std::time::Instant, std::time::Instant)>,
     edl_confirmation: Option<Sender<bool>>,
+    /// Refused-ABL prompt: why it was refused (or a pick was rejected) and the
+    /// channel back to the worker — `Some(path)` to flash, `None` to stop.
+    bootloader_prompt: Option<(String, Sender<Option<PathBuf>>)>,
     /// Keep-mode rollback prompt: comparison details and the worker's answer.
     rollback_confirmation: Option<(String, Sender<bool>)>,
     /// The live DeviceInfo editor while the tablet waits in TWRP.
@@ -420,6 +429,7 @@ impl App {
             reboot_confirmation: None,
             reboot_deadline: None,
             edl_confirmation: None,
+            bootloader_prompt: None,
             rollback_confirmation: None,
             editor: None,
             parsed: None,
@@ -982,6 +992,7 @@ impl App {
                     && self.demo_ticks > 0
                     && self.reboot_confirmation.is_none()
                     && self.edl_confirmation.is_none()
+                    && self.bootloader_prompt.is_none()
                     && self.rollback_confirmation.is_none()
                     && self.editor.is_none()
                 {
@@ -1057,6 +1068,32 @@ impl App {
             Message::ConfirmRollbackReset(reset) => {
                 if let Some((_, tx)) = self.rollback_confirmation.take() {
                     let _ = tx.send(reset);
+                }
+            }
+            Message::ChooseBootloaderStop => {
+                if let Some((_, tx)) = self.bootloader_prompt.take() {
+                    let _ = tx.send(None);
+                }
+            }
+            Message::ChooseBootloaderPick => {
+                return Task::perform(
+                    async {
+                        rfd::AsyncFileDialog::new()
+                            .add_filter("ABL image", &["img", "elf", "bin", "mbn"])
+                            .add_filter("*", &["*"])
+                            .pick_file()
+                            .await
+                            .map(|file| file.path().to_owned())
+                    },
+                    Message::BootloaderPicked,
+                );
+            }
+            Message::BootloaderPicked(path) => {
+                // A cancelled dialog keeps the prompt open to pick again or stop.
+                if let Some(path) = path
+                    && let Some((_, tx)) = self.bootloader_prompt.take()
+                {
+                    let _ = tx.send(Some(path));
                 }
             }
             // The editor is open only during a run; otherwise the parsing
@@ -1617,6 +1654,14 @@ impl App {
             Event::ConfirmEdlStart(tx) => {
                 if self.activity == Some(Activity::Run) && self.run_kind != RunKind::Restore {
                     self.edl_confirmation = Some(tx);
+                }
+            }
+            Event::ChooseBootloader(reason, tx) => {
+                if self.activity == Some(Activity::Run) && self.run_kind != RunKind::Restore {
+                    self.bootloader_prompt = Some((reason, tx));
+                } else {
+                    // No place to ask: stop rather than hang the worker.
+                    let _ = tx.send(None);
                 }
             }
             Event::Validated(result) => {

@@ -100,6 +100,12 @@ pub(crate) fn prepared(slot: Slot, mode: Connection) -> PrepareReport {
 
 /// Minimal one-section PE32+ whose section holds the NO_AVB markers of `state`.
 pub(crate) fn abl_image(state: lapiswitch_core::abl::NoAvbState) -> Vec<u8> {
+    abl_image_named(state, "")
+}
+
+/// As [`abl_image`], but the PE section also carries `token` (a model or
+/// codename), so the image identifies a device the way a real ABL does.
+pub(crate) fn abl_image_named(state: lapiswitch_core::abl::NoAvbState, token: &str) -> Vec<u8> {
     use lapiswitch_core::abl::NoAvbState;
     let mut payload = Vec::new();
     match state {
@@ -110,6 +116,11 @@ pub(crate) fn abl_image(state: lapiswitch_core::abl::NoAvbState) -> Vec<u8> {
         }
         NoAvbState::Patched => payload.extend_from_slice(b"LoadImageAndAuthVB2"),
         NoAvbState::NotPresent => payload.extend_from_slice(b"no vb2 marker here"),
+    }
+    if !token.is_empty() {
+        payload.push(0);
+        payload.extend_from_slice(token.as_bytes());
+        payload.push(0);
     }
     const PE_HEADER: usize = 0x80;
     const OPTIONAL_SIZE: usize = 0xf0;
@@ -248,7 +259,14 @@ impl Fake {
         )
         .unwrap();
         self.journal = Some(builder.path().to_path_buf());
-        stage1::take_backup(self, &prepared(slot, Connection::Adb), builder, &mut vec![]).unwrap()
+        stage1::take_backup(
+            self,
+            &prepared(slot, Connection::Adb),
+            builder,
+            &mut |_| Ok(None),
+            &mut vec![],
+        )
+        .unwrap()
     }
 
     pub(crate) fn bytes(&self, name: &str) -> &[u8] {

@@ -74,14 +74,28 @@ fn identify<D: StageIo>(
     Ok((fingerprint, format!("{:?}", active.key_class())))
 }
 
-/// The installed ABL must still carry the unsigned NO_AVB fallback path
-/// (CVE-2026-24090, LTBox's byte-signature check). A missing, unreadable or
-/// undecided ABL is refused; the pass verdict stays a static hint in the log.
-fn check_abl<D: StageIo>(
+/// The active-slot ABL after reading and judging it at S3.
+enum AblGate {
+    /// The installed ABL carries the NO_AVB path; the run may proceed as is.
+    Present,
+    /// It does not (the message says why). A user-supplied ABL may replace it.
+    Refused(String),
+}
+
+/// The byte size limit for a user-supplied ABL, matching LTBox's input cap.
+const USER_ABL_LIMIT: usize = 256 * 1024 * 1024;
+
+/// Reads the active-slot ABL and judges whether it carries the unsigned NO_AVB
+/// fallback path (CVE-2026-24090, LTBox's byte-signature check). The original
+/// bytes are returned on every readable outcome so the backup can keep them; an
+/// ABL that cannot be read at all is a hard error, since without the original
+/// it could never be restored. A readable-but-unqualified ABL is `Refused`, not
+/// an error: the caller may offer a replacement.
+fn read_installed_abl<D: StageIo>(
     device: &mut D,
     slot: Slot,
     log: &mut Vec<String>,
-) -> Result<Vec<u8>, String> {
+) -> Result<(Vec<u8>, AblGate), String> {
     let partition = format!("abl{}", slot.suffix());
     let raw = match device.read_abl(&partition, log) {
         Ok(Some(raw)) => raw,
@@ -102,7 +116,7 @@ fn check_abl<D: StageIo>(
             ));
         }
     };
-    match crate::abl::inspect_abl(&raw) {
+    let gate = match crate::abl::inspect_abl(&raw) {
         Ok(crate::abl::NoAvbState::Vulnerable) => {
             live!(
                 log,
@@ -113,27 +127,114 @@ fn check_abl<D: StageIo>(
                     partition = partition
                 )
             );
-            Ok(raw)
+            AblGate::Present
         }
         Ok(state) => {
             let state = match state {
                 crate::abl::NoAvbState::Patched => "patched",
                 _ => "not_present",
             };
-            Err(crate::msg!(
+            AblGate::Refused(crate::msg!(
                 "core_abl_not_detected",
                 slot = slot.suffix(),
                 partition = partition,
                 state = state
             ))
         }
-        Err(error) => Err(crate::msg!(
+        Err(error) => AblGate::Refused(crate::msg!(
             "core_abl_unanalyzable",
             slot = slot.suffix(),
             partition = partition,
             error = error
         )),
+    };
+    Ok((raw, gate))
+}
+
+/// Reads and judges the installed ABL, offering the user a replacement when it
+/// is refused. Returns the device original (always backed up) and the optional
+/// replacement to flash after the backup. A stop (`choose_abl` returned `None`)
+/// is the refusal message as an error; an unreadable ABL is its own error. The
+/// caller turns any error into the leave-EDL-or-reboot decision.
+fn resolve_abl<D: StageIo>(
+    device: &mut D,
+    prepared: &PrepareReport,
+    choose_abl: &mut dyn FnMut(String) -> Result<Option<Vec<u8>>, String>,
+    log: &mut Vec<String>,
+) -> Result<(Vec<u8>, Option<Vec<u8>>), String> {
+    let (gate_abl, gate) = read_installed_abl(device, prepared.slot, log)?;
+    let user_abl = match gate {
+        AblGate::Present => None,
+        AblGate::Refused(reason) => match choose_abl(reason.clone())? {
+            Some(bytes) => Some(bytes),
+            None => return Err(reason),
+        },
+    };
+    Ok((gate_abl, user_abl))
+}
+
+/// Confirms a user-supplied ABL may replace a refused installed one: it is
+/// within the size cap, carries the NO_AVB path, and names this device and no
+/// other. A failure message is shown so the user can pick a different file.
+pub fn validate_user_abl(raw: &[u8], device: Device) -> Result<(), String> {
+    if raw.len() > USER_ABL_LIMIT {
+        return Err(crate::msg!("core_user_abl_too_large"));
     }
+    let pe = crate::abl::linuxloader_pe(raw)
+        .map_err(|error| crate::msg!("core_user_abl_unanalyzable", error = error.to_string()))?;
+    match crate::abl::inspect_abl(raw) {
+        Ok(crate::abl::NoAvbState::Vulnerable) => {}
+        Ok(_) => return Err(crate::msg!("core_user_abl_not_vulnerable")),
+        Err(error) => {
+            return Err(crate::msg!(
+                "core_user_abl_unanalyzable",
+                error = error.to_string()
+            ));
+        }
+    }
+    if !device.abl_names(&pe) {
+        return Err(crate::msg!(
+            "core_user_abl_wrong_device",
+            model = device.model()
+        ));
+    }
+    Ok(())
+}
+
+/// Flashes a validated user ABL onto the active-slot ABL partition (the device
+/// original is already in the backup), then reads it back and confirms the
+/// NO_AVB path is now present before the run continues into TWRP.
+fn flash_installed_abl<D: StageIo>(
+    device: &mut D,
+    abl: &Partition,
+    bytes: &[u8],
+    log: &mut Vec<String>,
+) -> Result<(), String> {
+    if bytes.len() as u64 > abl.size_bytes()? {
+        return Err(crate::msg!(
+            "core_user_abl_too_large_for_partition",
+            partition = abl.name
+        ));
+    }
+    let work = tempfile::tempdir().map_err(|error| error.to_string())?;
+    let source = work.path().join("abl.img");
+    backup::write_new(&source, bytes)?;
+    device.write_at(abl, &source, log)?;
+    let back = work.path().join("abl_readback.img");
+    device.dump_at(abl, &back, log)?;
+    let read = std::fs::read(&back).map_err(|error| error.to_string())?;
+    if crate::abl::inspect_abl(&read) != Ok(crate::abl::NoAvbState::Vulnerable) {
+        return Err(crate::msg!(
+            "core_user_abl_flash_unverified",
+            partition = abl.name
+        ));
+    }
+    live!(
+        log,
+        "{}",
+        crate::msg!("core_user_abl_installed", partition = abl.name)
+    );
+    Ok(())
 }
 
 fn dump<D: StageIo>(
@@ -176,6 +277,7 @@ pub fn take_backup<D: StageIo>(
     device: &mut D,
     prepared: &PrepareReport,
     mut builder: BackupBuilder,
+    choose_abl: &mut dyn FnMut(String) -> Result<Option<Vec<u8>>, String>,
     log: &mut Vec<String>,
 ) -> Result<VerifiedBackup, String> {
     device.ensure_single_target()?;
@@ -198,11 +300,13 @@ pub fn take_backup<D: StageIo>(
             crate::msg!("core_s3_version_unknown", fingerprint = fingerprint)
         ),
     }
-    let gate_abl = match check_abl(device, prepared.slot, log) {
-        Ok(raw) => raw,
+    // The ABL gate: a replacement the user supplied is flashed after the backup
+    // keeps the device original. Any refusal or unreadable ABL stops the run,
+    // and then nothing was written: an Android start boots Android again, an EDL
+    // start stays in EDL where dropping the session leaves it.
+    let (gate_abl, user_abl) = match resolve_abl(device, prepared, choose_abl, log) {
+        Ok(pair) => pair,
         Err(error) => {
-            // Nothing was written: an Android start boots Android again. An
-            // EDL start stays in EDL, where dropping the session leaves it.
             if prepared.started_in == Connection::Adb
                 && let Err(reset) = device.reset(ResetMode::System, log)
             {
@@ -294,11 +398,23 @@ pub fn take_backup<D: StageIo>(
         builder.save_identity(raw)?;
         builder.record(backup::IDENTITY_NAME, None)?;
     }
+    // The device original is now safely in the backup. If the user chose a
+    // replacement ABL, flash it onto the active slot before the run boots TWRP;
+    // the original is restored from the backup when the run restores originals.
+    let abl = (user_abl.is_some())
+        .then(|| {
+            storage::find_partition(&snapshot, &format!("abl{}", prepared.slot.suffix()), 4)
+                .cloned()
+        })
+        .transpose()?;
     let backup = builder.finish(prepared, fingerprint, key, snapshot, proinfo.is_none())?;
     live!(
         log,
         "{}",
         crate::msg!("core_s3_backup_verified", backup = backup.path().display())
     );
+    if let (Some(bytes), Some(abl)) = (&user_abl, &abl) {
+        flash_installed_abl(device, abl, bytes, log)?;
+    }
     Ok(backup)
 }

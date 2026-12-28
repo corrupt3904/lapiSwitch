@@ -567,6 +567,27 @@ pub fn restore_originals(
             log,
         )?;
     }
+    // The active-slot ABL, only when it differs: a user-supplied replacement is
+    // put back to the device original so OTA stays intact, while a device that
+    // was already vulnerable (the ABL never changed) is left untouched.
+    let abl = part(
+        backup,
+        &format!("abl{}", backup.manifest().slot.suffix()),
+        4,
+    )?;
+    let abl_name = format!("{}.img", abl.name);
+    let abl_original = original_bytes(backup, &abl_name)?;
+    if data(device, &abl, &work.path().join("current_abl.img"), log)? != abl_original {
+        let source = work.path().join(&abl_name);
+        backup::write_new(&source, &abl_original)?;
+        write_verified(
+            device,
+            &abl,
+            &source,
+            &work.path().join("abl_verified.img"),
+            log,
+        )?;
+    }
     for (p, name) in [
         (&rec, format!("{}.img", rec.name)),
         (&geometry, "gpt_main4.bin".to_owned()),

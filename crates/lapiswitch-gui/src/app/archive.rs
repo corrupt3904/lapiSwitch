@@ -10,6 +10,7 @@ impl App {
             && !self.country_open
             && self.reboot_confirmation.is_none()
             && self.edl_confirmation.is_none()
+            && self.bootloader_prompt.is_none()
     }
 
     pub(super) fn start_conversion(&mut self) -> Task<Message> {
