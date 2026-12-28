@@ -15,7 +15,7 @@
   "cli_status_run": "任务 {run_id}：{phase}（{stage}）\n备份：{backup}",
   "cli_status_warning": "警告：{warning}",
   "core_abl_backup_differs": "备份的 {partition} 内容与已检查的 ABL 不同。",
-  "core_abl_not_detected": "在活动槽位 {slot} 的 ABL（{partition}）中未检测到 NO_AVB 路径（状态：{state}）。无法在此设备固件上继续。",
+  "core_abl_not_detected": "在活动槽位 {slot} 的 ABL（{partition}）中未检测到 NO_AVB 路径（状态：{state}）。无法使用当前安装的 ABL 继续。",
   "core_abl_not_found": "分区不存在",
   "core_abl_unanalyzable": "无法分析活动槽位 {slot} 的 ABL（{partition}）镜像：{error}",
   "core_abl_unreadable": "无法读取活动槽位 {slot} 的 ABL 分区（{partition}）：{error}",

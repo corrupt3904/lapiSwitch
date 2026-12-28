@@ -322,6 +322,8 @@ struct App {
     /// Refused-ABL prompt: why it was refused (or a pick was rejected) and the
     /// channel back to the worker — `Some(path)` to flash, `None` to stop.
     bootloader_prompt: Option<(String, Sender<Option<PathBuf>>)>,
+    /// The run was canceled at that prompt, before anything was written.
+    bootloader_stopped: bool,
     /// Keep-mode rollback prompt: comparison details and the worker's answer.
     rollback_confirmation: Option<(String, Sender<bool>)>,
     /// The live DeviceInfo editor while the tablet waits in TWRP.
@@ -430,6 +432,7 @@ impl App {
             reboot_deadline: None,
             edl_confirmation: None,
             bootloader_prompt: None,
+            bootloader_stopped: false,
             rollback_confirmation: None,
             editor: None,
             parsed: None,
@@ -838,6 +841,7 @@ impl App {
         self.reboot_deadline = None;
         self.edl_confirmation = None;
         self.rollback_confirmation = None;
+        self.bootloader_stopped = false;
         self.editor = None;
         self.dump_folder = None;
         self.advanced.review = false;
@@ -1072,6 +1076,7 @@ impl App {
             }
             Message::ChooseBootloaderStop => {
                 if let Some((_, tx)) = self.bootloader_prompt.take() {
+                    self.bootloader_stopped = true;
                     let _ = tx.send(None);
                 }
             }
@@ -3381,6 +3386,21 @@ mod tests {
         app.event(Event::ConfirmRollbackReset("details".into(), tx));
         assert!(app.rollback_confirmation.is_none());
         assert!(rx.recv().is_err());
+    }
+    #[test]
+    fn canceling_a_refused_abl_is_remembered_until_the_next_run() {
+        let mut app = App::base(true);
+        app.reset_progress(RunKind::Convert);
+        let (tx, rx) = mpsc::channel();
+        app.event(Event::ChooseBootloader("refused".into(), tx));
+        assert!(!app.bootloader_stopped);
+        let _ = app.update(Message::ChooseBootloaderStop);
+        assert_eq!(rx.try_recv(), Ok(None));
+        app.event(Event::Finished(Err("refused".into())));
+        assert!(app.bootloader_stopped);
+        drop(app.view());
+        app.reset_progress(RunKind::Convert);
+        assert!(!app.bootloader_stopped);
     }
     #[test]
     fn conversion_steps_follow_conversion_flow_and_settings_origin() {

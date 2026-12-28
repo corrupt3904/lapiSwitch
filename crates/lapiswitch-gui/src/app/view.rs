@@ -1619,7 +1619,9 @@ fn result(app: &App) -> (Element<'_, Message>, Element<'_, Message>) {
         }
         Some(Err(error)) => {
             content = content.push(error_note(error));
-            if !app.run_kind.without_backup() {
+            if app.bootloader_stopped {
+                content = content.push(small(app.tr("view_bootloader_stopped_nothing_written")));
+            } else if !app.run_kind.without_backup() {
                 content = content.push(small(app.tr("view_review_the_backup_and_saved_run")));
             }
         }

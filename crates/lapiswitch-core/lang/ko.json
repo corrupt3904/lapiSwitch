@@ -15,7 +15,7 @@
   "cli_status_run": "작업 {run_id}: {phase} ({stage})\n백업: {backup}",
   "cli_status_warning": "경고: {warning}",
   "core_abl_backup_differs": "백업한 {partition} 내용이 검사한 ABL과 다릅니다.",
-  "core_abl_not_detected": "활성 슬롯 {slot}의 ABL({partition})에서 NO_AVB 경로가 감지되지 않았습니다(상태: {state}). 이 기기 펌웨어에서는 진행할 수 없습니다.",
+  "core_abl_not_detected": "활성 슬롯 {slot}의 ABL({partition})에서 NO_AVB 경로가 감지되지 않았습니다(상태: {state}). 현재 설치된 ABL로는 진행할 수 없습니다.",
   "core_abl_not_found": "파티션이 없습니다",
   "core_abl_unanalyzable": "활성 슬롯 {slot}의 ABL({partition}) 이미지를 분석할 수 없습니다: {error}",
   "core_abl_unreadable": "활성 슬롯 {slot}의 ABL 파티션({partition})을 읽을 수 없습니다: {error}",

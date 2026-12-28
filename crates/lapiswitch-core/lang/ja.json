@@ -15,7 +15,7 @@
   "cli_status_run": "作業 {run_id}: {phase}（{stage}）\nバックアップ: {backup}",
   "cli_status_warning": "警告: {warning}",
   "core_abl_backup_differs": "バックアップした {partition} の内容が検査した ABL と異なります。",
-  "core_abl_not_detected": "アクティブスロット {slot} の ABL（{partition}）で NO_AVB 経路が検出されませんでした（状態：{state}）。このデバイスファームウェアでは続行できません。",
+  "core_abl_not_detected": "アクティブスロット {slot} の ABL（{partition}）で NO_AVB 経路が検出されませんでした（状態：{state}）。現在インストールされている ABL では続行できません。",
   "core_abl_not_found": "パーティションがありません",
   "core_abl_unanalyzable": "アクティブスロット {slot} の ABL（{partition}）イメージを解析できません：{error}",
   "core_abl_unreadable": "アクティブスロット {slot} の ABL パーティション（{partition}）を読み取れません：{error}",

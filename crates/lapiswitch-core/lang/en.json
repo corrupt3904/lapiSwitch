@@ -15,7 +15,7 @@
   "cli_status_run": "Run {run_id}: {phase} ({stage})\nBackup: {backup}",
   "cli_status_warning": "Warning: {warning}",
   "core_abl_backup_differs": "The backed-up {partition} differs from the ABL that was checked.",
-  "core_abl_not_detected": "The NO_AVB path was not detected in the active slot {slot} ABL ({partition}) (state: {state}). The run cannot continue on this device firmware.",
+  "core_abl_not_detected": "The NO_AVB path was not detected in the active slot {slot} ABL ({partition}) (state: {state}). The run cannot continue with the currently installed ABL.",
   "core_abl_not_found": "the partition does not exist",
   "core_abl_unanalyzable": "The active slot {slot} ABL ({partition}) image cannot be analyzed: {error}",
   "core_abl_unreadable": "The active slot {slot} ABL partition ({partition}) cannot be read: {error}",

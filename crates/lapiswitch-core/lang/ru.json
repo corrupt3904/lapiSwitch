@@ -15,7 +15,7 @@
   "cli_status_run": "Операция {run_id}: {phase} ({stage})\nРезервная копия: {backup}",
   "cli_status_warning": "Предупреждение: {warning}",
   "core_abl_backup_differs": "Содержимое резервной копии {partition} отличается от проверенного ABL.",
-  "core_abl_not_detected": "В ABL активного слота {slot} ({partition}) путь NO_AVB не обнаружен (состояние: {state}). Продолжить на этой прошивке устройства нельзя.",
+  "core_abl_not_detected": "В ABL активного слота {slot} ({partition}) путь NO_AVB не обнаружен (состояние: {state}). Продолжить с установленным сейчас ABL нельзя.",
   "core_abl_not_found": "раздел отсутствует",
   "core_abl_unanalyzable": "Не удаётся проанализировать образ ABL активного слота {slot} ({partition}): {error}",
   "core_abl_unreadable": "Не удаётся прочитать раздел ABL активного слота {slot} ({partition}): {error}",
