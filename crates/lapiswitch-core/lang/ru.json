@@ -218,6 +218,7 @@
   "core_parse_not_deviceinfo": "{path} не является файлом DeviceInfo. Размер должен быть 4096 байт, а начало — ANDROID-BOOT!.",
   "core_partition_dump_failed": "Не удалось сохранить {partition}: {error}",
   "core_partition_dump_incomplete": "Не удалось сохранить эти разделы, остальные сохранены: {partitions}",
+  "core_partition_dump_stabilizing": "Стабилизация USB-эндпоинта ({seconds} с)",
   "core_partition_dumping": "Сохранение {partition} (LUN {lun}) → {file}",
   "core_partition_erasing": "Стирание {partition} (LUN {lun})",
   "core_partition_file_missing": "Файл для записи не найден: {file}",

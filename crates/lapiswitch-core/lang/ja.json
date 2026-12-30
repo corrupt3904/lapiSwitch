@@ -218,6 +218,7 @@
   "core_parse_not_deviceinfo": "{path} は DeviceInfo ファイルではありません。4096 バイトで、ANDROID-BOOT! で始まる必要があります。",
   "core_partition_dump_failed": "{partition} をダンプできませんでした：{error}",
   "core_partition_dump_incomplete": "次のパーティションをダンプできませんでした。残りは保存しました：{partitions}",
+  "core_partition_dump_stabilizing": "USB エンドポイントを安定化中（{seconds} 秒）",
   "core_partition_dumping": "パーティションをダンプ中：{partition}（LUN {lun}）→ {file}",
   "core_partition_erasing": "パーティションを消去中：{partition}（LUN {lun}）",
   "core_partition_file_missing": "書き込むファイルがありません：{file}",

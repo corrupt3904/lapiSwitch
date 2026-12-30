@@ -218,6 +218,7 @@
   "core_parse_not_deviceinfo": "{path} 不是 DeviceInfo 文件。文件大小必须为 4096 字节，并以 ANDROID-BOOT! 开头。",
   "core_partition_dump_failed": "无法转储 {partition}：{error}",
   "core_partition_dump_incomplete": "以下分区转储失败，其余分区已保存：{partitions}",
+  "core_partition_dump_stabilizing": "正在稳定 USB 端点（{seconds} 秒）",
   "core_partition_dumping": "正在转储 {partition}（LUN {lun}）→ {file}",
   "core_partition_erasing": "正在擦除 {partition}（LUN {lun}）",
   "core_partition_file_missing": "要写入的文件不存在：{file}",

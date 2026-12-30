@@ -16,7 +16,8 @@ use crate::storage::Partition;
 
 /// How long the device needs to come back after a reset to EDL.
 const RETURN_TO_EDL: Duration = Duration::from_secs(2);
-/// LTBox waits this long after large reads before the next EDL command.
+/// LTBox waits this long after a dump: large reads leave the USB endpoint
+/// lingering, and a reset right after them can race the draining read.
 const AFTER_DUMP: Duration = Duration::from_secs(15);
 
 /// A chosen change of one partition.
@@ -181,6 +182,14 @@ pub fn dump<D: PartitionIo>(
     }
 
     stage(Stage::Finish);
+    live!(
+        log,
+        "{}",
+        crate::msg!(
+            "core_partition_dump_stabilizing",
+            seconds = AFTER_DUMP.as_secs()
+        )
+    );
     device.pause(AFTER_DUMP);
     let rebooted = device.reboot(&mut session);
     if !failed.is_empty() {
@@ -513,6 +522,23 @@ mod tests {
         let mut device = Fake::new(Connection::Edl, "validate");
         assert!(run_dump(&mut device, &parts).0.is_err());
         assert_eq!(device.calls, ["open", "validate", "reset-edl"]);
+    }
+
+    #[test]
+    fn the_wait_after_a_dump_is_explained_in_the_log() {
+        let mut log = vec![];
+        dump(
+            &mut Fake::new(Connection::Edl, ""),
+            Path::new(LOADER),
+            &[part("boot_a", 4)],
+            Path::new("out"),
+            &mut |_| {},
+            &mut |_, _| {},
+            &mut log,
+        )
+        .unwrap();
+        let line = crate::msg!("core_partition_dump_stabilizing", seconds = 15);
+        assert!(log.last().unwrap().contains(&line), "{log:?}");
     }
 
     #[test]

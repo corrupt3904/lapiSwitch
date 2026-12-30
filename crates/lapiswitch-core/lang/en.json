@@ -218,6 +218,7 @@
   "core_parse_not_deviceinfo": "{path} is not a DeviceInfo file. It must be 4096 bytes and start with ANDROID-BOOT!.",
   "core_partition_dump_failed": "Could not dump {partition}: {error}",
   "core_partition_dump_incomplete": "These partitions could not be dumped; the others were saved: {partitions}",
+  "core_partition_dump_stabilizing": "Stabilizing the USB endpoint ({seconds} s)",
   "core_partition_dumping": "Dumping {partition} (LUN {lun}) to {file}",
   "core_partition_erasing": "Erasing {partition} (LUN {lun})",
   "core_partition_file_missing": "The file to write does not exist: {file}",

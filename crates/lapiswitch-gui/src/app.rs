@@ -1837,8 +1837,12 @@ impl App {
 
                 self.transfer_line = None;
                 self.page = Page::Result;
-                // A partition flash may have changed what was read.
-                if self.run_kind == RunKind::PartitionFlash && result.is_ok() {
+                // A dump leaves EDL also when a partition failed, and a flash may
+                // have changed what was read. One that failed stays in EDL and
+                // keeps its choices for another try.
+                if self.run_kind == RunKind::PartitionDump
+                    || (self.run_kind == RunKind::PartitionFlash && result.is_ok())
+                {
                     self.advanced.rows = None;
                 }
                 self.result = Some(result);

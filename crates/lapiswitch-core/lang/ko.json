@@ -218,6 +218,7 @@
   "core_parse_not_deviceinfo": "{path}는 DeviceInfo 파일이 아닙니다. 크기가 4096바이트이고 ANDROID-BOOT!로 시작해야 합니다.",
   "core_partition_dump_failed": "{partition} 덤프 실패: {error}",
   "core_partition_dump_incomplete": "다음 파티션을 덤프하지 못했습니다. 나머지는 저장했습니다: {partitions}",
+  "core_partition_dump_stabilizing": "USB 엔드포인트 안정화 중({seconds}초)",
   "core_partition_dumping": "파티션 덤프: {partition} (LUN {lun}) → {file}",
   "core_partition_erasing": "파티션 삭제: {partition} (LUN {lun})",
   "core_partition_file_missing": "쓸 파일이 없습니다: {file}",

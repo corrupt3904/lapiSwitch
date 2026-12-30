@@ -459,7 +459,7 @@ impl App {
             AdvancedMessage::Cancel => {
                 self.error = None;
                 if self.device.snapshot.mode != crate::device::Mode::Edl {
-                    // It already left EDL, as after a finished dump.
+                    // It already left EDL.
                     self.advanced.rows = None;
                 } else if self.demo {
                     self.left_edl(Ok(()));
@@ -1142,6 +1142,34 @@ mod tests {
         assert!(!app.advanced.review);
         app.event(Event::Finished(Ok(vec![])));
         assert!(app.advanced.rows.is_none(), "a finished flash is not kept");
+    }
+
+    #[test]
+    fn the_list_is_gone_after_every_dump_but_stays_after_a_failed_flash() {
+        for (page, result, kept) in [
+            (Page::PartitionDump, Ok(vec![]), false),
+            (Page::PartitionDump, Err("failed".to_string()), false),
+            (Page::PartitionFlash, Ok(vec![]), false),
+            (Page::PartitionFlash, Err("failed".to_string()), true),
+        ] {
+            let mut app = open(page);
+            app.preferences.dump_root = Some("Demo/dumps".into());
+            let _ = app.update(Message::Start);
+            if page == Page::PartitionDump {
+                let _ = app.update(send(AdvancedMessage::Select(0, true)));
+            } else {
+                let _ = app.update(send(AdvancedMessage::Erase(0)));
+                let _ = app.update(Message::Start);
+                let _ = app.update(Message::Agree(true));
+            }
+            let _ = app.update(Message::Start);
+            assert_eq!(app.activity, Some(Activity::Run));
+            app.event(Event::Finished(result));
+            for page in [Page::PartitionDump, Page::PartitionFlash] {
+                let _ = app.update(send(AdvancedMessage::Open(page)));
+                assert_eq!(app.partitions_listed(), kept);
+            }
+        }
     }
 
     #[test]
